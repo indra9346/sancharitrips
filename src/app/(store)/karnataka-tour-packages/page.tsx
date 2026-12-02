@@ -22,7 +22,7 @@ import {
 } from "@/lib/seo";
 
 // Same freshness as the trips page: live trips and prices, refreshed every 60 s.
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 export async function generateMetadata(): Promise<Metadata> {
   const { trips } = await getPublishedTripsWithDetails();

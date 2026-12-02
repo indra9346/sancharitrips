@@ -30,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Offers can start/end on a schedule: every store page is rebuilt at least every 5 minutes (and at
 // once after bookings / admin edits). Not more often: each rebuild is a paid write on the host.
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 /** Customer-facing storefront chrome. The admin panel never uses this layout or links. */
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {

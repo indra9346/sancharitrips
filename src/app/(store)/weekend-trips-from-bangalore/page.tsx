@@ -10,7 +10,7 @@ import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
 import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata, tripListJsonLd } from "@/lib/seo";
 
 // Live trips and dates: same freshness as the trips page.
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 export const metadata: Metadata = pageMetadata({
   title: PAGE_SEO.weekend.title,

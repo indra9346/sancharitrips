@@ -35,7 +35,7 @@ import { nextOpenDeparture, seatSummary } from "@/lib/trip-facts";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 // The one address Google should list for the home page (not ?lang=kn, not the old vercel.app link).
 // Brand first in the home title: the strongest signal for people searching "sancharitrips".

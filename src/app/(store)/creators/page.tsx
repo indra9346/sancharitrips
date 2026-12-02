@@ -4,7 +4,7 @@ import { CreatorApplyForm } from "@/components/CreatorApplyForm";
 import { followersLabel, getPublicTiers, rewardLabel } from "@/lib/data/creators";
 import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
 
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 export const metadata: Metadata = pageMetadata(PAGE_SEO.creators);
 

@@ -63,7 +63,7 @@ import { GUIDE_PAGES, tripsForPlaces } from "@/lib/places/guide";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
-export const revalidate = 300;
+export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 /** Live trips, plus the old/new form of a renamed trip's address (lib/trip-slugs.ts), so both resolve. */
 export async function generateStaticParams() {
