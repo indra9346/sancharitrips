@@ -36,7 +36,19 @@ const nextConfig: NextConfig = {
     const longCache = [
       { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" },
     ];
+    // Browser safety on every page: no other site may show ours inside a frame (click-jacking),
+    // files are never guessed as another type, other sites only see our domain as the referrer,
+    // and camera/microphone/location stay off (the site never uses them; YouTube embeds and
+    // copy-to-clipboard are untouched).
+    const security = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
     const rules = [
+      { source: "/:path*", headers: security },
       { source: "/media/:path*", headers: longCache },
       { source: "/brand/:path*", headers: longCache },
       { source: "/icon.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
