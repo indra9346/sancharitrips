@@ -24,9 +24,9 @@ const actionSchema = z.discriminatedUnion("action", [
     password: z.string().max(72).default(""),
     notes: z.string().max(200).optional(),
   }),
-  z.object({ action: z.literal("role"), userId: z.string().uuid(), role }),
-  z.object({ action: z.literal("remove"), userId: z.string().uuid() }),
-  z.object({ action: z.literal("reset_password"), userId: z.string().uuid(), password: z.string().max(72) }),
+  z.object({ action: z.literal("role"), userId: z.string().guid(), role }),
+  z.object({ action: z.literal("remove"), userId: z.string().guid() }),
+  z.object({ action: z.literal("reset_password"), userId: z.string().guid(), password: z.string().max(72) }),
 ]);
 
 const noStore = { "cache-control": "no-store" };

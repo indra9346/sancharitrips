@@ -10,7 +10,7 @@ const quoteSchema = z.object({
     .trim()
     .transform((v) => v.toUpperCase())
     .refine((v) => /^[A-Z0-9][A-Z0-9-]{3,23}$/.test(v), "That coupon code doesn't look right."),
-  departureId: z.string().uuid(),
+  departureId: z.string().guid(),
   bookingMode: z.enum(["batch_seats", "private_vehicle"]),
   seatsRequested: z.number().int().min(1).max(6),
   payDepositOnly: z.boolean(),

@@ -48,7 +48,7 @@ export const videoLinkSchema = z.object({
 
 export const tripSaveSchema = z
   .object({
-    id: z.string().uuid().optional(),
+    id: z.string().guid().optional(),
     title: z.string().trim().min(3, "Title needs at least 3 characters").max(120),
     slug: z
       .string()
@@ -98,8 +98,8 @@ export const tripSaveSchema = z
   });
 
 export const pickupSaveSchema = z.object({
-  id: z.string().uuid().optional(),
-  tripId: z.string().uuid(),
+  id: z.string().guid().optional(),
+  tripId: z.string().guid(),
   name: z.string().trim().min(2).max(120),
   area: z.string().trim().min(2).max(80),
   pickupTimeLabel: z.string().trim().min(2, "e.g. 05:45 AM").max(40),
@@ -109,7 +109,7 @@ export const pickupSaveSchema = z.object({
 });
 
 export const itinerarySaveSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   days: z
     .array(
       z.object({
@@ -127,8 +127,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date");
 const isoDateTime = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Use a date and time");
 
 export const departureSaveSchema = z.object({
-  id: z.string().uuid().optional(),
-  tripId: z.string().uuid(),
+  id: z.string().guid().optional(),
+  tripId: z.string().guid(),
   departureCode: z
     .string()
     .trim()
@@ -146,7 +146,7 @@ export const departureSaveSchema = z.object({
 });
 
 export const departureStatusSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
   status: z.enum(["cancelled", "completed", "open"]),
   reason: z.string().trim().min(5, "Write a short reason (at least 5 characters)").max(300),
 });
@@ -504,8 +504,8 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
 
 export const reviewSaveSchema = z
   .object({
-    id: z.string().uuid().optional(),
-    tripId: z.string().uuid().nullable(),
+    id: z.string().guid().optional(),
+    tripId: z.string().guid().nullable(),
     authorName: z.string().trim().min(2).max(80),
     departureLabel: z.string().trim().max(80).nullable(),
     rating: z.number().int().min(1).max(5),
@@ -518,7 +518,7 @@ export const reviewSaveSchema = z
     message: "Only reviews you have verified as real can be published",
   });
 
-const idOnly = z.object({ id: z.string().uuid() });
+const idOnly = z.object({ id: z.string().guid() });
 
 export const contentActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("trip.save"), data: tripSaveSchema }),

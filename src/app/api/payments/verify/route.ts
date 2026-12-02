@@ -8,7 +8,7 @@ import {
 } from "@/lib/payments/provider";
 
 const verifySchema = z.object({
-  bookingId: z.string().uuid(),
+  bookingId: z.string().guid(),
   provider: z.enum(["razorpay", "sandbox"]),
   orderId: z.string().min(4),
   paymentId: z.string().optional(),

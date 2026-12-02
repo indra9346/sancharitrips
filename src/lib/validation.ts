@@ -51,10 +51,10 @@ export const travelerInputSchema = z.object({
 
 export const checkoutSchema = z
   .object({
-    departureId: z.string().uuid("Invalid departure selection"),
+    departureId: z.string().guid("Invalid departure selection"),
     bookingMode: z.enum(["batch_seats", "private_vehicle"]),
     seatsRequested: z.number().int().min(1).max(6),
-    pickupPointId: z.string().uuid("Please select a pickup point").nullable(),
+    pickupPointId: z.string().guid("Please select a pickup point").nullable(),
     customerName: z.string().trim().min(2, "Full name is required").max(120),
     customerEmail: z.string().trim().email("Enter a valid email address").max(160),
     customerPhone: z
@@ -73,7 +73,7 @@ export const checkoutSchema = z
     /** Required (true) for a women-only departure; checked on the server against the departure. */
     womenOnlyConfirmed: z.boolean().optional().default(false),
     acceptedTermsPrivacy: z.literal(true, {
-      errorMap: () => ({ message: "You must review and accept the terms and privacy notice." }),
+      error: "You must review and accept the terms and privacy notice.",
     }),
     preferredSeats: z.array(z.number().int().min(1).max(6)).max(6).optional(),
     couponCode: z
@@ -84,9 +84,7 @@ export const checkoutSchema = z
       .refine((v) => v === "" || /^[A-Z0-9][A-Z0-9-]{3,23}$/.test(v), "That coupon code doesn't look right.")
       .optional(),
     acceptedComfortProcessing: z.literal(true, {
-      errorMap: () => ({
-        message: "Please confirm consent for operational handling of your booking preferences.",
-      }),
+      error: "Please confirm consent for operational handling of your booking preferences.",
     }),
   })
   .superRefine((data, ctx) => {
@@ -125,12 +123,12 @@ export const travelerDetailsSchema = z
       .max(40)
       .transform((v) => v.toUpperCase()),
     email: z.string().trim().email("Enter the email used during booking").max(160),
-    pickupPointId: z.string().uuid("Please select a pickup point").nullable().optional(),
+    pickupPointId: z.string().guid("Please select a pickup point").nullable().optional(),
     travelers: z
       .array(
         z
           .object({
-            id: z.string().uuid("Traveller not recognised. Reload the page and try again."),
+            id: z.string().guid("Traveller not recognised. Reload the page and try again."),
             fullName: z.string().trim().min(2, "Enter each traveller's full name").max(120),
             ageGroup: z.enum(["adult", "senior"]),
             ageYears: z.preprocess(
@@ -173,7 +171,7 @@ export const travelerDetailsSchema = z
   });
 
 export const waitlistSchema = z.object({
-  departureId: z.string().uuid("Invalid departure"),
+  departureId: z.string().guid("Invalid departure"),
   fullName: z.string().trim().min(2, "Name is required").max(120),
   email: z.string().trim().email("Valid email required").max(160),
   phone: z
@@ -183,7 +181,7 @@ export const waitlistSchema = z.object({
   seatsNeeded: z.number().int().min(1).max(6),
   whatsappOptIn: z.boolean().default(false),
   acceptedWaitlistConsent: z.literal(true, {
-    errorMap: () => ({ message: "Consent is required to join the waitlist." }),
+    error: "Consent is required to join the waitlist.",
   }),
 });
 
@@ -205,7 +203,7 @@ export const cancellationRequestSchema = z.object({
 });
 
 export const adminTripUpdateSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
   title: z.string().trim().min(3).max(160),
   basePricePaise: z.number().int().min(0).max(50_000_000),
   privateGroupPricePaise: z.number().int().min(0).max(200_000_000).nullable(),
@@ -215,7 +213,7 @@ export const adminTripUpdateSchema = z.object({
 });
 
 export const adminDepartureCreateSchema = z.object({
-  tripId: z.string().uuid(),
+  tripId: z.string().guid(),
   departureCode: z.string().trim().min(4).max(32),
   startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -228,14 +226,14 @@ export const adminDepartureCreateSchema = z.object({
 });
 
 export const adminSeatOverrideSchema = z.object({
-  departureId: z.string().uuid(),
+  departureId: z.string().guid(),
   action: z.enum(["block_seat", "release_block", "promote_waitlist"]),
   seatsDelta: z.number().int().min(1).max(6).default(1),
   reason: z.string().trim().min(8, "A detailed operational reason is required (min 8 chars)").max(300),
 });
 
 export const adminBookingActionSchema = z.object({
-  bookingId: z.string().uuid(),
+  bookingId: z.string().guid(),
   action: z.enum([
     "mark_verified",
     "cancel_booking",
@@ -258,7 +256,7 @@ export const adminBookingActionSchema = z.object({
 
 
 export const upiReviewSchema = z.object({
-  paymentId: z.string().uuid(),
+  paymentId: z.string().guid(),
   decision: z.enum(["confirm", "reject_retry", "reject_cancel", "refund_late"]),
   note: z.string().trim().max(300).default(""),
 });
@@ -275,7 +273,7 @@ export const upiSettingsSchema = z.object({
 // ---------------------------------------------------------------------------
 
 const rupeesToPaise = z
-  .number({ invalid_type_error: "Enter the amount in rupees." })
+  .number({ error: "Enter the amount in rupees." })
   .positive("Amount must be more than zero.")
   .max(10_00_000, "That amount looks too large for one booking.")
   .transform((r) => Math.round(r * 100));
@@ -285,7 +283,7 @@ const staffNote = z.string().trim().min(5, "Write why (at least 5 characters).")
 export const ownerOpsActionSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("record_payment"),
-    bookingId: z.string().uuid(),
+    bookingId: z.string().guid(),
     amountRupees: rupeesToPaise,
     method: z.enum(["cash", "bank_transfer", "upi_manual"]),
     reference: z.string().trim().min(3, "Add a reference: receipt number, bank UTR or UPI reference.").max(60),
@@ -293,7 +291,7 @@ export const ownerOpsActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("record_refund"),
-    bookingId: z.string().uuid(),
+    bookingId: z.string().guid(),
     amountRupees: rupeesToPaise,
     reference: z.string().trim().min(3, "Add the refund reference (bank UTR or UPI reference).").max(60),
     note: staffNote,
@@ -301,7 +299,7 @@ export const ownerOpsActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("save_crew"),
-    departureId: z.string().uuid(),
+    departureId: z.string().guid(),
     driverName: z.string().trim().max(80),
     driverPhone: z
       .string()
@@ -325,13 +323,13 @@ export const ownerOpsActionSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("update_enquiry"),
-    id: z.string().uuid(),
+    id: z.string().guid(),
     status: z.enum(["new", "contacted", "converted", "closed"]),
     staffNote: z.string().trim().max(500),
   }),
   z.object({
     kind: z.literal("delete_enquiries"),
-    ids: z.array(z.string().uuid()).min(1, "Pick at least one enquiry.").max(200),
+    ids: z.array(z.string().guid()).min(1, "Pick at least one enquiry.").max(200),
   }),
 ]);
 
@@ -344,7 +342,7 @@ export const enquirySchema = z.object({
     .transform((v) => v.replace(/[\s-]/g, "").replace(/^(\+91|91|0)(?=[6-9]\d{9}$)/, ""))
     .refine((v) => /^[6-9]\d{9}$/.test(v), "Enter a 10-digit Indian mobile number."),
   email: z.union([z.literal(""), z.string().trim().email("Enter a valid email or leave it empty.").max(160)]),
-  tripId: z.string().uuid().nullable(),
+  tripId: z.string().guid().nullable(),
   preferredDates: z.string().trim().max(120),
   groupSize: z.number().int().min(1).max(60).nullable(),
   message: z.string().trim().max(1500),
@@ -364,7 +362,7 @@ const mediaLink = z
 
 export const promotionSchema = z
   .object({
-    id: z.string().uuid().nullable().optional(),
+    id: z.string().guid().nullable().optional(),
     title: z.string().trim().min(3, "Title: at least 3 characters.").max(80),
     message: z.string().trim().max(240),
     badge: z.string().trim().max(24),
@@ -382,7 +380,7 @@ export const promotionSchema = z
       .array(z.enum(["top_bar", "home_banner", "trips_banner", "trip_page", "popup"]))
       .min(1, "Choose at least one place to show the offer.")
       .transform((a) => Array.from(new Set(a))),
-    tripId: z.string().uuid().nullable(),
+    tripId: z.string().guid().nullable(),
     theme: z.enum(["sunset", "ocean", "teal"]),
     startsAt: isoDateTime.nullable(),
     endsAt: isoDateTime.nullable(),
@@ -409,9 +407,9 @@ export const promotionSchema = z
 
 export const promotionActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("save"), promotion: promotionSchema }),
-  z.object({ action: z.literal("delete"), id: z.string().uuid() }),
+  z.object({ action: z.literal("delete"), id: z.string().guid() }),
   // Which offer pops up: one offer's id, or null = automatic (newest first).
-  z.object({ action: z.literal("popup_choice"), id: z.string().uuid().nullable() }),
+  z.object({ action: z.literal("popup_choice"), id: z.string().guid().nullable() }),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -434,9 +432,9 @@ export const creatorApplySchema = z.object({
     .trim()
     .max(300)
     .refine((v) => /^https:\/\/[^\s<>"]{4,}$/.test(v), "Paste your full profile link (starts with https://)."),
-  followersClaimed: z.number({ invalid_type_error: "Enter your follower count." }).int().min(0).max(500_000_000),
+  followersClaimed: z.number({ error: "Enter your follower count." }).int().min(0).max(500_000_000),
   message: z.string().trim().max(1500),
-  consent: z.literal(true, { errorMap: () => ({ message: "Please agree so we can contact you." }) }),
+  consent: z.literal(true, { error: "Please agree so we can contact you." }),
   website: z.string().max(0, "Could not send.").optional(),
 });
 
@@ -451,7 +449,7 @@ export const creatorAdminActionSchema = z.discriminatedUnion("action", [
     action: z.literal("save_tier"),
     tier: z
       .object({
-        id: z.string().uuid().nullable().optional(),
+        id: z.string().guid().nullable().optional(),
         label: z.string().trim().min(2).max(40),
         minFollowers: z.number().int().min(0),
         maxFollowers: z.number().int().min(0).nullable(),
@@ -463,19 +461,19 @@ export const creatorAdminActionSchema = z.discriminatedUnion("action", [
       })
       .refine((t) => t.maxFollowers === null || t.maxFollowers >= t.minFollowers, "The highest follower count must be at or above the lowest."),
   }),
-  z.object({ action: z.literal("delete_tier"), id: z.string().uuid() }),
+  z.object({ action: z.literal("delete_tier"), id: z.string().guid() }),
   z.object({
     action: z.literal("approve"),
-    applicationId: z.string().uuid(),
+    applicationId: z.string().guid(),
     followersVerified: z.number().int().min(0).max(500_000_000),
     code: codeField,
     note: z.string().trim().max(500),
   }),
-  z.object({ action: z.literal("reject"), applicationId: z.string().uuid(), note: z.string().trim().min(5, "Write why (at least 5 characters).").max(500) }),
+  z.object({ action: z.literal("reject"), applicationId: z.string().guid(), note: z.string().trim().min(5, "Write why (at least 5 characters).").max(500) }),
   z.object({
     action: z.literal("save_coupon"),
     coupon: z.object({
-      id: z.string().uuid().nullable().optional(),
+      id: z.string().guid().nullable().optional(),
       code: codeField,
       discountType: z.enum(["percent", "flat", "free_seats"]),
       discountValue: z.number().int().positive(),
@@ -485,7 +483,7 @@ export const creatorAdminActionSchema = z.discriminatedUnion("action", [
       perCustomerLimit: z.number().int().min(1).max(10),
       validFrom: isoDateTime.nullable(),
       validUntil: isoDateTime.nullable(),
-      tripId: z.string().uuid().nullable(),
+      tripId: z.string().guid().nullable(),
       isActive: z.boolean(),
       note: z.string().trim().max(300),
     }),
