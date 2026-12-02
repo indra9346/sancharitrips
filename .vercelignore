@@ -1,0 +1,9 @@
+.env*
+*.local
+.supabase-token*
+.next
+node_modules
+marketing
+.claude
+coverage
+*.log
