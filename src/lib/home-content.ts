@@ -126,8 +126,8 @@ export interface GoogleReviewSection extends SectionText {
   showOnTripPages: boolean;
 }
 
-/** The Business Profile's own write-a-review link (Sancharitrips, verified profile), 3 Dec 2026. */
-export const GOOGLE_REVIEW_URL = "https://g.page/r/CfRqme56E_i_EAI/review";
+/** Sanchari Trips on Google (reviews + Write a review), the link the founder chose on 3 Dec 2026. */
+export const GOOGLE_REVIEW_URL = "https://share.google/PHKLfH2uGZC6GQBfz";
 
 /** A review link the button may open: https on a Google address only, else "" (the box then hides). */
 export function cleanGoogleReviewUrl(v: unknown): string {

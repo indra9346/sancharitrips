@@ -313,7 +313,7 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
         <div className="grid gap-3 md:grid-cols-[1.4fr_0.6fr]">
           <TextInput
             label="Google review link"
-            description="Google Business Profile → Get reviews → copy the link (https://g.page/r/…/review). Only Google links are accepted."
+            description="Your Google link for Sanchari Trips (https://share.google/… from Share on Google, or g.page/r/…/review from Business Profile → Get reviews). Only Google links are accepted."
             value={f.googleReviewSection.reviewUrl}
             isDisabled={!canEdit}
             onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, reviewUrl: v.trim() })}
@@ -326,7 +326,7 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
           />
         </div>
         {f.googleReviewSection.reviewUrl.trim() !== "" && !cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
-          <p className="text-xs font-semibold text-red-700">That is not a Google link. Use the https://g.page/r/…/review link from Business Profile → Get reviews.</p>
+          <p className="text-xs font-semibold text-red-700">That is not a Google link. Use the https://share.google/… or https://g.page/r/…/review link.</p>
         )}
         <Switch
           label="Also show the Google review box at the bottom of every trip page"

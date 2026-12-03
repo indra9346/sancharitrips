@@ -291,7 +291,7 @@ export const homePageSchema = z.object({
         .string()
         .trim()
         .max(300)
-        .refine((v) => v === "" || cleanGoogleReviewUrl(v) !== "", "Review link: the https://g.page/r/…/review link from Google Business Profile → Get reviews"),
+        .refine((v) => v === "" || cleanGoogleReviewUrl(v) !== "", "Review link: a Google link (https://share.google/… or https://g.page/r/…/review)"),
       buttonLabel: z.string().trim().min(2, "Button text needs at least 2 characters").max(40),
       showOnTripPages: z.boolean(),
     })
