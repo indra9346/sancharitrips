@@ -293,6 +293,13 @@ export const homePageSchema = z.object({
         .max(300)
         .refine((v) => v === "" || cleanGoogleReviewUrl(v) !== "", "Review link: a Google link (https://share.google/… or https://g.page/r/…/review)"),
       buttonLabel: z.string().trim().min(2, "Button text needs at least 2 characters").max(40),
+      readReviewsUrl: z
+        .string()
+        .trim()
+        .max(300)
+        .refine((v) => v === "" || cleanGoogleReviewUrl(v) !== "", "See-reviews link: a Google link (https://share.google/… or a Google Maps / Search link), or leave empty")
+        .default(""),
+      readButtonLabel: z.string().trim().max(40).default("See our reviews"),
       showOnTripPages: z.boolean(),
     })
     .optional(),

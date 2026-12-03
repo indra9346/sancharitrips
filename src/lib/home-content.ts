@@ -119,15 +119,20 @@ export interface HomePageContent {
 }
 
 export interface GoogleReviewSection extends SectionText {
-  /** Google's write-a-review link (Business Profile → Get reviews), https only. */
+  /** Google's write-a-review link (opens the stars box), https Google links only. */
   reviewUrl: string;
   buttonLabel: string;
+  /** Optional second button: Sanchari Trips on Google with all its reviews. "" = no second button. */
+  readReviewsUrl: string;
+  readButtonLabel: string;
   /** Also show a small "Review us on Google" box at the bottom of every trip page. */
   showOnTripPages: boolean;
 }
 
-/** Sanchari Trips on Google (reviews + Write a review), the link the founder chose on 3 Dec 2026. */
-export const GOOGLE_REVIEW_URL = "https://share.google/PHKLfH2uGZC6GQBfz";
+/** Write-a-review link for Sanchari Trips, given by the founder on 3 Dec 2026. */
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CQk1xeCVqa3qEAE/review";
+/** Sanchari Trips on Google with its reviews (founder's share link, 3 Dec 2026). */
+export const GOOGLE_READ_REVIEWS_URL = "https://share.google/PHKLfH2uGZC6GQBfz";
 
 /** A review link the button may open: https on a Google address only, else "" (the box then hides). */
 export function cleanGoogleReviewUrl(v: unknown): string {
@@ -291,6 +296,8 @@ export const DEFAULT_HOME_CONTENT: HomePageContent = {
     body: "Your honest review on Google helps the next traveller choose. It takes a minute.",
     reviewUrl: GOOGLE_REVIEW_URL,
     buttonLabel: "Write a Google review",
+    readReviewsUrl: GOOGLE_READ_REVIEWS_URL,
+    readButtonLabel: "See our reviews",
     showOnTripPages: true,
   },
   planSection: {
@@ -389,6 +396,8 @@ export function mergeHomeContent(saved: unknown): HomePageContent {
       return {
         ...g,
         reviewUrl: cleanGoogleReviewUrl(g.reviewUrl),
+        readReviewsUrl: cleanGoogleReviewUrl(g.readReviewsUrl),
+        readButtonLabel: typeof g.readButtonLabel === "string" && g.readButtonLabel.trim() ? g.readButtonLabel : d.googleReviewSection.readButtonLabel,
         buttonLabel: typeof g.buttonLabel === "string" && g.buttonLabel.trim() ? g.buttonLabel : d.googleReviewSection.buttonLabel,
         showOnTripPages: typeof g.showOnTripPages === "boolean" ? g.showOnTripPages : true,
       };

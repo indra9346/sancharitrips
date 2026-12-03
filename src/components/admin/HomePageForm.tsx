@@ -312,7 +312,7 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
         <SectionEditor label="Review us on Google" value={f.googleReviewSection} onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, ...v })} canEdit={canEdit} />
         <div className="grid gap-3 md:grid-cols-[1.4fr_0.6fr]">
           <TextInput
-            label="Google review link"
+            label="Write-a-review link (main button)"
             description="Your Google link for Sanchari Trips (https://share.google/… from Share on Google, or g.page/r/…/review from Business Profile → Get reviews). Only Google links are accepted."
             value={f.googleReviewSection.reviewUrl}
             isDisabled={!canEdit}
@@ -325,6 +325,24 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
             onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, buttonLabel: v })}
           />
         </div>
+        <div className="grid gap-3 md:grid-cols-[1.4fr_0.6fr]">
+          <TextInput
+            label="See-all-reviews link (second button, optional)"
+            description="Sanchari Trips on Google with all its reviews, e.g. the https://share.google/… link. Leave empty to show only the main button."
+            value={f.googleReviewSection.readReviewsUrl}
+            isDisabled={!canEdit}
+            onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, readReviewsUrl: v.trim() })}
+          />
+          <TextInput
+            label="Second button text"
+            value={f.googleReviewSection.readButtonLabel}
+            isDisabled={!canEdit}
+            onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, readButtonLabel: v })}
+          />
+        </div>
+        {f.googleReviewSection.readReviewsUrl.trim() !== "" && !cleanGoogleReviewUrl(f.googleReviewSection.readReviewsUrl) && (
+          <p className="text-xs font-semibold text-red-700">The see-all-reviews link is not a Google link.</p>
+        )}
         {f.googleReviewSection.reviewUrl.trim() !== "" && !cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
           <p className="text-xs font-semibold text-red-700">That is not a Google link. Use the https://share.google/… or https://g.page/r/…/review link.</p>
         )}
@@ -334,11 +352,18 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
           isDisabled={!canEdit}
           onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, showOnTripPages: v })}
         />
-        {cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
-          <a href={cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-forest-900 underline">
-            Test the review link (opens Google)
-          </a>
-        )}
+        <div className="flex flex-wrap gap-4">
+          {cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
+            <a href={cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-forest-900 underline">
+              Test the write-a-review link
+            </a>
+          )}
+          {cleanGoogleReviewUrl(f.googleReviewSection.readReviewsUrl) && (
+            <a href={cleanGoogleReviewUrl(f.googleReviewSection.readReviewsUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-forest-900 underline">
+              Test the see-all-reviews link
+            </a>
+          )}
+        </div>
       </Group>
 
       <Group title="Trip categories" hint="Each category gets its own colourful card with a photo, description, trips, starting price, next date and live weather. The Trips page shows them as filter buttons.">

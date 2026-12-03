@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { homePageSchema } from "@/lib/admin/content-schemas";
-import { DEFAULT_HOME_CONTENT, GOOGLE_REVIEW_URL, cleanGoogleReviewUrl, mergeHomeContent } from "@/lib/home-content";
+import { DEFAULT_HOME_CONTENT, GOOGLE_READ_REVIEWS_URL, GOOGLE_REVIEW_URL, cleanGoogleReviewUrl, mergeHomeContent } from "@/lib/home-content";
 
 describe("Review us on Google", () => {
   it("the button opens only Google links", () => {
@@ -17,6 +17,8 @@ describe("Review us on Google", () => {
     expect(merged.googleReviewSection.show).toBe(true);
     expect(merged.googleReviewSection.reviewUrl).toBe(GOOGLE_REVIEW_URL);
     expect(merged.googleReviewSection.showOnTripPages).toBe(true);
+    expect(merged.googleReviewSection.reviewUrl).toBe("https://g.page/r/CQk1xeCVqa3qEAE/review");
+    expect(merged.googleReviewSection.readReviewsUrl).toBe(GOOGLE_READ_REVIEWS_URL);
     expect(merged.reelsSection.show).toBe(true);
   });
 
@@ -37,6 +39,10 @@ describe("Review us on Google", () => {
     expect(ok.success).toBe(true);
     const bad = homePageSchema.safeParse({ ...DEFAULT_HOME_CONTENT, googleReviewSection: { ...DEFAULT_HOME_CONTENT.googleReviewSection, reviewUrl: "https://evil.com/x" } });
     expect(bad.success).toBe(false);
+    const badRead = homePageSchema.safeParse({ ...DEFAULT_HOME_CONTENT, googleReviewSection: { ...DEFAULT_HOME_CONTENT.googleReviewSection, readReviewsUrl: "https://evil.com/x" } });
+    expect(badRead.success).toBe(false);
+    const noSecond = homePageSchema.safeParse({ ...DEFAULT_HOME_CONTENT, googleReviewSection: { ...DEFAULT_HOME_CONTENT.googleReviewSection, readReviewsUrl: "" } });
+    expect(noSecond.success).toBe(true);
     // a form saved before these sections existed still saves
     const { reelsSection: _r, googleReviewSection: _g, ...old } = DEFAULT_HOME_CONTENT;
     expect(homePageSchema.safeParse(old).success).toBe(true);
