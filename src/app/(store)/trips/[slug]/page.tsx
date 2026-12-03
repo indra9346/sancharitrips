@@ -28,6 +28,7 @@ import { TripGallery } from "@/components/TripGallery";
 import { TripVideos } from "@/components/TripVideos";
 import { TripBookBar } from "@/components/MobileBar";
 import { NotifyMe } from "@/components/NotifyMe";
+import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
 import { TrackView } from "@/components/analytics/TrackView";
 import { rupees, tripItem } from "@/lib/analytics";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
@@ -602,6 +603,9 @@ export default async function TripDetailPage({
           <WhatsAppChannelCta href={settings.socialLinks.whatsappChannelUrl} context="trip" />
         )}
         <EnquiryForm tripId={trip.id} tripTitle={trip.title} />
+        {settings.homePage.googleReviewSection.show && settings.homePage.googleReviewSection.showOnTripPages && (
+          <GoogleReviewBox section={settings.homePage.googleReviewSection} compact />
+        )}
       </div>
     </div>
   );

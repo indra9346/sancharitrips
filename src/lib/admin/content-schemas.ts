@@ -5,6 +5,7 @@ import { ICON_KEYS, JOURNEY_STEP_KEYS, THEME_KEYS, TILE_COLOURS } from "@/lib/ho
 import { BANNER_PAGES, MAX_TEAM, MAX_TRIP_PHOTOS, MAX_VEHICLE_PHOTOS, isSiteMediaLink, isVideoLink, type BannerPage } from "@/lib/site-media";
 import { MAX_TICKER_LINES, MAX_TICKER_TEXT, TICKER_SPEEDS, isTickerLink } from "@/lib/ad-ticker";
 import { cleanAdsId, cleanAdsLabel, cleanVerificationCode } from "@/lib/analytics";
+import { cleanGoogleReviewUrl } from "@/lib/home-content";
 import { z } from "zod";
 
 /** Local file (/media/x.jpg) or an https link. Never http, javascript:, data: or protocol-relative. */
@@ -283,6 +284,18 @@ export const homePageSchema = z.object({
   journeysSection: sectionText.optional(),
   safetySection: sectionText,
   reviewsSection: sectionText,
+  reelsSection: sectionText.optional(),
+  googleReviewSection: sectionText
+    .extend({
+      reviewUrl: z
+        .string()
+        .trim()
+        .max(300)
+        .refine((v) => v === "" || cleanGoogleReviewUrl(v) !== "", "Review link: the https://g.page/r/…/review link from Google Business Profile → Get reviews"),
+      buttonLabel: z.string().trim().min(2, "Button text needs at least 2 characters").max(40),
+      showOnTripPages: z.boolean(),
+    })
+    .optional(),
   planSection: sectionText,
   faqSection: sectionText,
 });

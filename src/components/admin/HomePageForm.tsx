@@ -11,6 +11,7 @@ import { Notice } from "@/components/admin/kit";
 import { HomeIcon } from "@/components/home/icons";
 import {
   JOURNEY_STEP_KEYS,
+  cleanGoogleReviewUrl,
   JOURNEY_STEP_LABELS,
   ICON_KEYS,
   THEME_KEYS,
@@ -301,6 +302,43 @@ export function HomePageForm({ initial, trips, save, canEdit }: { initial: HomeP
         <SectionEditor label="Meet the team" value={f.teamSection} onChange={(v) => set("teamSection", v)} canEdit={canEdit} />
         <SectionEditor label="Our car" value={f.vehicleSection} onChange={(v) => set("vehicleSection", v)} canEdit={canEdit} />
         <SectionEditor label="From our trips" value={f.journeysSection} onChange={(v) => set("journeysSection", v)} canEdit={canEdit} />
+      </Group>
+
+      <Group
+        title="Reels and Google reviews"
+        hint="Switch each box on or off for the website. Reels = the three short trip videos. Google reviews = a button that opens your Business Profile's write-a-review page (no stars or counts are shown on our site; Google shows the real ones)."
+      >
+        <SectionEditor label="Reels" value={f.reelsSection} onChange={(v) => set("reelsSection", v)} canEdit={canEdit} />
+        <SectionEditor label="Review us on Google" value={f.googleReviewSection} onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, ...v })} canEdit={canEdit} />
+        <div className="grid gap-3 md:grid-cols-[1.4fr_0.6fr]">
+          <TextInput
+            label="Google review link"
+            description="Google Business Profile → Get reviews → copy the link (https://g.page/r/…/review). Only Google links are accepted."
+            value={f.googleReviewSection.reviewUrl}
+            isDisabled={!canEdit}
+            onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, reviewUrl: v.trim() })}
+          />
+          <TextInput
+            label="Button text"
+            value={f.googleReviewSection.buttonLabel}
+            isDisabled={!canEdit}
+            onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, buttonLabel: v })}
+          />
+        </div>
+        {f.googleReviewSection.reviewUrl.trim() !== "" && !cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
+          <p className="text-xs font-semibold text-red-700">That is not a Google link. Use the https://g.page/r/…/review link from Business Profile → Get reviews.</p>
+        )}
+        <Switch
+          label="Also show the Google review box at the bottom of every trip page"
+          value={f.googleReviewSection.showOnTripPages}
+          isDisabled={!canEdit}
+          onChange={(v) => set("googleReviewSection", { ...f.googleReviewSection, showOnTripPages: v })}
+        />
+        {cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl) && (
+          <a href={cleanGoogleReviewUrl(f.googleReviewSection.reviewUrl)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-forest-900 underline">
+            Test the review link (opens Google)
+          </a>
+        )}
       </Group>
 
       <Group title="Trip categories" hint="Each category gets its own colourful card with a photo, description, trips, starting price, next date and live weather. The Trips page shows them as filter buttons.">

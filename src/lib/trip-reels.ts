@@ -10,7 +10,7 @@ export const TRIP_REELS: (TripReel & { uploadDate: string })[] = [
   {
     src: "/media/ugc/sanchari-reel-1.mp4",
     poster: "/media/ugc/sanchari-reel-1.jpg",
-    title: "A weekend in Chikmagalur",
+    title: "Two days in Chikmagalur",
     description: "From Bangalore traffic to a coffee estate stay in Chikmagalur, estate breakfast, and home by Sunday.",
     seconds: 15,
     uploadDate: "2026-11-26",

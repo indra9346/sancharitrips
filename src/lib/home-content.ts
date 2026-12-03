@@ -110,8 +110,39 @@ export interface HomePageContent {
   journeysSection: SectionText;
   safetySection: SectionText;
   reviewsSection: SectionText;
+  /** The short trip reels (Watch section, files in public/media/ugc). */
+  reelsSection: SectionText;
+  /** "Review us on Google": the button opens the Business Profile's own write-a-review link. */
+  googleReviewSection: GoogleReviewSection;
   planSection: SectionText;
   faqSection: SectionText;
+}
+
+export interface GoogleReviewSection extends SectionText {
+  /** Google's write-a-review link (Business Profile → Get reviews), https only. */
+  reviewUrl: string;
+  buttonLabel: string;
+  /** Also show a small "Review us on Google" box at the bottom of every trip page. */
+  showOnTripPages: boolean;
+}
+
+/** The Business Profile's own write-a-review link (Sancharitrips, verified profile), 3 Dec 2026. */
+export const GOOGLE_REVIEW_URL = "https://g.page/r/CfRqme56E_i_EAI/review";
+
+/** A review link the button may open: https on a Google address only, else "" (the box then hides). */
+export function cleanGoogleReviewUrl(v: unknown): string {
+  if (typeof v !== "string") return "";
+  const url = v.trim();
+  if (/[\s"'<>`]/.test(url)) return "";
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return "";
+    const host = u.hostname.toLowerCase();
+    const google = ["g.page", "share.google", "goo.gl", "maps.app.goo.gl"].includes(host) || /^([a-z0-9-]+\.)*google\.(com|co\.in)$/.test(host);
+    return google ? u.toString() : "";
+  } catch {
+    return "";
+  }
 }
 
 export const DEFAULT_HOME_CONTENT: HomePageContent = {
@@ -247,6 +278,21 @@ export const DEFAULT_HOME_CONTENT: HomePageContent = {
       "We treat comfort and room requests as sensitive operational inputs—never public badges or marketing gimmicks. Women-only departures are explicitly scheduled by our team, and solo overnight stays default to same-gender shared rooms only where confirmed by the operator.",
   },
   reviewsSection: { show: true, eyebrow: "Traveler notes", title: "Verified reflections", body: "" },
+  reelsSection: {
+    show: true,
+    eyebrow: "Watch",
+    title: "A Sanchari trip in 15 seconds",
+    body: "Short reels of our routes, with photos from our own trips.",
+  },
+  googleReviewSection: {
+    show: true,
+    eyebrow: "Travelled with us?",
+    title: "Tell others how your trip went",
+    body: "Your honest review on Google helps the next traveller choose. It takes a minute.",
+    reviewUrl: GOOGLE_REVIEW_URL,
+    buttonLabel: "Write a Google review",
+    showOnTripPages: true,
+  },
   planSection: {
     show: true,
     eyebrow: "Plan my trip",
@@ -337,6 +383,16 @@ export function mergeHomeContent(saved: unknown): HomePageContent {
     journeysSection: mergeSection(d.journeysSection, s.journeysSection),
     safetySection: mergeSection(d.safetySection, s.safetySection),
     reviewsSection: mergeSection(d.reviewsSection, s.reviewsSection),
+    reelsSection: mergeSection(d.reelsSection, s.reelsSection),
+    googleReviewSection: (() => {
+      const g = mergeSection(d.googleReviewSection, s.googleReviewSection);
+      return {
+        ...g,
+        reviewUrl: cleanGoogleReviewUrl(g.reviewUrl),
+        buttonLabel: typeof g.buttonLabel === "string" && g.buttonLabel.trim() ? g.buttonLabel : d.googleReviewSection.buttonLabel,
+        showOnTripPages: typeof g.showOnTripPages === "boolean" ? g.showOnTripPages : true,
+      };
+    })(),
     planSection: mergeSection(d.planSection, s.planSection),
     faqSection: mergeSection(d.faqSection, upgradeSection(s.faqSection, { title: [old.faqTitle, d.faqSection.title], body: [old.faqBody, d.faqSection.body] })),
   };
