@@ -37,6 +37,14 @@
   --color-stone-600: #48625f;
   --color-ink-900: #10302f;
 
+  /* English pages leave the Kannada web font out: its file (~89 KB) also covers the ₹ sign, so it
+     downloaded for every price on every first visit. A few Kannada words in English mode (the
+     ಕನ್ನಡ switch) use the phone's own Kannada font. Kannada mode adds the web font (below). */
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: var(--font-fraunces), ui-serif, Georgia, Cambria, serif;
+}
+
+html[data-lang="kn"] {
   --font-sans: var(--font-plus-jakarta), var(--font-kannada), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: var(--font-fraunces), var(--font-kannada), ui-serif, Georgia, Cambria, serif;
 }
