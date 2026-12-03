@@ -9,7 +9,7 @@ import { absoluteUrl } from "@/lib/seo";
 export const TRIP_REELS: (TripReel & { uploadDate: string })[] = [
   {
     src: "/media/ugc/sanchari-reel-1.mp4",
-    poster: "/media/ugc/sanchari-reel-1.jpg",
+    poster: "/media/ugc/sanchari-reel-1.webp",
     title: "Two days in Chikmagalur",
     description: "From Bangalore traffic to a coffee estate stay in Chikmagalur, estate breakfast, and home by Sunday.",
     seconds: 15,
@@ -17,7 +17,7 @@ export const TRIP_REELS: (TripReel & { uploadDate: string })[] = [
   },
   {
     src: "/media/ugc/sanchari-reel-2.mp4",
-    poster: "/media/ugc/sanchari-reel-2.jpg",
+    poster: "/media/ugc/sanchari-reel-2.webp",
     title: "Kumara Parvatha trek",
     description: "An early forest trail, a steep climb and the view from the top of Kumara Parvatha in the Western Ghats.",
     seconds: 13,
@@ -25,7 +25,7 @@ export const TRIP_REELS: (TripReel & { uploadDate: string })[] = [
   },
   {
     src: "/media/ugc/sanchari-reel-3.mp4",
-    poster: "/media/ugc/sanchari-reel-3.jpg",
+    poster: "/media/ugc/sanchari-reel-3.webp",
     title: "Murudeshwara by the sea",
     description: "A road trip from Bangalore to the coast: Murudeshwara's temple tower and the giant Shiva statue by the sea.",
     seconds: 12,

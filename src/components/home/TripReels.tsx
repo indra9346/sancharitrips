@@ -32,17 +32,29 @@ function ReelCard({ reel }: { reel: TripReel }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [still, setStill] = useState(false);
   const [playing, setPlaying] = useState(false);
+  // Nothing (not even the cover picture) loads until the reel is within ~1.5 screens of view, so
+  // the reels never compete with the first screen for the phone's connection.
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
-    if (!v) return;
+    if (!v || near) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "150% 0px" });
+    io.observe(v);
+    return () => io.disconnect();
+  }, [near]);
+
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !near) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setStill(true);
-      return;
-    }
     const io = new IntersectionObserver(
       ([e]) => {
+        if (reduce) {
+          // less motion: never autoplay, show the cover with a play button
+          if (e.isIntersecting) setStill(true);
+          return;
+        }
         if (e.isIntersecting && e.intersectionRatio >= 0.5) {
           v.play().then(() => setPlaying(true)).catch(() => setStill(true));
         } else {
@@ -54,7 +66,7 @@ function ReelCard({ reel }: { reel: TripReel }) {
     );
     io.observe(v);
     return () => io.disconnect();
-  }, []);
+  }, [near]);
 
   const start = () => {
     const v = ref.current;
@@ -70,8 +82,8 @@ function ReelCard({ reel }: { reel: TripReel }) {
       <div className="relative aspect-[9/16] overflow-hidden rounded-[28px] bg-forest-900 shadow-lg ring-1 ring-black/5">
         <video
           ref={ref}
-          src={reel.src}
-          poster={reel.poster}
+          src={near ? reel.src : undefined}
+          poster={near ? reel.poster : undefined}
           muted
           loop
           playsInline
