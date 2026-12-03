@@ -10,12 +10,10 @@ const supabaseHost = (() => {
 })();
 
 const nextConfig: NextConfig = {
-  // Styles arrive inside the HTML instead of as separate files the phone must fetch before it can
-  // draw anything (faster first paint for new visitors from Google; public pages' CSS is ~34 KB
-  // compressed since the Astryx component CSS moved to admin/booking-only pages).
-  experimental: {
-    inlineCss: true,
-  },
+  // Styles come as one normal CSS file, not pasted into the page. Pasted ("inlineCss") put the whole
+  // stylesheet into every page TWICE (the <style> tag and the page data) and again into every
+  // in-site click: ~340 KB of each page's ~580-830 KB (3 Dec 2026). As a file it downloads once,
+  // is cached for a year (immutable name) and every later page and click reuses it.
   images: {
     unoptimized: false,
     // AVIF where the phone supports it (usually 20-30% smaller than WebP), else WebP.
