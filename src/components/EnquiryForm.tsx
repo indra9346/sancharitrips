@@ -201,7 +201,7 @@ export function EnquiryForm({
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy} className="btn-sunset w-full justify-center disabled:opacity-60">
+      <button type="submit" disabled={busy} className="btn-quiet min-h-12 w-full justify-center px-5 text-sm disabled:opacity-60">
         {busy ? "Sending…" : "Send — we'll WhatsApp you"}
       </button>
       <p className="text-[11px] text-stone-600">We use your number only to reply to this request.</p>

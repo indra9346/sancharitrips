@@ -132,7 +132,7 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
           {next ? (
             <>
               <p className="mb-2.5 text-xs leading-relaxed text-stone-600">{joinLine}</p>
-              <Link href={bookHref} className="btn-ocean min-h-12 w-full px-4 text-sm">
+              <Link href={bookHref} className={`${seats?.tone === "full" ? "btn-ocean" : "btn-sunset"} min-h-12 w-full px-4 text-sm`}>
                 {seats?.tone === "full" ? "View itinerary & join waitlist" : "View itinerary & book"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

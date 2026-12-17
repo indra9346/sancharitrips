@@ -517,7 +517,7 @@ export default async function HomePage() {
                   <p className="font-display text-xl leading-snug font-semibold text-peach-100 sm:text-2xl">{home.beyondSection.tagline}</p>
                 )}
                 {home.beyondSection.buttonLabel && (
-                  <Link href={home.planSection.show ? "#plan" : "/contact"} className="btn-sunset px-6 py-3 text-sm [text-shadow:none]">
+                  <Link href={home.planSection.show ? "#plan" : "/contact"} className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:bg-white/20">
                     {home.beyondSection.buttonLabel}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -665,7 +665,7 @@ export default async function HomePage() {
             <div className="space-y-3">
               <SectionHead text={home.planSection} />
               {whatsappUrl && (
-                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-ocean min-h-11 px-5 text-sm">
+                <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-5 text-sm">
                   <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   Chat on WhatsApp
                 </a>

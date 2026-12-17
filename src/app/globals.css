@@ -169,6 +169,31 @@ html[data-lang="kn"] {
     transform: none;
   }
 
+  /* Quiet secondary action (enquiry, WhatsApp): outlined, so "Book" (btn-sunset) is always the
+     strongest button on the screen. */
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1.5px solid rgb(20 82 63 / 0.55);
+    background: #fff;
+    color: #14523f;
+    font-weight: 600;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease;
+  }
+  .btn-quiet:hover {
+    border-color: #14523f;
+    background: #f3f8f4;
+  }
+  .btn-quiet:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
   .text-gradient-brand {
     background-image: linear-gradient(100deg, #0d5f6b 0%, #1ba3b3 45%, #e8600f 100%);
     -webkit-background-clip: text;
