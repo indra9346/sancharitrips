@@ -10,7 +10,7 @@ import { getPublishedTripsWithDetails } from "@/lib/data/repository";
 import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
 
 // Offers start and end on a schedule (Admin → Offers & ads): refresh at least once a minute.
-export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
+export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
 export const metadata: Metadata = pageMetadata({
   title: PAGE_SEO.offers.title,

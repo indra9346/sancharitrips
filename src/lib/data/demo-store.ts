@@ -72,6 +72,7 @@ interface DepartureRow {
   bookingCutoffAt: string;
   preferenceDeadlineAt: string;
   priceOverridePaise: number | null;
+  offerPricePaise?: number | null;
   isPublished: boolean;
 }
 

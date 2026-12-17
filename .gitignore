@@ -43,3 +43,4 @@ marketing/
 
 .vercel
 .env*
+.backups/

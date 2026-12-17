@@ -15,6 +15,8 @@ import { PromoBanner } from "@/components/promo/PromoBanner";
 import { RoadTripMinimap } from "@/components/three/RoadTripMinimap";
 import { TripCard } from "@/components/TripCard";
 import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { OfferPrice } from "@/components/OfferPrice";
+import { strikePricePaise } from "@/lib/trip-price";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
 import { getDepartureSeatMap, getPublishedTripsWithDetails, getSiteSettings, getVerifiedReviews } from "@/lib/data/repository";
 import { themeClass } from "@/lib/destination-theme";
@@ -36,7 +38,7 @@ import { nextOpenDeparture, seatSummary } from "@/lib/trip-facts";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
-export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
+export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
 // The one address Google should list for the home page (not ?lang=kn, not the old vercel.app link).
 // Brand first in the home title: the strongest signal for people searching "sancharitrips".
@@ -226,6 +228,7 @@ export default async function HomePage() {
                 maxCapacity={nextUp.dep.maxCapacity}
                 takenSeats={ticketSeats}
                 pricePaise={nextUnitPaise}
+                strikePaise={strikePricePaise(nextUp.trip, nextUp.dep, nextUnitPaise)}
                 advance={nextAdvance}
                 womenOnly={nextUp.dep.departureType === "women_only"}
               />
@@ -340,7 +343,14 @@ export default async function HomePage() {
                         )}
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
+                        <OfferPrice
+                          stacked
+                          currentPaise={dep.priceOverridePaise ?? trip.basePricePaise}
+                          strikePaise={strikePricePaise(trip, dep, dep.priceOverridePaise ?? trip.basePricePaise)}
+                          strikeClassName="text-xs text-stone-500"
+                        >
+                          <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
+                        </OfferPrice>
                         <span className="block text-[11px] text-stone-600">per person</span>
                       </span>
                     </Link>

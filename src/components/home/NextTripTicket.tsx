@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { formatINR } from "@/lib/currency";
+import { OfferPrice } from "@/components/OfferPrice";
 import { formatTripDates, formatTripLength } from "@/lib/trip-dates";
 import { seatSummary } from "@/lib/trip-facts";
 
@@ -46,6 +47,8 @@ export interface NextTripTicketProps {
   /** Exact taken seat numbers for the car glyph; null when the live map could not be read. */
   takenSeats: number[] | null;
   pricePaise: number;
+  /** Crossed-out offer price for this date (display only), or null. */
+  strikePaise?: number | null;
   /** What the advance comes to for one seat, when this date offers one. */
   advance: { percent: number; payNowPaise: number } | null;
   womenOnly: boolean;
@@ -84,7 +87,11 @@ export function NextTripTicket(p: NextTripTicketProps) {
 
       <div className="ticket-stub flex items-center justify-between gap-3 px-5 pt-4 pb-4">
         <div className="min-w-0 leading-tight">
-          <p className="font-display text-[1.75rem] font-semibold text-white">{formatINR(p.pricePaise)}</p>
+          <p className="font-display text-[1.75rem] font-semibold text-white">
+            <OfferPrice currentPaise={p.pricePaise} strikePaise={p.strikePaise} strikeClassName="font-sans text-sm text-white/70" badgeClassName="font-sans">
+              <span>{formatINR(p.pricePaise)}</span>
+            </OfferPrice>
+          </p>
           <p className="text-xs text-white/80">per person</p>
           {p.advance && (
             <p className="mt-1 text-xs font-semibold text-saffron-500">{`Reserve with ${formatINR(p.advance.payNowPaise)} now`}</p>

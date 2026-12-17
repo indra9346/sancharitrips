@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Promotion } from "@/lib/data/promotions";
 import { offerEndLabel } from "@/lib/offer-rules";
+import { useStillLive } from "./useStillLive";
 import { PromoMedia } from "./PromoMedia";
 import { THEME_BG, trackPromo, useTrackView } from "./track";
 
@@ -40,11 +41,16 @@ export function scrollIfSamePage(e: { preventDefault: () => void }, href: string
  * The facts the site knows about an offer besides the owner's own words: the trip it is for and
  * the day it ends. Shown wherever the offer is, so nobody has to guess whether it still runs.
  */
-export function OfferTerms({ promo, className = "" }: { promo: Pick<Promotion, "endsAt" | "tripTitle">; className?: string }) {
+export function OfferTerms({ promo, className = "" }: { promo: Pick<Promotion, "endsAt" | "tripTitle" | "couponCode">; className?: string }) {
   const ends = offerEndLabel(promo.endsAt);
-  if (!ends && !promo.tripTitle) return null;
+  if (!ends && !promo.tripTitle && !promo.couponCode) return null;
   return (
     <p className={className}>
+      {promo.couponCode && (
+        <span>
+          Use code <strong data-no-translate>{promo.couponCode}</strong> when booking.{" "}
+        </span>
+      )}
       {promo.tripTitle && (
         <span>
           Only on <span data-no-translate>{promo.tripTitle}</span>.{" "}
@@ -84,7 +90,9 @@ export function PromoCta({ promo, className, onDone }: { promo: Promotion; class
  * Offers carousel for one place on the site (home, all trips, trip page). Swipe on phones,
  * arrows on desktop, moves on by itself every 6 s unless the visitor is hovering or reading.
  */
-export function PromoBanner({ promotions, className = "", preview = false }: { promotions: Promotion[]; className?: string; preview?: boolean }) {
+export function PromoBanner({ promotions: sent, className = "", preview = false }: { promotions: Promotion[]; className?: string; preview?: boolean }) {
+  // An offer leaves at its end time even on a cached or long-open page.
+  const promotions = useStillLive(sent, preview);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const rootRef = useRef<HTMLElement | null>(null);

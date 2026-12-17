@@ -33,6 +33,8 @@ import { TrackView } from "@/components/analytics/TrackView";
 import { rupees, tripItem } from "@/lib/analytics";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
 import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { OfferPrice } from "@/components/OfferPrice";
+import { PickupPointsList } from "@/components/PickupPointsList";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 import { formatTripDates, formatTripDay, formatTripLength } from "@/lib/trip-dates";
 import { nextOpenDeparture, seatSummary, wholeCarOpen, wholeCarPricePaise } from "@/lib/trip-facts";
@@ -64,7 +66,7 @@ import { GUIDE_PAGES, tripsForPlaces } from "@/lib/places/guide";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
-export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
+export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
 /** Live trips, plus the old/new form of a renamed trip's address (lib/trip-slugs.ts), so both resolve. */
 export async function generateStaticParams() {
@@ -287,7 +289,10 @@ export default async function TripDetailPage({
               <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="text-[11px] font-bold tracking-wider text-stone-600 uppercase">From</p>
                 <p className="font-display text-2xl font-semibold text-forest-900">
-                  {formatINR(fromPaise)} <span className="text-sm font-normal text-stone-600">per seat</span>
+                  <OfferPrice currentPaise={fromPaise} strikePaise={price.strikePaise} strikeClassName="font-sans text-base text-stone-500" badgeClassName="font-sans text-xs">
+                    <span>{formatINR(fromPaise)}</span>
+                  </OfferPrice>{" "}
+                  <span className="text-sm font-normal text-stone-600">per seat</span>
                 </p>
                 {nextOpen && nextDates ? (
                   <ul className="mt-1 space-y-0.5 text-sm text-ink-900/80">
@@ -420,35 +425,13 @@ export default async function TripDetailPage({
             </section>
           )}
 
-          {/* Bengaluru pickup points */}
-          {pickupPoints.length > 0 && (
-            <section className="space-y-4" aria-labelledby="pickup-heading">
-              <h2 id="pickup-heading" className="font-display text-2xl font-semibold text-forest-900">
-                Pickup points in Bengaluru
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {pickupPoints.map((hub) => (
-                  <div key={hub.id} className="space-y-1.5 rounded-2xl border border-white/70 bg-white/90 p-4 text-sm shadow-[var(--shadow-soft)]">
-                    <p className="flex items-center gap-1.5 font-semibold text-forest-900">
-                      <MapPin className="h-4 w-4 shrink-0 text-copper-700" aria-hidden="true" />
-                      {hub.name}
-                    </p>
-                    <p className="text-xs text-stone-600">
-                      {hub.area} · {hub.pickupTimeLabel}
-                    </p>
-                    <p className="text-[11px] font-medium text-forest-700">
-                      {hub.isConfirmed ? "Confirmed pickup point" : "Exact pin & time shared before departure"}
-                    </p>
-                    {hub.mapsUrl && /^https:\/\//i.test(hub.mapsUrl) && (
-                      <a href={hub.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-copper-700 hover:underline">
-                        Open in Maps <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* Bengaluru pick-up points and times: the one place they are shown (Admin → Trips → Pickup points). */}
+          <section id="pickup" className="scroll-mt-24 space-y-4" aria-labelledby="pickup-heading">
+            <h2 id="pickup-heading" className="font-display text-2xl font-semibold text-forest-900">
+              Pickup points in Bengaluru
+            </h2>
+            <PickupPointsList points={pickupPoints} />
+          </section>
 
           {/* Practical details */}
           <section className="space-y-4" aria-labelledby="good-to-know">
@@ -522,6 +505,7 @@ export default async function TripDetailPage({
             <BookingWidget
               trip={trip}
               departures={departures}
+              pickupPoints={pickupPoints}
               bookingPolicy={settings.bookingPolicy}
               initialSeatMaps={initialSeatMaps}
               termsAreDraft={settings.legalDrafts.ownerReviewRequired}

@@ -381,6 +381,8 @@ export const promotionSchema = z
       .min(1, "Choose at least one place to show the offer.")
       .transform((a) => Array.from(new Set(a))),
     tripId: z.string().guid().nullable(),
+    /** Coupon from Creators & coupons this offer gives (null = the banner does not change the price). */
+    couponId: z.string().guid().nullable().optional().default(null),
     theme: z.enum(["sunset", "ocean", "teal"]),
     startsAt: isoDateTime.nullable(),
     endsAt: isoDateTime.nullable(),

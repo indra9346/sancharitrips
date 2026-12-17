@@ -63,6 +63,8 @@ export interface Trip {
   basePricePaise: number;
   privateGroupPricePaise: number | null;
   privateDiscountPercent: number;
+  /** Optional higher price shown crossed out beside the seat price. Display only: never charged. */
+  offerPricePaise?: number | null;
   depositPercent: number | null;
   balanceDueDaysBefore: number;
   pickupCity: string;
@@ -118,6 +120,8 @@ export interface PublicDepartureAvailability {
   bookingCutoffAt: string;
   preferenceDeadlineAt: string;
   priceOverridePaise: number | null;
+  /** This date's own crossed-out price (wins over the trip's). Display only: never charged. */
+  offerPricePaise?: number | null;
   seatsTaken: number;
   seatsRemaining: number;
 }

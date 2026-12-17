@@ -153,8 +153,39 @@ export function paymentErrorMessage(raw: string | null | undefined, fallback: st
   if (raw.includes("idx_payments_one_waiting_per_booking")) {
     return "A payment for this booking is already waiting for our check.";
   }
+  const coupon = couponCustomerMessage(raw);
+  if (coupon) return coupon;
   const match = raw.match(/^[A-Z_]{4,40}: (.+)$/s);
   return match ? match[1] : raw;
+}
+
+/**
+ * The customer's words for a refused coupon (the database decides; this only words it plainly).
+ * Null when the error is not about a coupon.
+ */
+export function couponCustomerMessage(raw: string): string | null {
+  const code = raw.match(/\b(COUPON_[A-Z_]+):/)?.[1];
+  if (!code) return null;
+  switch (code) {
+    case "COUPON_EXPIRED":
+      return "This code has ended.";
+    case "COUPON_MIN_ORDER": {
+      const n = Number(raw.match(/₹\s?([\d,]+)/)?.[1]?.replace(/,/g, ""));
+      return Number.isFinite(n) && n > 0
+        ? `Minimum booking ₹${n.toLocaleString("en-IN")} for this code. Add seats or remove the code.`
+        : "This booking is below the minimum for this code.";
+    }
+    case "COUPON_OTHER_TRIP":
+      return "This code can't be used on this trip.";
+    case "COUPON_NOT_STARTED": {
+      const day = raw.match(/starts on (.+?)\.?$/)?.[1];
+      return day ? `This code starts on ${day}.` : "This code has not started yet.";
+    }
+    case "COUPON_USED_UP":
+      return "This code has been fully used.";
+    default:
+      return null;
+  }
 }
 
 export function maskUtr(utr: string | null): string | null {

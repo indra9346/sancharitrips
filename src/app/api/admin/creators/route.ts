@@ -9,6 +9,7 @@ import {
   saveTier,
 } from "@/lib/data/creators";
 import { paymentErrorMessage } from "@/lib/payments/upi";
+import { refreshStorefront } from "@/lib/revalidate";
 import { creatorAdminActionSchema } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +53,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ ok: true });
       case "save_coupon":
         await saveCoupon(a.coupon, who);
+        // Offers that give this coupon show or hide with it.
+        refreshStorefront();
         return NextResponse.json({ ok: true });
     }
   } catch (err) {

@@ -332,7 +332,14 @@ function AdTickerForm({ initial, editor, canEdit }: { initial: SiteSettings["adT
         <p className="text-xs text-stone-600">Short news or reminders, up to {MAX_TICKER_TEXT} characters each. Only say what is true today; remove a line when it is over.</p>
         {f.lines.map((l, i) => (
           <div key={i} className="grid gap-2 rounded-xl border border-stone-200 bg-white p-3 md:grid-cols-[1.4fr_1fr_auto] md:items-end">
-            <TextInput label={`Line ${i + 1}`} value={l.text} isDisabled={!canEdit} onChange={(v) => setLine(i, { text: v.slice(0, MAX_TICKER_TEXT) })} />
+            <div>
+              {/* No silent cutting while typing (a pasted line used to lose its end mid-word): count and warn instead. */}
+              <TextInput label={`Line ${i + 1}`} value={l.text} isDisabled={!canEdit} onChange={(v) => setLine(i, { text: v })} />
+              <p className={`mt-1 text-xs ${l.text.trim().length > MAX_TICKER_TEXT ? "font-semibold text-red-700" : "text-stone-500"}`} aria-live="polite">
+                {l.text.trim().length} / {MAX_TICKER_TEXT}
+                {l.text.trim().length > MAX_TICKER_TEXT ? " — too long: shorten it, or it can't be saved." : ""}
+              </p>
+            </div>
             <TextInput label="Opens (optional)" placeholder="/trips or https://…" value={l.href} isDisabled={!canEdit} onChange={(v) => setLine(i, { href: v.trim() })} />
             {canEdit && <Button size="sm" variant="ghost" label="Remove" onClick={() => setF({ ...f, lines: f.lines.filter((_, j) => j !== i) })} />}
           </div>

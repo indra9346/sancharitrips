@@ -12,6 +12,7 @@ import { useMemo, useState } from "react";
 import { DateTimeField, MoneyField, Notice, Panel, rupees, useAdminContent } from "@/components/admin/kit";
 import type { AdminDepartureRow } from "@/lib/data/admin-content";
 import { departureCodeAgrees, suggestedDepartureCode } from "@/lib/trip-facts";
+import { scheduleWarnings, summarizeDates, type ScheduleDate } from "@/lib/schedule-guard";
 import { addDaysISO, istInstant, localISODate, tripEndDate } from "@/lib/dates";
 import type { DepartureType } from "@/lib/types";
 
@@ -44,6 +45,8 @@ interface DepForm {
   bookingCutoffAt: string;
   preferenceDeadlineAt: string;
   priceOverridePaise: number | null;
+  /** Optional crossed-out price for this date (blank = the trip's own offer price). Display only. */
+  offerPricePaise: number | null;
   isPublished: boolean;
 }
 
@@ -74,11 +77,46 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
     if (!content) return [];
     const today = localISODate();
     return content.trips
-      .flatMap((b) => b.departures.map((d) => ({ ...d, tripTitle: b.trip.title, tripSlug: b.trip.slug, durationDays: b.trip.durationDays, basePricePaise: b.trip.basePricePaise })))
+      .flatMap((b) =>
+        b.departures.map((d) => ({
+          ...d,
+          tripTitle: b.trip.title,
+          tripSlug: b.trip.slug,
+          durationDays: b.trip.durationDays,
+          basePricePaise: b.trip.basePricePaise,
+          tripOfferPricePaise: b.trip.offerPricePaise ?? null,
+          tripPublished: b.trip.isPublished,
+        }))
+      )
       .filter((d) => tripFilter === "all" || d.tripId === tripFilter)
       .filter((d) => showPast || d.endDate >= today)
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
   }, [content, tripFilter, showPast]);
+
+  // Every date of every trip: what new or edited dates are checked against (one car, one driver).
+  const allDates = useMemo<(ScheduleDate & { tripPublished: boolean })[]>(
+    () =>
+      (content?.trips ?? []).flatMap((b) =>
+        b.departures.map((d) => ({
+          departureId: d.departureId,
+          tripId: d.tripId,
+          tripTitle: b.trip.title,
+          departureCode: d.departureCode,
+          startDate: d.startDate,
+          endDate: d.endDate,
+          isPublished: d.isPublished,
+          status: d.status,
+          maxCapacity: d.maxCapacity,
+          seatsTaken: d.seatsTaken,
+          minOccupancy: d.minOccupancy,
+          priceOverridePaise: d.priceOverridePaise,
+          tripPublished: b.trip.isPublished,
+        }))
+      ),
+    [content]
+  );
+  // The summary line counts exactly the rows listed below it (same trip filter, same past/future choice).
+  const summary = useMemo(() => summarizeDates(rows, localISODate()), [rows]);
 
   if (!content) return <p className="text-sm text-stone-600">Loading dates…</p>;
 
@@ -93,6 +131,7 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
       minOccupancy: 3,
       departureType: "open_batch",
       priceOverridePaise: null,
+      offerPricePaise: null,
       isPublished: true,
       ...defaultsFor(start, trip?.durationDays ?? 3),
     };
@@ -117,12 +156,20 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
           </div>
           <Switch label="Show past dates" value={showPast} onChange={setShowPast} />
         </div>
+        {rows.length > 0 && (
+          <p className="text-sm text-stone-700" aria-live="polite" data-testid="dates-summary">
+            <strong>{summary.total}</strong> date{summary.total === 1 ? "" : "s"} · <strong>{summary.shown}</strong> shown on the website ·{" "}
+            <strong>{summary.hidden}</strong> hidden · <strong>{summary.full}</strong> full · <strong>{summary.seatsOpen}</strong> seat
+            {summary.seatsOpen === 1 ? "" : "s"} open on upcoming live dates
+          </p>
+        )}
 
         {editing && (
           <DepartureForm
             key={editing.id ?? "new"}
             initial={editing}
             trips={content.trips.map((t) => t.trip)}
+            allDates={allDates}
             editor={editor}
             onClose={() => setEditing(null)}
             row={editing.id ? rows.find((r) => r.departureId === editing.id) ?? null : null}
@@ -165,6 +212,7 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
                         bookingCutoffAt: d.bookingCutoffAt,
                         preferenceDeadlineAt: d.preferenceDeadlineAt,
                         priceOverridePaise: d.priceOverridePaise,
+                        offerPricePaise: d.offerPricePaise,
                         isPublished: d.isPublished,
                       })
                     }
@@ -187,7 +235,7 @@ function DepartureRowView({
   onEdit,
   onSeatOverride,
 }: {
-  d: AdminDepartureRow & { tripTitle: string; basePricePaise: number };
+  d: AdminDepartureRow & { tripTitle: string; basePricePaise: number; tripOfferPricePaise: number | null };
   canEdit: boolean;
   editor: Editor;
   onEdit: () => void;
@@ -260,7 +308,19 @@ function DepartureRowView({
           <p className="text-ink-900">{d.bookingCount}</p>
           <p className="text-xs text-stone-600">{d.paidBookingCount} paid</p>
         </td>
-        <td className="px-3 py-3">{rupees(d.priceOverridePaise ?? d.basePricePaise)}{d.priceOverridePaise !== null && <p className="text-xs text-copper-700">special price</p>}</td>
+        <td className="px-3 py-3">
+          {(() => {
+            const charged = d.priceOverridePaise ?? d.basePricePaise;
+            const strike = d.offerPricePaise ?? d.tripOfferPricePaise;
+            return strike !== null && strike > charged ? (
+              <p className="text-xs text-stone-500 line-through">{rupees(strike)}</p>
+            ) : null;
+          })()}
+          {rupees(d.priceOverridePaise ?? d.basePricePaise)}
+          {d.priceOverridePaise !== null && d.priceOverridePaise !== d.basePricePaise && (
+            <p className="text-xs text-copper-700">differs from trip price {rupees(d.basePricePaise)}</p>
+          )}
+        </td>
         <td className="px-3 py-3">
           <Badge variant={badge.variant} label={badge.label} />
         </td>
@@ -298,12 +358,14 @@ function DepartureRowView({
 function DepartureForm({
   initial,
   trips,
+  allDates,
   editor,
   onClose,
   row,
 }: {
   initial: DepForm;
-  trips: { id: string; title: string; slug: string; durationDays: number; basePricePaise: number }[];
+  trips: { id: string; title: string; slug: string; durationDays: number; basePricePaise: number; offerPricePaise?: number | null }[];
+  allDates: (ScheduleDate & { tripPublished: boolean })[];
   editor: Editor;
   onClose: () => void;
   row: AdminDepartureRow | null;
@@ -314,7 +376,31 @@ function DepartureForm({
   const trip = trips.find((t) => t.id === f.tripId);
   const set = <K extends keyof DepForm>(k: K, v: DepForm[K]) => setF((x) => ({ ...x, [k]: v }));
 
+  const charged = f.priceOverridePaise ?? trip?.basePricePaise ?? 0;
+  const offerError = f.offerPricePaise !== null && f.offerPricePaise <= charged;
+  const warnings = scheduleWarnings(
+    {
+      departureId: f.id,
+      tripId: f.tripId,
+      startDate: f.startDate,
+      endDate: f.endDate,
+      isPublished: f.isPublished && (trips.find((t) => t.id === f.tripId) ? true : false),
+      status: row?.status ?? "open",
+      maxCapacity: f.maxCapacity,
+      seatsTaken: row?.seatsTaken ?? 0,
+      minOccupancy: f.minOccupancy,
+      priceOverridePaise: f.priceOverridePaise,
+    },
+    allDates,
+    trip?.basePricePaise ?? null
+  );
+
   async function save() {
+    if (offerError) {
+      return setNotice({ kind: "error", text: `Offer price must be higher than this date's seat price (${rupees(charged)}), or left empty.` });
+    }
+    // Warnings only: the owner can save anyway after reading them.
+    if (warnings.length > 0 && !window.confirm(`Please check before saving:\n\n• ${warnings.map((w) => w.text).join("\n• ")}\n\nSave anyway?`)) return;
     setBusy(true);
     const r = await editor.save("departure.save", f);
     setBusy(false);
@@ -413,6 +499,20 @@ function DepartureForm({
           isOptional
           onChange={(p) => set("priceOverridePaise", p)}
         />
+        <div>
+          <MoneyField
+            label="Offer price (₹) — shown crossed out"
+            description={`Optional, this date only. Empty = the trip's ${trip?.offerPricePaise ? rupees(trip.offerPricePaise) : "own (none set)"}. Customers always pay the price per seat.`}
+            paise={f.offerPricePaise}
+            isOptional
+            onChange={(p) => set("offerPricePaise", p && p > 0 ? p : null)}
+          />
+          {offerError && (
+            <p role="alert" className="mt-1 text-xs font-semibold text-red-700">
+              Must be higher than this date&apos;s seat price ({rupees(charged)}), or left empty.
+            </p>
+          )}
+        </div>
         <NumberInput label="Seats in the car" value={f.maxCapacity} onChange={(v) => set("maxCapacity", Math.round(v))} />
         <NumberInput label="Minimum to run" value={f.minOccupancy} onChange={(v) => set("minOccupancy", Math.round(v))} />
         <div className="self-end pb-1">
@@ -426,6 +526,16 @@ function DepartureForm({
           onChange={(v) => set("preferenceDeadlineAt", v)}
         />
       </div>
+      {warnings.length > 0 && (
+        <div className="mt-4 rounded-xl bg-[#fff0cc] p-3 text-sm text-[#8a5200]" role="status" data-testid="schedule-warnings">
+          <p className="font-semibold">Check before saving (you can still save):</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            {warnings.map((w, i) => (
+              <li key={i}>{w.text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button variant="primary" label={f.id ? "Save date" : "Add date"} isLoading={busy} onClick={() => void save()} />
         {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}

@@ -5,6 +5,7 @@ import type { LiveWeather } from "@/components/living/weather";
 import { NotifyMe } from "@/components/NotifyMe";
 import { TripCardVideo } from "@/components/TripCardVideo";
 import { formatINR } from "@/lib/currency";
+import { OfferPrice } from "@/components/OfferPrice";
 import { themeClass } from "@/lib/destination-theme";
 import { classifyVideoLink } from "@/lib/media";
 import { formatTripDates, formatTripLength } from "@/lib/trip-dates";
@@ -34,7 +35,7 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
   const next = nextListedDeparture(departures);
   const seats = next ? seatSummary(next) : null;
   // The same "From" price as the trip page, its search snippet and its structured data.
-  const fromPaise = tripPriceInfo(trip, departures).fromPaise;
+  const { fromPaise, strikePaise } = tripPriceInfo(trip, departures);
   const wholeCar = next ? wholeCarOpen(next) : false;
   const included = inclusionHighlights(trip.inclusions, 2);
   const place = trip.destination.split(",")[0].trim();
@@ -105,7 +106,9 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
           <div className="border-l border-dashed border-stone-300 p-3">
             <dt className="text-[11px] font-semibold text-stone-600">Starting price</dt>
             <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-forest-900">
-              {formatINR(fromPaise)}
+              <OfferPrice currentPaise={fromPaise} strikePaise={strikePaise} strikeClassName="font-sans text-xs text-stone-500" badgeClassName="font-sans">
+                <span>{formatINR(fromPaise)}</span>
+              </OfferPrice>
               <span className="font-sans text-xs font-normal text-stone-600"> per person</span>
             </dd>
           </div>

@@ -7,6 +7,7 @@ import { tickerDurationSeconds, type AdTickerSettings } from "@/lib/ad-ticker";
 import type { Promotion } from "@/lib/data/promotions";
 import { offerEndLabel } from "@/lib/offer-rules";
 import { trackPromo } from "./track";
+import { useStillLive } from "./useStillLive";
 import { promoHref, scrollIfSamePage } from "./PromoBanner";
 
 const CLOSED_KEY = "promo-topbar-closed";
@@ -47,7 +48,9 @@ function ItemLink({ item, children, className }: { item: Item; children: React.R
  * tapped; each line opens its own link. Visitors who prefer less motion get a still strip they can
  * swipe sideways. Closable for the visit.
  */
-export function PromoTopBar({ promotions, ticker }: { promotions: Promotion[]; ticker: AdTickerSettings }) {
+export function PromoTopBar({ promotions: sent, ticker }: { promotions: Promotion[]; ticker: AdTickerSettings }) {
+  // An offer leaves the strip at its end time even on a cached or long-open page.
+  const promotions = useStillLive(sent);
   const [closed, setClosed] = useState(false);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -60,7 +63,7 @@ export function PromoTopBar({ promotions, ticker }: { promotions: Promotion[]; t
       offerId: p.id,
       badge: p.badge,
       text: p.title,
-      detail: [p.message, offerEndLabel(p.endsAt)].filter(Boolean).join(" · "),
+      detail: [p.message, p.couponCode ? `Use code ${p.couponCode}` : "", offerEndLabel(p.endsAt)].filter(Boolean).join(" · "),
       cta: p.ctaLabel && p.ctaUrl ? p.ctaLabel : "",
       href: p.ctaLabel && p.ctaUrl ? promoHref(p) : "",
     })),

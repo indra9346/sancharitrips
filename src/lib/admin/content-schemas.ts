@@ -69,6 +69,8 @@ export const tripSaveSchema = z
     basePricePaise: z.number().int().min(0).max(50_000_000, "Seat price must be at most ₹5,00,000"),
     privateGroupPricePaise: z.number().int().min(0).max(300_000_000).nullable(),
     privateDiscountPercent: z.number().int().min(0).max(40),
+    /** Optional crossed-out "offer" price. Blank (null) = no crossed-out price. Never charged. */
+    offerPricePaise: z.number().int().min(1).max(50_000_000).nullable().optional().default(null),
     depositPercent: z.number().int().min(10).max(90).nullable(),
     balanceDueDaysBefore: z.number().int().min(1).max(60),
     pickupCity: z.string().trim().min(2).max(60),
@@ -94,6 +96,13 @@ export const tripSaveSchema = z
         code: "custom",
         path: ["privateGroupPricePaise"],
         message: "Whole-car price should not be more than 6 × the seat price",
+      });
+    }
+    if (t.offerPricePaise != null && t.offerPricePaise <= t.basePricePaise) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["offerPricePaise"],
+        message: "Offer price (crossed out) must be higher than the seat price, or left blank.",
       });
     }
   });
@@ -143,7 +152,13 @@ export const departureSaveSchema = z.object({
   bookingCutoffAt: isoDateTime,
   preferenceDeadlineAt: isoDateTime,
   priceOverridePaise: z.number().int().min(0).max(50_000_000).nullable(),
+  /** Optional crossed-out price for this date only (blank = the trip's own offer price). Never charged. */
+  offerPricePaise: z.number().int().min(1).max(50_000_000).nullable().optional().default(null),
   isPublished: z.boolean(),
+}).superRefine((d, ctx) => {
+  if (d.offerPricePaise != null && d.priceOverridePaise != null && d.offerPricePaise <= d.priceOverridePaise) {
+    ctx.addIssue({ code: "custom", path: ["offerPricePaise"], message: "Offer price (crossed out) must be higher than this date's price, or left blank." });
+  }
 });
 
 export const departureStatusSchema = z.object({

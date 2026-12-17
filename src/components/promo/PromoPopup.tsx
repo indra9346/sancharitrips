@@ -8,6 +8,7 @@ import type { Promotion } from "@/lib/data/promotions";
 import { isOptimizableImage } from "@/lib/media";
 import { pickPopup, shownMark } from "@/lib/popup-order";
 import { OfferTerms, PromoCta } from "./PromoBanner";
+import { useStillLive } from "./useStillLive";
 import { PromoMedia } from "./PromoMedia";
 import { THEME_BG, trackPromo } from "./track";
 
@@ -47,7 +48,11 @@ function shapeOf(img: HTMLImageElement): number | null {
  * soft blurred copy of itself that runs behind the words too (no plain panel). The picture (or the
  * film's poster) is fetched a few seconds before the pop-up opens, so it is there when it slides up.
  */
-export function PromoPopup({ promotions, picked = null }: { promotions: Promotion[]; picked?: { promo: Promotion; since: string } | null }) {
+export function PromoPopup({ promotions: sent, picked: sentPicked = null }: { promotions: Promotion[]; picked?: { promo: Promotion; since: string } | null }) {
+  // An offer leaves at its end time even on a cached or long-open page.
+  const promotions = useStillLive(sent);
+  const stillPicked = useStillLive(sentPicked ? [sentPicked.promo] : []);
+  const picked = sentPicked && stillPicked.length > 0 ? sentPicked : null;
   const pathname = usePathname();
   const [promo, setPromo] = useState<Promotion | null>(null);
   /** Shape (width / height) of the offer picture once known, so the card has the right size at once. */

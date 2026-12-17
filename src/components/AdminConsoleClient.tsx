@@ -618,7 +618,11 @@ function Overview({
     .flatMap((t) => t.departures.map((d) => ({ ...d, tripTitle: t.trip.title })))
     .filter((d) => d.startDate >= today && d.startDate <= in14 && d.status !== "cancelled")
     .sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const comfort = data.bookings.filter((b) => b.comfortPreference?.resolutionStatus === "pending_review").length;
+  // A comfort request on a booking that has expired, been cancelled or refunded needs no decision any
+  // more: it lapses with its booking and is not counted (staff can still close it under Bookings).
+  const comfort = data.bookings.filter(
+    (b) => b.comfortPreference?.resolutionStatus === "pending_review" && !["expired", "cancelled", "refunded"].includes(b.booking.status)
+  ).length;
   const cancels = data.bookings.filter((b) => b.booking.status === "cancel_requested").length;
   const unverified = data.bookings.filter(
     (b) => ["confirmed", "deposit_paid"].includes(b.booking.status) && b.booking.verificationStatus !== "checked"

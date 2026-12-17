@@ -45,6 +45,13 @@ export interface Promotion {
   /** That trip's name, filled in when loading (never saved): shown as "Only on <trip>". */
   tripTitle?: string | null;
   theme: PromoTheme;
+  /**
+   * The coupon from Creators & coupons this offer gives (null = none). With one, the discount the
+   * banner promises really applies at payment, and the offer hides while the coupon can't be used.
+   */
+  couponId?: string | null;
+  /** That coupon's code, filled in when loading for the website (never saved). */
+  couponCode?: string | null;
   startsAt: string | null;
   endsAt: string | null;
   sortOrder: number;
@@ -69,7 +76,7 @@ interface Actor {
 }
 
 const PUBLIC_COLUMNS =
-  "id, title, message, badge, media_type, media_url, poster_url, wide_media_url, cta_label, cta_url, placements, trip_id, theme, starts_at, ends_at, is_active, sort_order";
+  "id, title, message, badge, media_type, media_url, poster_url, wide_media_url, cta_label, cta_url, placements, trip_id, coupon_id, theme, starts_at, ends_at, is_active, sort_order";
 
 function hasDatabase(): boolean {
   return isSupabaseConfigured() && isServiceRoleConfigured();
@@ -92,6 +99,7 @@ function mapPromotion(r: Record<string, unknown>): Promotion {
     tripSlug: ((r.trips as { slug?: unknown } | null)?.slug as string | undefined) ?? null,
     tripTitle: ((r.trips as { title?: unknown } | null)?.title as string | undefined) ?? null,
     theme: ((r.theme as PromoTheme) ?? "sunset") as PromoTheme,
+    couponId: (r.coupon_id as string | null | undefined) ?? null,
     startsAt: (r.starts_at as string | null) ?? null,
     endsAt: (r.ends_at as string | null) ?? null,
     sortOrder: Number(r.sort_order ?? 0),
@@ -174,7 +182,7 @@ export async function getPopupChoice(): Promise<PopupChoice | null> {
  * An offer made for one trip steps aside while that trip has no date open to book (lib/offer-rules).
  */
 export async function getLivePromotions(): Promise<Promotion[]> {
-  const live = await loadLivePromotions();
+  const live = await withUsableCoupons(await loadLivePromotions());
   if (!live.some((p) => p.tripId)) return live;
   try {
     const { trips, isDemoFallback } = await getPublishedTripsWithDetails();
@@ -184,6 +192,84 @@ export async function getLivePromotions(): Promise<Promotion[]> {
   } catch {
     return live;
   }
+}
+
+/** A coupon as the offers need it: can it be used right now, and is it for one trip only. */
+export interface OfferCoupon {
+  id: string;
+  code: string;
+  isActive: boolean;
+  validFrom: string | null;
+  validUntil: string | null;
+  tripId: string | null;
+  maxRedemptions: number | null;
+  taken: number;
+  minOrderPaise: number;
+  label: string;
+}
+
+/** Can this coupon be applied today (on, started, not ended, not used up)? */
+export function couponUsableNow(c: Pick<OfferCoupon, "isActive" | "validFrom" | "validUntil" | "maxRedemptions" | "taken">, now = Date.now()): boolean {
+  if (!c.isActive) return false;
+  if (c.validFrom && Date.parse(c.validFrom) > now) return false;
+  if (c.validUntil && Date.parse(c.validUntil) <= now) return false;
+  if (c.maxRedemptions !== null && c.taken >= c.maxRedemptions) return false;
+  return true;
+}
+
+/** Public and creator coupons, for linking offers (server key: coupons are never public). */
+export async function listOfferCoupons(): Promise<OfferCoupon[]> {
+  if (!hasDatabase()) return [];
+  const admin = createSupabaseAdminClient();
+  const [{ data, error }, { data: used }] = await Promise.all([
+    admin.from("coupons").select("id, code, kind, discount_type, discount_value, max_discount_paise, min_order_paise, is_active, valid_from, valid_until, trip_id, max_redemptions").order("created_at", { ascending: false }),
+    admin.from("coupon_redemptions").select("coupon_id").in("status", ["held", "used"]),
+  ]);
+  if (error) {
+    console.error("[promotions] coupons could not be read:", error.message);
+    return [];
+  }
+  const taken = new Map<string, number>();
+  for (const r of used ?? []) taken.set(String(r.coupon_id), (taken.get(String(r.coupon_id)) ?? 0) + 1);
+  return (data ?? []).map((c) => {
+    const value = Number(c.discount_value);
+    const off =
+      c.discount_type === "percent" ? `${value}% off` : c.discount_type === "flat" ? `₹${(value / 100).toLocaleString("en-IN")} off` : `${value} free seat${value === 1 ? "" : "s"}`;
+    const min = Number(c.min_order_paise) > 0 ? `, min ₹${(Number(c.min_order_paise) / 100).toLocaleString("en-IN")}` : "";
+    return {
+      id: String(c.id),
+      code: String(c.code),
+      isActive: Boolean(c.is_active),
+      validFrom: (c.valid_from as string | null) ?? null,
+      validUntil: (c.valid_until as string | null) ?? null,
+      tripId: (c.trip_id as string | null) ?? null,
+      maxRedemptions: c.max_redemptions === null ? null : Number(c.max_redemptions),
+      taken: taken.get(String(c.id)) ?? 0,
+      minOrderPaise: Number(c.min_order_paise),
+      label: `${off}${min}`,
+    };
+  });
+}
+
+/**
+ * Offers that give a coupon: shown only while that coupon can be used, with its code filled in, so
+ * the website never advertises a code that has ended or is switched off. Offers without a coupon are
+ * untouched. If the coupons cannot be read, offers with a coupon step aside (safer than a dead code).
+ */
+async function withUsableCoupons(list: Promotion[]): Promise<Promotion[]> {
+  if (!list.some((p) => p.couponId)) return list;
+  let coupons: OfferCoupon[] = [];
+  try {
+    coupons = await listOfferCoupons();
+  } catch (err) {
+    console.error("[promotions] coupon check failed:", err instanceof Error ? err.message : err);
+  }
+  const byId = new Map(coupons.map((c) => [c.id, c]));
+  return list.flatMap((p) => {
+    if (!p.couponId) return [p];
+    const c = byId.get(p.couponId);
+    return c && couponUsableNow(c) ? [{ ...p, couponCode: c.code }] : [];
+  });
 }
 
 async function loadLivePromotions(): Promise<Promotion[]> {
@@ -197,6 +283,8 @@ async function loadLivePromotions(): Promise<Promotion[]> {
     let { data, error } = await list(PUBLIC_COLUMNS);
     // Until migration 202611150001 (wide video) is applied, read the offers without that column.
     if (error && /wide_media_url/.test(error.message)) ({ data, error } = await list(PUBLIC_COLUMNS.replace(" wide_media_url,", "")));
+    // Until migration 202612170001 (offer coupons) is applied, read the offers without that column.
+    if (error && /coupon_id/.test(error.message)) ({ data, error } = await list(PUBLIC_COLUMNS.replace(" coupon_id,", "")));
     if (error) {
       console.error("[promotions] live list failed:", error.message);
       return [];
@@ -296,6 +384,7 @@ export async function savePromotion(input: PromotionInput, actor: Actor): Promis
     cta_url: input.ctaUrl,
     placements: input.placements,
     trip_id: input.tripId,
+    coupon_id: input.couponId ?? null,
     theme: input.theme,
     starts_at: input.startsAt,
     ends_at: input.endsAt,
@@ -347,7 +436,7 @@ export async function savePromotion(input: PromotionInput, actor: Actor): Promis
     entity_id: String(data.id),
     reason: `${input.isActive ? "On" : "Off"}: ${input.title}`,
     before_state: null,
-    after_state: { title: input.title, placements: input.placements, starts_at: input.startsAt, ends_at: input.endsAt },
+    after_state: { title: input.title, placements: input.placements, starts_at: input.startsAt, ends_at: input.endsAt, coupon_id: input.couponId ?? null },
   });
   return mapAdmin(data as Record<string, unknown>);
 }

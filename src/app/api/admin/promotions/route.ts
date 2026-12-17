@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
-import { deletePromotion, getPopupChoice, listPromotionsAdmin, savePromotion, setPopupChoice } from "@/lib/data/promotions";
+import { deletePromotion, getPopupChoice, listOfferCoupons, listPromotionsAdmin, savePromotion, setPopupChoice } from "@/lib/data/promotions";
 import { paymentErrorMessage } from "@/lib/payments/upi";
 import { refreshStorefront } from "@/lib/revalidate";
 import { promotionActionSchema } from "@/lib/validation";
@@ -15,8 +15,8 @@ export async function GET() {
     return NextResponse.json({ error: "Admin sign-in required." }, { status: 403 });
   }
   try {
-    const [promotions, popupChoice] = await Promise.all([listPromotionsAdmin(), getPopupChoice()]);
-    return NextResponse.json({ promotions, popupChoice }, { headers: { "Cache-Control": "no-store" } });
+    const [promotions, popupChoice, coupons] = await Promise.all([listPromotionsAdmin(), getPopupChoice(), listOfferCoupons().catch(() => [])]);
+    return NextResponse.json({ promotions, popupChoice, coupons }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Could not load offers." }, { status: 500 });
   }

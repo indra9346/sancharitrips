@@ -28,6 +28,8 @@ export interface AdminDepartureRow {
   bookingCutoffAt: string;
   preferenceDeadlineAt: string;
   priceOverridePaise: number | null;
+  /** This date's own crossed-out price (display only). */
+  offerPricePaise: number | null;
   isPublished: boolean;
   seatsTaken: number;
   bookingCount: number;
@@ -80,6 +82,7 @@ function mapTrip(row: Record<string, unknown>): Trip {
     basePricePaise: Number(row.base_price_paise),
     privateGroupPricePaise: row.private_group_price_paise === null ? null : Number(row.private_group_price_paise),
     privateDiscountPercent: Number(row.private_discount_percent),
+    offerPricePaise: row.offer_price_paise == null ? null : Number(row.offer_price_paise),
     depositPercent: row.deposit_percent === null ? null : Number(row.deposit_percent),
     balanceDueDaysBefore: Number(row.balance_due_days_before),
     pickupCity: String(row.pickup_city),
@@ -140,6 +143,7 @@ export async function getAdminContent(): Promise<AdminContentSnapshot> {
                 bookingCutoffAt: d.bookingCutoffAt,
                 preferenceDeadlineAt: d.preferenceDeadlineAt,
                 priceOverridePaise: d.priceOverridePaise,
+                offerPricePaise: d.offerPricePaise ?? null,
                 isPublished: d.isPublished,
                 seatsTaken: taken,
                 bookingCount: bookings.length,
@@ -235,6 +239,7 @@ export async function getAdminContent(): Promise<AdminContentSnapshot> {
             bookingCutoffAt: String(d.booking_cutoff_at),
             preferenceDeadlineAt: String(d.preference_deadline_at),
             priceOverridePaise: d.price_override_paise === null ? null : Number(d.price_override_paise),
+            offerPricePaise: d.offer_price_paise == null ? null : Number(d.offer_price_paise),
             isPublished: Boolean(d.is_published),
             seatsTaken: taken,
             bookingCount: b.total,
@@ -267,6 +272,10 @@ function friendlyDbError(message: string | undefined): string {
   if (!message) return "Could not save. Please try again.";
   if (message.includes("trips_slug_key")) return "Another trip already uses this web address (slug). Change it.";
   if (message.includes("departures_departure_code_key")) return "That departure code is already used. Pick another.";
+  if (message.includes("trips_offer_price_above_seat"))
+    return "Offer price (crossed out) must be higher than the seat price, or left blank.";
+  if (message.includes("departures_offer_price_check"))
+    return "This date's offer price (crossed out) must be higher than its own price, or left blank.";
   if (message.includes("trips_slug_format")) return "Web address: lowercase letters, numbers and dashes only.";
   return paymentErrorMessage(message, "Could not save. Please try again.");
 }
@@ -318,6 +327,7 @@ export async function runContentAction(
         base_price_paise: t.basePricePaise,
         private_group_price_paise: t.privateGroupPricePaise,
         private_discount_percent: t.privateDiscountPercent,
+        offer_price_paise: t.offerPricePaise ?? null,
         deposit_percent: t.depositPercent,
         balance_due_days_before: t.balanceDueDaysBefore,
         pickup_city: t.pickupCity,
@@ -342,6 +352,7 @@ export async function runContentAction(
         await audit("trip_updated", "trip", t.id, "Trip details saved", {
           title: row.title,
           base_price_paise: row.base_price_paise,
+          offer_price_paise: row.offer_price_paise,
           is_published: row.is_published,
         });
         return { message: `Saved “${row.title}”. Existing bookings keep the price they were booked at.`, id: t.id };
@@ -395,6 +406,14 @@ export async function runContentAction(
 
     case "departure.save": {
       const d = input.data;
+      // The crossed-out price must sit above what this date really charges (its own price, else the trip's).
+      if (d.offerPricePaise != null) {
+        const { data: tripRow } = await admin.from("trips").select("base_price_paise").eq("id", d.tripId).maybeSingle();
+        const charged = d.priceOverridePaise ?? Number(tripRow?.base_price_paise ?? 0);
+        if (d.offerPricePaise <= charged) {
+          throw new Error("Offer price (crossed out) must be higher than this date's seat price, or left blank.");
+        }
+      }
       const id = await rpc("admin_save_departure", {
         p_id: d.id ?? null,
         p_trip_id: d.tripId,
@@ -411,6 +430,19 @@ export async function runContentAction(
         p_actor_user_id: actor.userId,
         p_actor_role: actor.role,
       });
+      // Display-only price: saved beside the date (the save function above checks everything else).
+      {
+        const { data: prev } = await admin.from("departures").select("offer_price_paise").eq("id", String(id)).maybeSingle();
+        const before = prev?.offer_price_paise == null ? null : Number(prev.offer_price_paise);
+        if (before !== (d.offerPricePaise ?? null)) {
+          const { error } = await admin.from("departures").update({ offer_price_paise: d.offerPricePaise ?? null }).eq("id", String(id));
+          if (error) throw new Error(friendlyDbError(error.message));
+          await audit("departure_offer_price", "departure", String(id), "Crossed-out price for this date", {
+            offer_price_paise_before: before,
+            offer_price_paise: d.offerPricePaise ?? null,
+          });
+        }
+      }
       return { message: d.id ? `Saved ${d.departureCode}.` : `Added date ${d.departureCode}.`, id: String(id) };
     }
 

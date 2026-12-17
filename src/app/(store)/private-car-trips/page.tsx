@@ -10,7 +10,7 @@ import { GUIDE_HUB } from "@/lib/places/guide";
 import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
 
 // Which dates still have the whole car free changes with every booking.
-export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
+export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
 export const metadata: Metadata = pageMetadata({
   title: PAGE_SEO.privateCar.title,

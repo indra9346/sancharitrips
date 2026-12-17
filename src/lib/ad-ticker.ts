@@ -27,6 +27,22 @@ export interface AdTickerSettings {
 
 export const DEFAULT_AD_TICKER: AdTickerSettings = { enabled: true, speed: "normal", lines: [] };
 
+/** Suggested longest top-bar offer (title + message) so it reads in one glance while moving. */
+export const TOP_BAR_SUGGESTED_TEXT = 120;
+
+/**
+ * Text no longer than `max`, cut at a word boundary with "…" when it must be shortened, never in the
+ * middle of a word. Text that already fits is returned as it is.
+ */
+export function shortenAtWord(text: string, max: number): string {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const room = t.slice(0, Math.max(1, max - 1));
+  const space = room.lastIndexOf(" ");
+  const cut = space >= Math.floor(max * 0.5) ? room.slice(0, space) : room;
+  return `${cut.replace(/[\s,.;:–—-]+$/u, "")}…`;
+}
+
 /** A link the strip may open: a path on this site or a full https address. Nothing else. */
 export function isTickerLink(v: string): boolean {
   if (v === "") return true;
@@ -40,7 +56,7 @@ export function mergeAdTicker(raw: unknown): AdTickerSettings {
   const lines = (Array.isArray(r.lines) ? r.lines : [])
     .map((l) => (l && typeof l === "object" ? (l as Record<string, unknown>) : {}))
     .map((l) => ({
-      text: typeof l.text === "string" ? l.text.replace(/\s+/g, " ").trim().slice(0, MAX_TICKER_TEXT) : "",
+      text: typeof l.text === "string" ? shortenAtWord(l.text.replace(/\s+/g, " ").trim(), MAX_TICKER_TEXT) : "",
       href: typeof l.href === "string" && isTickerLink(l.href.trim()) ? l.href.trim() : "",
     }))
     .filter((l) => l.text.length > 1)

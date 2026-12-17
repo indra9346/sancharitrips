@@ -220,6 +220,7 @@ const loadPublishedTripsWithDetails = cache(async (): Promise<{
         basePricePaise: row.base_price_paise,
         privateGroupPricePaise: row.private_group_price_paise,
         privateDiscountPercent: row.private_discount_percent,
+        offerPricePaise: row.offer_price_paise == null ? null : Number(row.offer_price_paise),
         depositPercent: row.deposit_percent,
         balanceDueDaysBefore: row.balance_due_days_before,
         pickupCity: row.pickup_city,
@@ -280,6 +281,7 @@ const loadPublishedTripsWithDetails = cache(async (): Promise<{
           preferenceDeadlineAt: String(d.preference_deadline_at),
           priceOverridePaise:
             d.price_override_paise === null ? null : Number(d.price_override_paise),
+          offerPricePaise: d.offer_price_paise == null ? null : Number(d.offer_price_paise),
           seatsTaken: Number(d.seats_taken),
           seatsRemaining: Number(d.seats_remaining),
         }));
@@ -1216,8 +1218,10 @@ export async function performAdminBookingAction(params: {
     .eq("id", params.bookingId)
     .single();
   if (!booking) throw new Error("Booking not found.");
-  if (["cancelled", "refunded", "expired"].includes(booking.status)) {
-    throw new Error(`Cannot request change on a ${booking.status} booking.`);
+  // A closed booking (expired, cancelled, refunded) can no longer change, but staff can still close
+  // its comfort request, so it never stays stuck in "to decide".
+  if (["cancelled", "refunded", "expired"].includes(booking.status) && params.action !== "resolve_comfort") {
+    throw new Error(`This booking is ${booking.status}, so it can no longer be changed.`);
   }
 
   if (params.action === "cancel_booking" || params.action === "mark_refunded") {
@@ -1260,7 +1264,9 @@ export async function performAdminBookingAction(params: {
       .eq("booking_id", params.bookingId);
   }
 
-  await admin.rpc("recalculate_departure_status", { p_departure_id: booking.departure_id });
+  if (params.action !== "resolve_comfort") {
+    await admin.rpc("recalculate_departure_status", { p_departure_id: booking.departure_id });
+  }
   await admin.from("audit_logs").insert({
     actor_user_id: params.actorUserId,
     actor_role: params.actorRole,

@@ -489,6 +489,22 @@ function Coupons({ coupons, trips, canEdit, busy, send }: { coupons: Coupon[]; t
                   {c.minOrderPaise ? ` • min ${rupees(c.minOrderPaise)}` : ""}
                   {c.tripId ? ` • ${trips.find((t) => t.id === c.tripId)?.title ?? "one trip"}` : ""}
                 </p>
+                {state === "Live" && c.minOrderPaise > 0 && (() => {
+                  // A live code whose minimum is above one seat's price can't be used by someone booking one seat.
+                  const scope = (c.tripId ? trips.filter((t) => t.id === c.tripId) : trips.filter((t) => t.isPublished)).filter(
+                    (t) => t.basePricePaise > 0 && t.basePricePaise < c.minOrderPaise
+                  );
+                  if (scope.length === 0) return null;
+                  return (
+                    <p role="status" className="rounded-lg bg-[#fff0cc] px-2 py-1 text-xs font-semibold text-[#8a5200]">
+                      Minimum {rupees(c.minOrderPaise)} is higher than one seat on{" "}
+                      {c.tripId
+                        ? `${scope[0].title} (${rupees(scope[0].basePricePaise)})`
+                        : `${scope.length} trip${scope.length === 1 ? "" : "s"} (e.g. ${scope[0].title}, ${rupees(scope[0].basePricePaise)})`}
+                      : a single-seat booking can&apos;t use this code.
+                    </p>
+                  );
+                })()}
                 {(c.lockedEmail || c.lockedPhone) && <p className="text-xs text-stone-600">Only for {[c.lockedEmail, c.lockedPhone].filter(Boolean).join(" / ")}</p>}
                 {c.note && <p className="text-xs text-stone-500">{c.note}</p>}
                 {canEdit && (

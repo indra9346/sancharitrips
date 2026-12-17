@@ -18,9 +18,12 @@ const UpiPayPanel = dynamic(() => loadUpiPanel().then((m) => m.UpiPayPanelThemed
 const UpiSubmittedNotice = dynamic(() => loadUpiPanel().then((m) => m.UpiSubmittedNoticeThemed));
 import { rupees, trackEvent, trackOnce, tripItem } from "@/lib/analytics";
 import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { OfferPrice } from "@/components/OfferPrice";
+import { strikePricePaise } from "@/lib/trip-price";
 import { formatTripDates, formatTripDay } from "@/lib/trip-dates";
 import { nextListedDeparture, seatSummary, visibleDepartureCode, wholeCarOpen } from "@/lib/trip-facts";
-import type { BookingMode, PublicDepartureAvailability, SiteSettings, Trip, UpiPaymentInstructions, UpiSubmitResult } from "@/lib/types";
+import type { BookingMode, PickupPoint, PublicDepartureAvailability, SiteSettings, Trip, UpiPaymentInstructions, UpiSubmitResult } from "@/lib/types";
+import { PickupPointsList } from "@/components/PickupPointsList";
 
 interface BookingWidgetProps {
   trip: Trip;
@@ -30,6 +33,8 @@ interface BookingWidgetProps {
   initialSeatMaps?: Record<string, number[]>;
   /** The terms are still an owner-review draft (Admin → Text & policies); the checkbox says "draft Terms" only then. */
   termsAreDraft?: boolean;
+  /** The trip's Bengaluru pick-up points and times (Admin → Trips → Pickup points), shown with the booking. */
+  pickupPoints?: PickupPoint[];
 }
 
 interface HoldResponse {
@@ -75,7 +80,15 @@ function TravellerDetailsNext({ href, seats }: { href: string; seats: number }) 
   );
 }
 
-export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true }: BookingWidgetProps) {
+export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true, pickupPoints = [] }: BookingWidgetProps) {
+  /** Where and when the car collects people: shown with every booking confirmation. */
+  const pickupNote = (
+    <div className="rounded-2xl border border-stone-200 bg-white/90 p-3">
+      <p className="mb-1.5 text-xs font-semibold text-forest-900">Pick-up in Bengaluru</p>
+      <PickupPointsList points={pickupPoints} compact />
+      {pickupPoints.length > 1 && <p className="mt-1.5 text-[11px] text-stone-600">Choose your pick-up point in My Booking (step 2).</p>}
+    </div>
+  );
   const formId = useId();
   const initialDep = nextListedDeparture(departures) ?? departures[0] ?? null;
 
@@ -639,6 +652,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
             <ErtigaSeatMap mode="view" takenSeats={[]} selectedSeats={holdResult.seatNumbers} maxCapacity={selectedDep?.maxCapacity ?? 6} showLegend={false} />
           )}
         </div>
+        {pickupNote}
         <TravellerDetailsNext href={myBookingHref(holdResult.bookingReference, holdResult.lookupToken, "#travellers")} seats={heldSeatCount} />
       </div>
     );
@@ -651,6 +665,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
       return (
         <div className="space-y-3">
           <UpiSubmittedNotice result={upiResult} bookingReference={holdResult.bookingReference} lookupHref={lookupHref} />
+          {!upiResult.seatsLost && pickupNote}
           {!upiResult.seatsLost && <TravellerDetailsNext href={`${lookupHref}#travellers`} seats={heldSeatCount} />}
         </div>
       );
@@ -720,6 +735,8 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
               flow for testing only. No real money was charged.
             </div>
           )}
+
+          {pickupNote}
 
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href={lookupUrl} className="rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 hover:bg-forest-800">
@@ -882,7 +899,14 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
                   </span>
                 </span>
                 <span className="shrink-0 text-right leading-tight">
-                  <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
+                  <OfferPrice
+                    stacked
+                    currentPaise={dep.priceOverridePaise ?? trip.basePricePaise}
+                    strikePaise={strikePricePaise(trip, dep, dep.priceOverridePaise ?? trip.basePricePaise)}
+                    strikeClassName="text-xs text-stone-500"
+                  >
+                    <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
+                  </OfferPrice>
                   <span className="block text-[11px] text-stone-600">per seat</span>
                 </span>
               </label>

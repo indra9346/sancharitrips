@@ -13,7 +13,8 @@ import { PromoBanner } from "@/components/promo/PromoBanner";
 import { PromoMedia } from "@/components/promo/PromoMedia";
 import { getCached, setCached } from "@/lib/admin/memo-cache";
 import { uploadMedia } from "@/lib/admin/upload-media";
-import type { AdminPromotion, PromoMediaType, PromoPlacement, PromoTheme, Promotion } from "@/lib/data/promotions";
+import type { AdminPromotion, OfferCoupon, PromoMediaType, PromoPlacement, PromoTheme, Promotion } from "@/lib/data/promotions";
+import { TOP_BAR_SUGGESTED_TEXT } from "@/lib/ad-ticker";
 import type { PopupChoice } from "@/lib/popup-order";
 import type { PublicDepartureAvailability, StaffRole, Trip } from "@/lib/types";
 import { isBookable } from "@/lib/departure-rules";
@@ -58,12 +59,21 @@ function blank(): Draft {
     ctaUrl: "/trips",
     placements: ["home_banner", "popup"],
     tripId: null,
+    couponId: null,
     theme: "sunset",
     startsAt: null,
     endsAt: null,
     sortOrder: 0,
     isActive: true,
   };
+}
+
+/** A linked coupon the customer can use today (mirrors couponUsableNow on the server). */
+function couponLive(c: OfferCoupon | undefined, now = Date.now()): boolean {
+  if (!c || !c.isActive) return false;
+  if (c.validFrom && Date.parse(c.validFrom) > now) return false;
+  if (c.validUntil && Date.parse(c.validUntil) <= now) return false;
+  return c.maxRedemptions === null || c.taken < c.maxRedemptions;
 }
 
 function statusOf(p: AdminPromotion): keyof typeof STATUS {
@@ -93,6 +103,7 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
   /** The offer picked to pop up: undefined = not loaded yet, null = automatic (newest first). */
   const [choice, setChoice] = useState<PopupChoice | null | undefined>(() => getCached<PopupChoice | null>("popupChoice"));
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [coupons, setCoupons] = useState<OfferCoupon[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const editorRef = useRef<HTMLDivElement | null>(null);
@@ -103,6 +114,7 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
     if (res.ok) {
       const picked = (json.popupChoice as PopupChoice | null | undefined) ?? null;
       setRows(json.promotions as AdminPromotion[]);
+      setCoupons((json.coupons as OfferCoupon[] | undefined) ?? []);
       setChoice(picked);
       setCached("promotions", json.promotions);
       setCached("popupChoice", picked);
@@ -156,6 +168,7 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
       ctaUrl: p.ctaUrl,
       placements: p.placements,
       tripId: p.tripId,
+      couponId: p.couponId ?? null,
       theme: p.theme,
       startsAt: p.startsAt,
       endsAt: p.endsAt,
@@ -267,6 +280,9 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
                         <Badge variant={STATUS[st].variant} label={STATUS[st].label} />
                         {/* Live, but made for a trip nobody can book right now: the website hides it by itself. */}
                         {st === "live" && p.tripId && !tripHasOpenDate(p.tripId, tripDates) && <Badge variant="warning" label="Hidden: its trip has no open date" />}
+                        {st === "live" && p.couponId && !couponLive(coupons.find((c) => c.id === p.couponId)) && (
+                          <Badge variant="warning" label="Hidden: its coupon can't be used now" />
+                        )}
                         {choice?.promotionId === p.id && st === "live" && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-copper-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow-sm">
                             <Megaphone className="h-3 w-3" aria-hidden="true" /> Pop-up now
@@ -279,6 +295,13 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
                         {p.badge && <span className="mr-2 rounded-full bg-copper-600 px-2 py-0.5 text-[11px] font-bold text-white">{p.badge}</span>}
                         {p.title}
                       </p>
+                      {p.couponId ? (
+                        <p className="text-xs font-semibold text-forest-700">
+                          Gives coupon {coupons.find((c) => c.id === p.couponId)?.code ?? "(deleted)"} at payment
+                        </p>
+                      ) : (
+                        <p className="text-xs font-semibold text-[#8a5200]">This banner does not change the price at booking.</p>
+                      )}
                       <p className="text-xs text-stone-600">
                         {p.placements.map((k) => PLACEMENTS.find((x) => x.key === k)?.label ?? k).join(" • ")}
                         {p.startsAt || p.endsAt ? ` • ${p.startsAt ? `from ${when(p.startsAt)}` : ""}${p.endsAt ? ` until ${when(p.endsAt)}` : ""}` : " • no end date"}
@@ -342,6 +365,7 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
             setDraft={setDraft}
             trips={trips}
             departures={departures}
+            coupons={coupons}
             busy={busy}
             isPickedPopup={draft.id !== null && choice?.promotionId === draft.id}
             onSave={async () => {
@@ -369,6 +393,7 @@ function Editor({
   setDraft,
   trips,
   departures,
+  coupons,
   busy,
   isPickedPopup,
   onSave,
@@ -377,6 +402,7 @@ function Editor({
   setDraft: (d: Draft | null) => void;
   trips: Trip[];
   departures: OfferDeparture[];
+  coupons: OfferCoupon[];
   busy: boolean;
   /** This offer is the one picked with "Make this the pop-up": it pops up whether or not "Pop-up" is ticked. */
   isPickedPopup: boolean;
@@ -470,6 +496,47 @@ function Editor({
         <TextInput label="Badge (optional)" description="Tiny label, e.g. “₹1,000 OFF”, “NEW”, “3 seats left”." value={draft.badge} onChange={(v) => set("badge", v.slice(0, 24))} />
         <div className="md:col-span-2">
           <TextArea label="Message (optional)" rows={2} value={draft.message} onChange={(v) => set("message", v.slice(0, 240))} />
+          {draft.placements.includes("top_bar") && (() => {
+            // The moving top strip shows title + message in full; long text is hard to read while it moves.
+            const n = draft.title.trim().length + draft.message.trim().length;
+            return (
+              <p className={`mt-1 text-xs ${n > TOP_BAR_SUGGESTED_TEXT ? "font-semibold text-[#8a5200]" : "text-stone-500"}`} aria-live="polite">
+                Top bar: {n} / {TOP_BAR_SUGGESTED_TEXT} characters (title + message)
+                {n > TOP_BAR_SUGGESTED_TEXT ? " — long for a moving strip. It is shown in full, never cut, but shorter reads better." : ""}
+              </p>
+            );
+          })()}
+        </div>
+        <div className="md:col-span-2">
+          <Selector
+            label="Discount at payment (coupon)"
+            value={draft.couponId ?? "none"}
+            onChange={(v) => set("couponId", v === "none" ? null : v)}
+            options={[
+              { value: "none", label: "None — this offer is only an ad" },
+              ...coupons.map((c) => ({
+                value: c.id,
+                label: `${c.code} — ${c.label}${couponLive(c) ? "" : " (can't be used now)"}`,
+              })),
+            ]}
+          />
+          {draft.couponId ? (
+            (() => {
+              const c = coupons.find((x) => x.id === draft.couponId);
+              return (
+                <p className={`mt-1 text-xs ${c && couponLive(c) ? "text-forest-700" : "font-semibold text-red-700"}`}>
+                  {c && couponLive(c)
+                    ? `The website shows “Use code ${c.code}”, and the discount is applied at payment when the customer enters it. If the coupon ends or is turned off, this offer hides by itself.`
+                    : "This coupon can't be used right now (off, ended, not started or used up), so the website hides this offer until it can."}
+                  {c && c.tripId && draft.tripId && c.tripId !== draft.tripId ? " Note: the coupon is for a different trip than this offer." : ""}
+                </p>
+              );
+            })()
+          ) : (
+            <p role="status" className="mt-1 rounded-lg bg-[#fff0cc] px-2 py-1 text-xs font-semibold text-[#8a5200]">
+              This banner does not change the price at booking. To give the discount it promises, create a coupon in Creators &amp; coupons and pick it here.
+            </p>
+          )}
         </div>
 
         <Selector

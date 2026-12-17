@@ -11,6 +11,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { ArrowDown, ArrowLeft, ArrowUp, ExternalLink, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { LinesField, MoneyField, Notice, Panel, rupees, useAdminContent } from "@/components/admin/kit";
+import { clockMinutes, duplicatePickupPlaces, pickupTimeConflicts } from "@/lib/pickup";
 import { MediaLibrary } from "@/components/admin/MediaLibrary";
 import { slugify } from "@/lib/admin/content-schemas";
 import type { AdminTripBundle } from "@/lib/data/admin-content";
@@ -42,6 +43,7 @@ function blankTrip(sortOrder: number): TripForm {
     difficulty: "Easy",
     vibe: "",
     basePricePaise: 1_000_000,
+    offerPricePaise: null,
     privateGroupPricePaise: null,
     privateDiscountPercent: 10,
     depositPercent: null,
@@ -114,6 +116,9 @@ export function TripsManager({ editor }: { editor: Editor }) {
                   {rupees(trip.basePricePaise)} / seat • {trip.durationDays}D/{trip.durationNights}N • {departures.length} date
                   {departures.length === 1 ? "" : "s"} • {itinerary.length} days planned • {pickupPoints.length} pickups
                 </span>
+                {pickupIssues({ trip, itinerary, pickupPoints, departures }).length > 0 && (
+                  <span className="block text-xs font-semibold text-[#8a5200]">Pick-up times need a check (open → Pickup points)</span>
+                )}
               </span>
             </button>
           </li>
@@ -270,6 +275,21 @@ function TripEditor({
           {section === "prices" && (
             <div className="grid gap-4 md:grid-cols-2">
               <MoneyField label="Price per seat (₹)" paise={form.basePricePaise} isDisabled={!canEdit} onChange={(p) => set("basePricePaise", p ?? 0)} />
+              <div>
+                <MoneyField
+                  label="Offer price (₹) — shown crossed out"
+                  description="Optional. Shown struck through before the seat price, with a “% off” badge. Customers always pay the price per seat. Leave empty for no crossed-out price."
+                  paise={form.offerPricePaise ?? null}
+                  isOptional
+                  isDisabled={!canEdit}
+                  onChange={(p) => set("offerPricePaise", p && p > 0 ? p : null)}
+                />
+                {form.offerPricePaise != null && form.offerPricePaise <= form.basePricePaise && (
+                  <p role="alert" className="mt-1 text-xs font-semibold text-red-700">
+                    Offer price must be higher than the price per seat ({rupees(form.basePricePaise)}), or left empty.
+                  </p>
+                )}
+              </div>
               <MoneyField
                 label="Whole car price (₹)"
                 description={`Private 6-seat booking. Leave empty to use the discount below (6 × ${rupees(form.basePricePaise)} = ${rupees(form.basePricePaise * 6)}).`}
@@ -300,7 +320,16 @@ function TripEditor({
                 onChange={(v) => set("balanceDueDaysBefore", Math.round(v))}
               />
               <p className="self-end rounded-xl bg-cream-100 px-3 py-2 text-xs text-stone-600 md:col-span-2">
-                Customers see: {rupees(form.basePricePaise)} per seat
+                Customers see:{" "}
+                {form.offerPricePaise != null && form.offerPricePaise > form.basePricePaise && (
+                  <>
+                    <s>{rupees(form.offerPricePaise)}</s>{" "}
+                  </>
+                )}
+                {rupees(form.basePricePaise)} per seat
+                {form.offerPricePaise != null && form.offerPricePaise > form.basePricePaise
+                  ? ` (${Math.floor(((form.offerPricePaise - form.basePricePaise) / form.offerPricePaise) * 100)}% off)`
+                  : ""}
                 {form.depositPercent ? ` • ${form.depositPercent}% deposit = ${rupees(Math.round((form.basePricePaise * form.depositPercent) / 100))} per seat now` : ""}
                 {" • whole car "}
                 {rupees(form.privateGroupPricePaise ?? Math.round(form.basePricePaise * 6 * (1 - form.privateDiscountPercent / 100)))}
@@ -568,10 +597,34 @@ function ItineraryEditor({ bundle, editor, canEdit }: { bundle: AdminTripBundle;
   );
 }
 
+/** Things that make the trip page show missing or conflicting pick-up times. */
+function pickupIssues(bundle: AdminTripBundle): string[] {
+  const out: string[] = [];
+  if (bundle.pickupPoints.length === 0) out.push("No pick-up points: the trip page can't show where and when the car collects people in Bengaluru.");
+  for (const d of duplicatePickupPlaces(bundle.pickupPoints)) out.push(`Same place listed twice with different times: ${d}.`);
+  for (const p of bundle.pickupPoints) if (clockMinutes(p.pickupTimeLabel) === null) out.push(`“${p.name}” has no clock time (e.g. 05:45 AM).`);
+  for (const c of pickupTimeConflicts(bundle.itinerary, bundle.pickupPoints)) {
+    out.push(`Day ${c.dayNumber} text says ${c.time}, which matches no pick-up time below: “${c.text}”. Fix the day text or the pick-up times.`);
+  }
+  return out;
+}
+
 function PickupsEditor({ bundle, editor, canEdit }: { bundle: AdminTripBundle; editor: Editor; canEdit: boolean }) {
   const [adding, setAdding] = useState(false);
+  const issues = pickupIssues(bundle);
   return (
     <div className="space-y-3">
+      <p className="text-xs text-stone-600">
+        These are the only pick-up times customers see: on the trip page (“Pickup points in Bengaluru”) and with their booking. Keep exact times here,
+        not in the day-by-day text.
+      </p>
+      {issues.length > 0 && (
+        <ul className="list-disc space-y-1 rounded-xl bg-[#fff0cc] p-3 pl-7 text-xs font-semibold text-[#8a5200]" role="status">
+          {issues.map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+        </ul>
+      )}
       {bundle.pickupPoints.map((p) => (
         <PickupRow key={p.id} tripId={bundle.trip.id} pickup={p} editor={editor} canEdit={canEdit} />
       ))}
