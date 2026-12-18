@@ -509,6 +509,7 @@ export default async function TripDetailPage({
               bookingPolicy={settings.bookingPolicy}
               initialSeatMaps={initialSeatMaps}
               termsAreDraft={settings.legalDrafts.ownerReviewRequired}
+              openAccountAfterBooking={settings.customerAccounts.enabled && settings.customerAccounts.openAfterBooking}
             />
           </div>
         </aside>

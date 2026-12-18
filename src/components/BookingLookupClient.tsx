@@ -49,10 +49,16 @@ export function BookingLookupClient({
   initialRef,
   initialEmail,
   initialToken,
+  embedded = false,
+  onChanged,
 }: {
   initialRef?: string;
   initialEmail?: string;
   initialToken?: string;
+  /** Inside My Trips: the booking is already known, so the search form is not shown. */
+  embedded?: boolean;
+  /** A payment, traveller list or request was sent: the trip list around this should refresh. */
+  onChanged?: () => void;
 }) {
   const [bookingReference, setBookingReference] = useState(initialRef ?? "");
   const [email, setEmail] = useState(initialEmail ?? "");
@@ -140,9 +146,10 @@ export function BookingLookupClient({
         setErrorMsg(json.error || "Could not submit request.");
         return;
       }
-      setRequestNotice(json.message);
       setRequestReason("");
       await runLookup(bookingView.booking.bookingReference, bookingView.booking.customerEmail);
+      setRequestNotice(json.message); // the refresh above clears it
+      onChanged?.();
     } catch {
       setErrorMsg("Network error while submitting request.");
     } finally {
@@ -152,7 +159,17 @@ export function BookingLookupClient({
 
   return (
     <div className="space-y-8">
-      <form
+      {embedded && !bookingView && (
+        <div className="space-y-3 rounded-2xl border border-stone-200 bg-white p-4 text-sm" role={errorMsg ? "alert" : "status"}>
+          <p className={errorMsg ? "text-red-900" : "text-stone-600"}>{errorMsg ?? "Opening your booking…"}</p>
+          {errorMsg && (
+            <button type="button" onClick={() => void runLookup(bookingReference, email)} className="btn-quiet min-h-11 px-5 text-sm">
+              Try again
+            </button>
+          )}
+        </div>
+      )}
+      {!embedded && <form
         onSubmit={handleSubmitLookup}
         className="card-theme theme-brand space-y-4 p-5 pt-6 sm:p-6 sm:pt-7"
       >
@@ -199,7 +216,7 @@ export function BookingLookupClient({
           <Search className="h-4 w-4" aria-hidden="true" />
           {loading ? "Looking up..." : "Find My Booking"}
         </button>
-      </form>
+      </form>}
 
       {bookingView && (
         <div className="card-theme theme-brand space-y-6 p-5 pt-6 sm:p-6 sm:pt-7">
@@ -290,6 +307,7 @@ export function BookingLookupClient({
                   });
                 }
                 void runLookup(bookingView.booking.bookingReference, bookingView.booking.customerEmail);
+                onChanged?.();
               }}
             />
           )}
@@ -464,6 +482,7 @@ export function BookingLookupClient({
                       onSaved={() => {
                         setEditingTravellers(false);
                         setTravellersSaved(true);
+                        onChanged?.();
                         // The long form closes: keep "Saved" and the traveller list on screen.
                         void runLookup(bookingView.booking.bookingReference, bookingView.booking.customerEmail).then(() => {
                           window.requestAnimationFrame(() => travellersRef.current?.scrollIntoView({ behavior: "auto", block: "start" }));
@@ -510,7 +529,22 @@ export function BookingLookupClient({
             );
           })()}
 
-          <form
+            {requestNotice && (
+              <div
+                role="status"
+                className="flex items-center gap-2 rounded-lg bg-forest-900/10 p-3 text-xs font-medium text-forest-900"
+              >
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>{requestNotice}</span>
+              </div>
+            )}
+
+          {embedded && errorMsg && (
+            <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+              {errorMsg}
+            </p>
+          )}
+          {bookingView.changeRequestsAllowed !== false && !["cancelled", "refunded", "expired"].includes(bookingView.booking.status) && <form
             onSubmit={handleRequestChange}
             className="border-t border-stone-200 pt-5 space-y-3"
           >
@@ -521,16 +555,6 @@ export function BookingLookupClient({
               Requests are logged against your booking’s policy snapshot and reviewed by an
               operator.
             </p>
-
-            {requestNotice && (
-              <div
-                role="status"
-                className="flex items-center gap-2 rounded-lg bg-forest-900/10 p-3 text-xs font-medium text-forest-900"
-              >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                <span>{requestNotice}</span>
-              </div>
-            )}
 
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="block text-xs font-medium">
@@ -565,7 +589,7 @@ export function BookingLookupClient({
             >
               Submit Request to Operations
             </button>
-          </form>
+          </form>}
         </div>
       )}
     </div>

@@ -24,7 +24,7 @@ function preloadWindow() {
 
 const TEASER_KEY = "sanchari-guide-teaser";
 /** Never interrupt someone checking or paying for a booking. */
-const QUIET_PATHS = ["/booking-lookup"];
+const QUIET_PATHS = ["/booking-lookup", "/my-trips"];
 let teaserDone = false; // per page load, in case storage is blocked
 
 /** `navigating`: the chat closed because the visitor followed a link (focus stays on the new page). */

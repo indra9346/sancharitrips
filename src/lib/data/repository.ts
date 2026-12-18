@@ -12,6 +12,7 @@ import {
   getAdminRowsDemo,
   getDemoState,
   getDemoTripsWithDetails,
+  listAccountBookingsDemo,
   lookupCustomerBookingDemo,
   reserveSeatsDemo,
   saveTravelerDetailsDemo,
@@ -37,7 +38,8 @@ import { mergeBlogPosts } from "@/lib/blog";
 import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
-import { cleanSettingsForVisitors, cleanTripForVisitors } from "@/lib/display-text";
+import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
+import { cleanSettingsForVisitors, cleanTripForVisitors, cleanVisitorText } from "@/lib/display-text";
 import { expandTripSlugs } from "@/lib/trip-slugs";
 import type {
   BookingMode,
@@ -146,6 +148,7 @@ export async function getRawSiteSettings(): Promise<{ settings: SiteSettings; is
         developerCredit: mergeDeveloperCredit(map.get("developer_credit")),
         analytics: mergeAnalyticsSettings(map.get("analytics")),
         adTicker: mergeAdTicker(map.get("ad_ticker")),
+        customerAccounts: mergeCustomerAccounts(map.get("customer_accounts")),
       },
     };
   } catch {
@@ -1455,6 +1458,43 @@ export async function findBookingByReferenceAndEmail(
     .eq("booking_reference", ref)
     .maybeSingle();
   return data && sameEmail(data.customer_email, mail) ? mapBookingRow(data) : null;
+}
+
+/** Every booking made with this email or phone (both already normalised), newest first. */
+export async function listAccountBookings(who: { email: string; phone: string }): Promise<AccountBookingRow[]> {
+  if (usesLocalStore()) return listAccountBookingsDemo(who);
+  const { data, error } = await createSupabaseAdminClient().rpc("customer_account_bookings", { p_email: who.email, p_phone: who.phone });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Record<string, unknown>[]).map(accountBookingFromDb);
+}
+
+/** One row of public.customer_booking_rows. */
+export function accountBookingFromDb(r: Record<string, unknown>): AccountBookingRow {
+  return {
+    bookingReference: String(r.booking_reference),
+    customerName: String(r.customer_name),
+    customerEmail: String(r.customer_email),
+    customerPhone: String(r.customer_phone),
+    bookingMode: r.booking_mode as AccountBookingRow["bookingMode"],
+    seats: Number(r.seats_requested),
+    status: r.status as AccountBookingRow["status"],
+    totalPaise: Number(r.total_paise),
+    paidPaise: Number(r.amount_paid_paise),
+    duePaise: Number(r.amount_due_paise),
+    refundedPaise: Number(r.amount_refunded_paise ?? 0),
+    balanceDueAt: (r.balance_due_at as string | null) ?? null,
+    holdExpiresAt: (r.hold_expires_at as string | null) ?? null,
+    createdAt: String(r.created_at),
+    tripTitle: cleanVisitorText(String(r.trip_title)),
+    tripSlug: String(r.trip_slug),
+    tripPublished: Boolean(r.trip_published),
+    tripImageUrl: String(r.trip_image_url ?? ""),
+    startDate: String(r.start_date),
+    endDate: String(r.end_date),
+    paymentWaiting: Boolean(r.payment_waiting),
+    paymentRejected: Boolean(r.payment_rejected),
+    travellersMissing: Number(r.travellers_missing),
+  };
 }
 
 export async function submitUpiPayment(bookingId: string, utr: string): Promise<UpiSubmitResult> {

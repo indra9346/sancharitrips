@@ -4,6 +4,7 @@ import { DEFAULT_DEVELOPER_CREDIT, DEFAULT_DEVELOPER_CREDIT_URL, isHttpsUrl } fr
 import { ICON_KEYS, JOURNEY_STEP_KEYS, THEME_KEYS, TILE_COLOURS } from "@/lib/home-content";
 import { BANNER_PAGES, MAX_TEAM, MAX_TRIP_PHOTOS, MAX_VEHICLE_PHOTOS, isSiteMediaLink, isVideoLink, type BannerPage } from "@/lib/site-media";
 import { MAX_TICKER_LINES, MAX_TICKER_TEXT, TICKER_SPEEDS, isTickerLink } from "@/lib/ad-ticker";
+import { MAX_WELCOME_NOTE } from "@/lib/customer-accounts";
 import { cleanAdsId, cleanAdsLabel, cleanVerificationCode } from "@/lib/analytics";
 import { cleanGoogleReviewUrl } from "@/lib/home-content";
 import { z } from "zod";
@@ -521,6 +522,21 @@ export const adTickerSchema = z.object({
     .max(MAX_TICKER_LINES, `At most ${MAX_TICKER_LINES} lines`),
 });
 
+export const customerAccountsSchema = z
+  .object({
+    enabled: z.boolean(),
+    allowPhone: z.boolean(),
+    allowEmail: z.boolean(),
+    openAfterBooking: z.boolean(),
+    showClosed: z.boolean(),
+    allowChangeRequests: z.boolean(),
+    welcomeNote: z.string().trim().max(MAX_WELCOME_NOTE, `At most ${MAX_WELCOME_NOTE} characters`),
+  })
+  .refine((v) => !v.enabled || v.allowPhone || v.allowEmail, {
+    path: ["allowPhone"],
+    message: "Keep phone or email sign-in on, or customers cannot open their account",
+  });
+
 export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("brand_identity"), value: brandIdentitySchema }),
   z.object({ key: z.literal("booking_policy"), value: bookingPolicySchema }),
@@ -535,6 +551,7 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("developer_credit"), value: developerCreditSchema }),
   z.object({ key: z.literal("analytics"), value: analyticsSettingsSchema }),
   z.object({ key: z.literal("ad_ticker"), value: adTickerSchema }),
+  z.object({ key: z.literal("customer_accounts"), value: customerAccountsSchema }),
 ]);
 
 export const reviewSaveSchema = z

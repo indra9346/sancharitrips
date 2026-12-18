@@ -6,7 +6,8 @@ import { EMPTY_SITE_MEDIA } from "@/lib/site-media";
 import crypto from "node:crypto";
 import { advanceTerms, assertAdvanceAvailable, calculateBookingPricing } from "@/lib/currency";
 import { hasStarted } from "@/lib/departure-rules";
-import { travelerDetailsComplete, travelerDetailsLock } from "@/lib/traveler-details";
+import { travelerDetailsComplete, travelerDetailsLock, travelerIsComplete } from "@/lib/traveler-details";
+import { DEFAULT_CUSTOMER_ACCOUNTS, belongsTo, type AccountBookingRow } from "@/lib/customer-accounts";
 import { getSafeComfortCustomerLabel } from "@/lib/privacy";
 import { assertWomenOnlyConfirmed, preferenceForDeparture } from "@/lib/women-only";
 import type {
@@ -728,6 +729,7 @@ function createInitialDemoState(): DemoDatabaseState {
     developerCredit: DEFAULT_DEVELOPER_CREDIT,
     analytics: { gaMeasurementId: "", googleSiteVerification: "", bingSiteVerification: "", googleAdsId: "", googleAdsPurchaseLabel: "" },
     adTicker: { enabled: true, speed: "normal", lines: [] },
+    customerAccounts: { ...DEFAULT_CUSTOMER_ACCOUNTS },
     legalDrafts: {
       ownerReviewRequired: true,
       termsSummary:
@@ -1288,6 +1290,48 @@ export function saveTravelerDetailsDemo(input: TravelerDetailsInput, stateOverri
     createdAt: new Date().toISOString(),
   });
   return { saved: input.travelers.length };
+}
+
+/** My Trips in preview mode: the same rows public.customer_account_bookings returns (null = every booking, for Admin → Customers). */
+export function listAccountBookingsDemo(who: { email: string; phone: string } | null): AccountBookingRow[] {
+  const state = getDemoState();
+  const departures = new Map(state.departures.map((d) => [d.id, d]));
+  return state.bookings
+    .filter((b) => who === null || belongsTo(b, who))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .flatMap((b): AccountBookingRow[] => {
+      const dep = departures.get(b.departureId);
+      const trip = dep && state.trips.find((t) => t.id === dep.tripId);
+      if (!dep || !trip) return [];
+      const payments = state.payments.filter((p) => p.bookingId === b.id).sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+      return [
+        {
+          bookingReference: b.bookingReference,
+          customerName: b.customerName,
+          customerEmail: b.customerEmail,
+          customerPhone: b.customerPhone,
+          bookingMode: b.bookingMode,
+          seats: b.seatsRequested,
+          status: b.status,
+          totalPaise: b.totalPaise,
+          paidPaise: b.amountPaidPaise,
+          duePaise: b.amountDuePaise,
+          refundedPaise: b.amountRefundedPaise ?? 0,
+          balanceDueAt: b.balanceDueAt,
+          holdExpiresAt: b.holdExpiresAt,
+          createdAt: b.createdAt,
+          tripTitle: trip.title,
+          tripSlug: trip.slug,
+          tripPublished: trip.isPublished,
+          tripImageUrl: trip.heroImageUrl,
+          startDate: dep.startDate,
+          endDate: dep.endDate,
+          paymentWaiting: payments.some((p) => p.status === "submitted"),
+          paymentRejected: payments[0]?.status === "rejected",
+          travellersMissing: state.travelers.filter((t) => t.bookingId === b.id && !travelerIsComplete(t)).length,
+        },
+      ];
+    });
 }
 
 export function lookupCustomerBookingDemo(

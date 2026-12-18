@@ -123,6 +123,12 @@ export const PAGE_SEO = {
     description:
       "Find your Sanchari Trips booking with your booking reference and email: see your receipt, traveller list and request status, or ask us for a change.",
   },
+  myTrips: {
+    path: "/my-trips",
+    title: "My Trips",
+    description:
+      "See all your Sanchari Trips bookings in one place: upcoming and past trips, payment status, traveller details and pick-up.",
+  },
   notFound: {
     path: "/404",
     title: "Page Not Found",

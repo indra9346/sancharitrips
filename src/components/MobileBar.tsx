@@ -13,7 +13,7 @@ const TAB = "flex min-h-[3.9rem] flex-col items-center justify-center gap-0.5 te
 const isTripPage = (pathname: string) => /^\/trips\/[^/]+\/?$/.test(pathname);
 
 /**
- * Phones and tablets: Explore, WhatsApp and My Booking stay one thumb away at the bottom of every
+ * Phones and tablets: Explore, WhatsApp and My Trips stay one thumb away at the bottom of every
  * store page. Trip pages show TripBookBar instead. The page keeps room for the bar (globals.css,
  * .store-shell) and the floating chat guide sits just above it.
  */
@@ -46,9 +46,9 @@ export function MobileBar({ whatsappUrl }: { whatsappUrl: string | null }) {
           )}
         </li>
         <li>
-          <Link href="/booking-lookup" aria-current={on("/booking-lookup") ? "page" : undefined} className={`${TAB} ${tone(on("/booking-lookup"))}`}>
+          <Link href="/my-trips" aria-current={on("/my-trips") ? "page" : undefined} className={`${TAB} ${tone(on("/my-trips"))}`}>
             <Ticket className="h-5 w-5" aria-hidden="true" />
-            My Booking
+            My Trips
           </Link>
         </li>
       </ul>

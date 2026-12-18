@@ -82,7 +82,7 @@ export async function middleware(request: NextRequest) {
       });
     }
   }
-  if (request.nextUrl.pathname === "/booking-lookup") {
+  if (request.nextUrl.pathname === "/booking-lookup" || request.nextUrl.pathname === "/my-trips") {
     // Private self-service page: crawlable (so the noindex is seen) but never listed in search.
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
@@ -97,14 +97,15 @@ function isMovedTripPath(pathname: string): boolean {
 }
 
 export const config = {
-  // "/" is included only for the optional ADMIN_HOST redirect, "/booking-lookup" only for its
-  // noindex header, and the /trips/ addresses only for the ?lang= hand-over cookie above; every
+  // "/" is included only for the optional ADMIN_HOST redirect, "/booking-lookup" and "/my-trips"
+  // only for their noindex header, and the /trips/ addresses only for the ?lang= hand-over cookie above; every
   // other public page bypasses middleware. The matcher must be literal (Next reads it at build
   // time): list BOTH slugs of each TRIP_SLUG_REDIRECTS line here (tests/slug-redirects.test.ts
   // fails when one is missing).
   matcher: [
     "/",
     "/booking-lookup",
+    "/my-trips",
     "/trips/coorg-rainforest-slow-drive",
     "/trips/coorg-rainforest-spice-drive",
     "/admin",

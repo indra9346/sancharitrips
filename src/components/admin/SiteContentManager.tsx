@@ -15,6 +15,7 @@ import { KannadaForm } from "@/components/admin/KannadaForm";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
 import { DEFAULT_DEVELOPER_CREDIT_URL, isHttpsUrl, mergeDeveloperCredit } from "@/lib/developer-credit";
 import { MAX_TICKER_LINES, MAX_TICKER_TEXT, mergeAdTicker } from "@/lib/ad-ticker";
+import { MAX_WELCOME_NOTE } from "@/lib/customer-accounts";
 import { cleanAdsId, cleanAdsLabel, cleanVerificationCode, mergeAnalyticsSettings } from "@/lib/analytics";
 import type { SiteSettings } from "@/lib/types";
 
@@ -347,6 +348,38 @@ function AdTickerForm({ initial, editor, canEdit }: { initial: SiteSettings["adT
         {canEdit && f.lines.length < MAX_TICKER_LINES && <Button size="sm" label="Add a line" onClick={() => setF({ ...f, lines: [...f.lines, { text: "", href: "" }] })} />}
       </div>
       <SaveBar editor={editor} keyName="ad_ticker" value={{ ...f, lines: f.lines.map((l) => ({ text: l.text.trim(), href: l.href.trim() })).filter((l) => l.text) }} canEdit={canEdit} />
+    </div>
+  );
+}
+
+/** Site-wide My Trips switches (shown in Admin → Customers → Everyone). */
+export function CustomerAccountsForm({ initial, editor, canEdit }: { initial: SiteSettings["customerAccounts"]; editor: Editor; canEdit: boolean }) {
+  const [f, setF] = useState(initial);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const locked = !canEdit || !f.enabled;
+  const noSignIn = f.enabled && !f.allowPhone && !f.allowEmail;
+  return (
+    <div className="space-y-4">
+      <Banner
+        status="info"
+        title="My Trips: every customer gets an account from their booking"
+        description="No sign-up, password or code. Customers open My Trips with the phone number or email they booked with and see all their trips. On a new device, a phone or email alone shows only trip, dates, status and amounts; traveller details and changes open after they add the other one, or their booking ID."
+        collapsible={false}
+      />
+      <Switch label="Customer accounts (My Trips)" description="Off: customers find one booking at a time with their booking ID and email, as before." value={f.enabled} isDisabled={!canEdit} onChange={(v) => set("enabled", v)} />
+      <Switch label="Sign in with phone number" value={f.allowPhone} isDisabled={locked} onChange={(v) => set("allowPhone", v)} />
+      <Switch label="Sign in with email" value={f.allowEmail} isDisabled={locked} onChange={(v) => set("allowEmail", v)} />
+      {noSignIn && <Notice kind="error">Keep phone or email sign-in on, or customers cannot open their account.</Notice>}
+      <Switch label="Open My Trips right after booking" description="The customer goes straight to their account with a booking success message." value={f.openAfterBooking} isDisabled={locked} onChange={(v) => set("openAfterBooking", v)} />
+      <Switch label="Show cancelled and lapsed bookings" description="Off: the history lists only upcoming and completed trips." value={f.showClosed} isDisabled={locked} onChange={(v) => set("showClosed", v)} />
+      <Switch label="Allow cancel and reschedule requests online" description="Also applies to the Find my booking page. Off: customers are asked to message you." value={f.allowChangeRequests} isDisabled={!canEdit} onChange={(v) => set("allowChangeRequests", v)} />
+      <div>
+        <TextInput label="Your own line under the success message (optional)" placeholder="Save our number so you don't miss trip updates." value={f.welcomeNote} isDisabled={locked} onChange={(v) => set("welcomeNote", v)} />
+        <p className={`mt-1 text-xs ${f.welcomeNote.trim().length > MAX_WELCOME_NOTE ? "font-semibold text-red-700" : "text-stone-500"}`}>
+          {f.welcomeNote.trim().length} / {MAX_WELCOME_NOTE}
+        </p>
+      </div>
+      <SaveBar editor={editor} keyName="customer_accounts" value={f} canEdit={canEdit} />
     </div>
   );
 }

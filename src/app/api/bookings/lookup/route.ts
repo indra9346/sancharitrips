@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
+import { resolveControls } from "@/lib/customer-controls";
+import { getCustomerControls } from "@/lib/data/customers";
 import { getBookingSeatNumbers, getCustomerTripCrew } from "@/lib/data/owner-ops";
 import { getSiteSettings, lookupCustomerBooking, requestCustomerBookingChange } from "@/lib/data/repository";
+import type { CustomerAccountSettings } from "@/lib/customer-accounts";
 import { verifyBookingLookupToken } from "@/lib/lookup-token";
 import { buildCustomerPaymentView } from "@/lib/payments/customer-view";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { refreshStorefront } from "@/lib/revalidate";
 import { bookingLookupSchema, cancellationRequestSchema } from "@/lib/validation";
+
+/** Online cancel/reschedule requests for this customer. If the controls cannot be read, the site-wide switch decides. */
+async function changeRequestsAllowed(customerPhone: string, site: CustomerAccountSettings): Promise<boolean> {
+  try {
+    const data = await getCustomerControls([{ customerPhone }]);
+    return resolveControls(site, data.profiles[0], data.groups).changeRequests;
+  } catch (err) {
+    console.error("[lookup] customer controls could not be read:", err instanceof Error ? err.message : err);
+    return site.allowChangeRequests;
+  }
+}
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -68,7 +82,7 @@ export async function POST(request: NextRequest) {
     getSiteSettings(),
   ]);
   return NextResponse.json({
-    bookingView: { ...result, seatNumbers, crew, whatsappChannelUrl: site.settings.socialLinks.whatsappChannelUrl || undefined },
+    bookingView: { ...result, seatNumbers, crew, whatsappChannelUrl: site.settings.socialLinks.whatsappChannelUrl || undefined, changeRequestsAllowed: await changeRequestsAllowed(result.booking.customerPhone, site.settings.customerAccounts) },
     payment,
   });
 }
@@ -96,6 +110,12 @@ export async function PATCH(request: NextRequest) {
       { error: parsed.error.issues[0]?.message ?? "Invalid request details." },
       { status: 400 }
     );
+  }
+
+  const [site, existing] = await Promise.all([getSiteSettings(), lookupCustomerBooking(parsed.data.bookingReference, parsed.data.email)]);
+  // An unknown booking falls through to the usual "not found" answer below.
+  if (existing && !(await changeRequestsAllowed(existing.booking.customerPhone, site.settings.customerAccounts))) {
+    return NextResponse.json({ error: "Online change requests are switched off. Please message us on WhatsApp." }, { status: 403 });
   }
 
   try {

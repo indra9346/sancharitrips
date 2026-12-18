@@ -208,6 +208,8 @@ export interface CustomerBookingView {
   crew?: import("@/lib/data/owner-ops").CustomerTripCrew | null;
   /** Sanchari's public WhatsApp Channel, when the owner has set it. */
   whatsappChannelUrl?: string;
+  /** False when the owner has switched off online cancel / reschedule requests. */
+  changeRequestsAllowed?: boolean;
   /** Step 2 of booking is done: every seat has a named traveller with an age. */
   travelerDetailsComplete?: boolean;
   /** Why the customer can no longer change traveller details themselves (null = they still can). */
@@ -334,6 +336,8 @@ export interface SiteSettings {
   developerCredit: DeveloperCreditSettings;
   /** The moving advertisement strip above the menu (Admin → Website text → Top ad strip). */
   adTicker: import("@/lib/ad-ticker").AdTickerSettings;
+  /** My Trips, the customers' own accounts (Admin → Website text → Customer accounts). */
+  customerAccounts: import("@/lib/customer-accounts").CustomerAccountSettings;
   /** Google Analytics 4 for the booking funnel (Admin → Website text → Analytics). Empty ID = nothing loaded. */
   analytics: AnalyticsSettings;
   legalDrafts: {

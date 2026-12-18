@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { identityFromBooking, setAccountCookie } from "@/lib/account-session";
 import { getAuthenticatedActor } from "@/lib/auth";
-import { createAtomicBookingHold, getUpiPaymentSettings } from "@/lib/data/repository";
+import { resolveControls } from "@/lib/customer-controls";
+import { getCustomerControls } from "@/lib/data/customers";
+import { createAtomicBookingHold, getSiteSettings, getUpiPaymentSettings } from "@/lib/data/repository";
 import { getPaymentGatewayStatus } from "@/lib/env";
 import { signBookingLookupToken } from "@/lib/lookup-token";
 import { getPaymentProvider } from "@/lib/payments/provider";
@@ -83,6 +86,22 @@ export async function POST(request: NextRequest) {
 
     refreshStorefront();
     const lookupToken = signBookingLookupToken(hold.bookingReference, parsed.data.customerEmail);
+    // My Trips: the booking itself is the sign-up. This device is now signed in with the phone and
+    // email just used, so the customer can go straight to their account.
+    const accounts = (await getSiteSettings()).settings.customerAccounts;
+    const accountOn = accounts.enabled;
+    // A paused customer books and pays as usual; they just stay on this page afterwards.
+    // The seats are already held, so nothing here may fail the booking.
+    const openAccount =
+      accountOn &&
+      (await getCustomerControls([{ customerPhone: parsed.data.customerPhone }])
+        .then((d) => resolveControls(accounts, d.profiles[0], d.groups).access)
+        .catch(() => true));
+    const reply = (payload: Record<string, unknown>) => {
+      const res = NextResponse.json(payload);
+      if (accountOn) setAccountCookie(res, identityFromBooking(parsed.data.customerEmail, parsed.data.customerPhone));
+      return res;
+    };
     const base = {
       bookingId: hold.bookingId,
       bookingReference: hold.bookingReference,
@@ -91,11 +110,12 @@ export async function POST(request: NextRequest) {
       seatNumbers: hold.seatNumbers,
       couponDiscountPaise: hold.couponDiscountPaise,
       lookupToken,
+      openAccount,
     };
 
     // A coupon covered everything: the booking is already confirmed, no payment step.
     if (hold.bookingStatus === "confirmed") {
-      return NextResponse.json({ ...base, paymentMethod: "free", freeConfirmed: true, upi: null, paymentOrder: null });
+      return reply({ ...base, paymentMethod: "free", freeConfirmed: true, upi: null, paymentOrder: null });
     }
 
     if (upiSettings) {
@@ -105,7 +125,7 @@ export async function POST(request: NextRequest) {
         bookingReference: hold.bookingReference,
         holdExpiresAt: hold.holdExpiresAt,
       });
-      return NextResponse.json({ ...base, paymentMethod: "upi", upi, paymentOrder: null });
+      return reply({ ...base, paymentMethod: "upi", upi, paymentOrder: null });
     }
 
     const paymentOrder = await getPaymentProvider().createOrder({
@@ -116,7 +136,7 @@ export async function POST(request: NextRequest) {
       customerName: parsed.data.customerName,
       customerEmail: parsed.data.customerEmail,
     });
-    return NextResponse.json({ ...base, paymentMethod: paymentOrder.provider, upi: null, paymentOrder });
+    return reply({ ...base, paymentMethod: paymentOrder.provider, upi: null, paymentOrder });
   } catch (err) {
     const raw = err instanceof Error ? err.message : null;
     const message = paymentErrorMessage(raw, "Could not hold seats.");

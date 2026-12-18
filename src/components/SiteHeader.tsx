@@ -12,7 +12,7 @@ const NAV_LINKS = [
   { href: "/trips?mode=private", label: "Private 6-Seat" },
   { href: "/safety", label: "Safety & Comfort" },
   { href: "/blog", label: "Blog" },
-  { href: "/booking-lookup", label: "My Booking" },
+  { href: "/my-trips", label: "My Trips" },
   { href: "/policies", label: "Policies" },
   { href: "/faqs", label: "FAQs" },
 ];

@@ -14,7 +14,7 @@ import { THEME_BG, trackPromo } from "./track";
 
 const SEEN = (id: string) => `promo-popup:${id}`;
 /** Never interrupt someone checking or paying for a booking. */
-const QUIET_PATHS = ["/booking-lookup"];
+const QUIET_PATHS = ["/booking-lookup", "/my-trips"];
 /** The pop-up card is at most 448 px wide on computers and the full width on phones. */
 const POPUP_SIZES = "(min-width: 640px) 448px, 100vw";
 

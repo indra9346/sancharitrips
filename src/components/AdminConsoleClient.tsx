@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Clapperboard,
   ClipboardList,
+  Contact,
   ExternalLink,
   FileText,
   Images,
@@ -36,6 +37,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { BlogManager } from "@/components/admin/BlogManager";
 import { BookingMoney } from "@/components/admin/BookingMoney";
 import { CreatorsManager } from "@/components/admin/CreatorsManager";
+import { CustomersManager } from "@/components/admin/CustomersManager";
 import { DeparturesManager } from "@/components/admin/DeparturesManager";
 import { EnquiriesSection } from "@/components/admin/EnquiriesSection";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
@@ -97,6 +99,7 @@ type SectionKey =
   | "sheets"
   | "dates"
   | "waitlist"
+  | "customers"
   | "trips"
   | "offers"
   | "creators"
@@ -126,6 +129,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
       { key: "sheets", label: "Trip sheets", icon: Route },
       { key: "dates", label: "Dates & seats", icon: CalendarDays },
       { key: "waitlist", label: "Waitlist", icon: Users },
+      { key: "customers", label: "Customers", icon: Contact },
     ],
   },
   {
@@ -567,6 +571,7 @@ function Workspace({
           )}
           {section === "dates" && <DeparturesManager editor={editor} onSeatOverride={runOps} />}
           {section === "waitlist" && <WaitlistSection data={data} />}
+          {section === "customers" && <CustomersManager role={actor.staffRole} editor={editor} />}
           {section === "offers" && <PromotionsManager role={actor.staffRole} trips={data.trips} departures={data.departures} />}
           {section === "creators" && <CreatorsManager role={actor.staffRole} trips={data.trips} />}
           {section === "trips" && <TripsManager editor={editor} />}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { AstryxShell } from "@/components/AstryxShell";
 import { BookingLookupClient } from "@/components/BookingLookupClient";
@@ -32,6 +33,13 @@ export default async function BookingLookupPage({
           Enter your booking reference and checkout email to view your own reservation receipt,
           traveler roster, comfort request status, or submit a reschedule/cancellation request.
           Other travelers’ personal details are never displayed.
+        </p>
+
+        <p className="text-sm text-stone-600">
+          Want to see all your trips together?{" "}
+          <Link href="/my-trips" className="font-semibold text-forest-900 underline">
+            Open My Trips
+          </Link>
         </p>
 
         <AstryxShell>

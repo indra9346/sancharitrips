@@ -1338,7 +1338,8 @@ export function RoadTrip3D({ labels, className, variant = "scene", quality = "au
     canvas.addEventListener("webglcontextlost", onLost);
     canvas.addEventListener("webglcontextrestored", onRestored);
     // Never wait more than 2 s for the background compile: the first frame finishes any rest.
-    Promise.race([renderer.compileAsync(scene, camera), new Promise((r) => setTimeout(r, 2000))])
+    const compiling = renderer.compileAsync(scene, camera).catch(() => undefined);
+    Promise.race([compiling, new Promise((r) => setTimeout(r, 2000))])
       .catch(() => undefined)
       .finally(() => {
         compiled = true;
@@ -1354,11 +1355,14 @@ export function RoadTrip3D({ labels, className, variant = "scene", quality = "au
       window.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
-      car.dispose();
-      for (const d of trash) d.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
       canvas.remove();
+      // three.js keeps checking the materials until the compile ends: disposing them before that throws.
+      void compiling.then(() => {
+        car.dispose();
+        for (const d of trash) d.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss();
+      });
     };
   }, [stopsKey, quality, variant]);
 

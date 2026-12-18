@@ -3,6 +3,7 @@
 import { AlertCircle, ArrowRight, Check, CheckCircle2, Clock, Minus, Plus, ShieldCheck, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { WOMEN_ONLY_CONFIRM_LABEL } from "@/lib/women-only";
 import { isBookable } from "@/lib/departure-rules";
@@ -35,9 +36,13 @@ interface BookingWidgetProps {
   termsAreDraft?: boolean;
   /** The trip's Bengaluru pick-up points and times (Admin → Trips → Pickup points), shown with the booking. */
   pickupPoints?: PickupPoint[];
+  /** Open My Trips (the customer's account) once the booking is made (Admin → Customers → Everyone). */
+  openAccountAfterBooking?: boolean;
 }
 
 interface HoldResponse {
+  /** false = this customer's My Trips is paused: stay on this page after paying. */
+  openAccount?: boolean;
   bookingId: string;
   bookingReference: string;
   holdExpiresAt: string;
@@ -80,7 +85,12 @@ function TravellerDetailsNext({ href, seats }: { href: string; seats: number }) 
   );
 }
 
-export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true, pickupPoints = [] }: BookingWidgetProps) {
+export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true, pickupPoints = [], openAccountAfterBooking = false }: BookingWidgetProps) {
+  const router = useRouter();
+  /** The booking is done: on to the customer's own account, which opens with the success message. */
+  const openAccount = (reference: string, allowed: boolean | undefined) => {
+    if (openAccountAfterBooking && allowed !== false) router.push(`/my-trips?booked=${encodeURIComponent(reference)}`);
+  };
   /** Where and when the car collects people: shown with every booking confirmation. */
   const pickupNote = (
     <div className="rounded-2xl border border-stone-200 bg-white/90 p-3">
@@ -466,6 +476,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
       });
       if (hold.freeConfirmed) trackPurchase(hold.bookingReference, 0, "free");
       setHoldResult(hold);
+      if (hold.freeConfirmed) openAccount(hold.bookingReference, hold.openAccount);
     } catch {
       setErrorMsg("Network problem while reserving the seats. Please try again.");
     } finally {
@@ -536,6 +547,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
             mode: json.mode,
           });
           setSubmitting(false);
+          openAccount(json.bookingReference, holdResult?.openAccount);
         },
         modal: {
           ondismiss: () => {
@@ -575,6 +587,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
         bookingStatus: json.bookingStatus,
         mode: json.mode,
       });
+      openAccount(json.bookingReference, holdResult?.openAccount);
     } catch {
       setErrorMsg("Unable to verify payment status. Check your booking lookup before retrying.");
     } finally {
@@ -695,6 +708,8 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
           onSubmitted={(result) => {
             trackPurchase(holdResult.bookingReference, result.amountPaise, "payment_sent");
             setUpiResult(result);
+            // Seats gone meanwhile: stay here, where the refund is explained.
+            if (!result.seatsLost) openAccount(holdResult.bookingReference, holdResult.openAccount);
           }}
           scrollOnMount
         />
