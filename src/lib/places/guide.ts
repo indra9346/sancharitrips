@@ -455,3 +455,15 @@ export function tripsForPlaces(places: readonly KarnatakaPlace[], trips: readonl
   }
   return trips.filter((t) => found.has(t));
 }
+
+/**
+ * District guides whose name (or the other name people use) is in a text: "Uttara Kannada Trip
+ * Guide" → the Uttara Kannada page. Whole words only; used to link stories to the guide.
+ */
+export function guidesNamedIn(text: string): GuidePage[] {
+  const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const hay = ` ${plain(text)} `;
+  return GUIDE_PAGES.filter(
+    (p) => p.kind === "district" && p.name.split(/[()]/).map(plain).filter(Boolean).some((name) => hay.includes(` ${name} `))
+  );
+}

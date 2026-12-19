@@ -45,11 +45,14 @@ import {
   getSiteSettings,
 } from "@/lib/data/repository";
 import { themeClass } from "@/lib/destination-theme";
+import { plainAnswers, tripAnswers } from "@/lib/trip-answers";
 import { getDestinationWeather } from "@/lib/weather-server";
 import { isSupabaseConfigured } from "@/lib/env";
 import { decideMovedTrip, demoRenderWouldMislead } from "@/lib/trip-slugs";
 import {
   breadcrumbJsonLd,
+  clip,
+  faqJsonLd,
   jsonLdText,
   pageMetadata,
   sameTripSlug,
@@ -141,8 +144,9 @@ export async function generateMetadata({
   const itineraryDays = item.itinerary.length;
   const description = tripSeoDescription(trip, price.fromPaise, settings.bookingPolicy.maxGroupSize || 6, itineraryDays);
   return pageMetadata({
-    title: tripSeoTitle(trip, trips.map((t) => t.trip), itineraryDays),
-    description,
+    // A free trip (the creator giveaway) goes by its own name, never as a bookable "Karnataka Trip".
+    title: price.fromPaise > 0 ? tripSeoTitle(trip, trips.map((t) => t.trip), itineraryDays) : trip.title,
+    description: price.fromPaise > 0 ? description : clip(trip.summary || description),
     path: `/trips/${trip.slug}`,
     ogTitle: tripOgTitle(trip),
     ogDescription: trip.tagline || description,
@@ -217,6 +221,7 @@ export default async function TripDetailPage({
     : buildClickToWhatsAppUrl(chatText);
 
   const structuredData = tripJsonLd(item, price);
+  const answers = tripAnswers(item, settings);
 
   // Internal links: the other trips, and the stories told about this one (Admin → Blog → trip).
   const otherTrips = allTrips.filter((t) => t.trip.id !== trip.id);
@@ -236,6 +241,9 @@ export default async function TripDetailPage({
     <div className={`${theme} mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(structuredData) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(breadcrumb) }} />
+      {answers.length > 0 && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd(plainAnswers(answers))) }} />
+      )}
       <TrackView
         name="view_trip"
         params={{
@@ -497,6 +505,36 @@ export default async function TripDetailPage({
               </div>
             )}
           </section>
+
+          {/* Short answers from the live data above (lib/trip-answers.ts): for visitors in a hurry,
+              Google's answer boxes and AI assistants. */}
+          {answers.length > 0 && (
+            <section id="answers" className="scroll-mt-24 space-y-4" aria-labelledby="answers-heading">
+              <h2 id="answers-heading" className="font-display text-2xl font-semibold text-forest-900">
+                Quick answers
+              </h2>
+              <div className="space-y-3">
+                {answers.map((a, i) => (
+                  <details key={a.id} open={i < 2} className="group rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
+                    <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-4">
+                      <h3 className="font-display text-base font-semibold text-forest-900">{a.question}</h3>
+                      <span
+                        aria-hidden="true"
+                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-peach-100 text-lg leading-none text-copper-700 transition-transform group-open:rotate-45"
+                      >
+                        +
+                      </span>
+                    </summary>
+                    <div className="mt-2 space-y-1 text-sm leading-relaxed text-ink-900/80">
+                      {a.answer.map((line) => (
+                        <p key={line}>{line}</p>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Right: Sticky Seat Selection & Checkout */}

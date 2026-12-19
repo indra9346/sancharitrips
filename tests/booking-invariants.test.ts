@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { calculateBookingPricing } from "@/lib/currency";
 import {
   computePublicAvailabilityDemo,
@@ -7,6 +7,14 @@ import {
   resetDemoStateForTests,
   reserveSeatsDemo,
 } from "@/lib/data/demo-store";
+
+// The sample dates are in December 2026: the clock stays on a day when they are all still open.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T10:00:00+05:30") });
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 describe("6-seat capacity & atomic booking invariants", () => {
   beforeEach(() => {

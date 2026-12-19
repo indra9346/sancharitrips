@@ -24,8 +24,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const a = mergeAnalyticsSettings(settings.analytics);
   const google = a.googleSiteVerification || cleanVerificationCode(process.env.GOOGLE_SITE_VERIFICATION);
   const bing = a.bingSiteVerification || cleanVerificationCode(process.env.BING_SITE_VERIFICATION);
-  if (!google && !bing) return {};
-  return { verification: { ...(google ? { google } : {}), ...(bing ? { other: { "msvalidate.01": bing } } : {}) } };
+  // Let Google show a large picture, full-length text and video previews of our pages in results,
+  // Discover and AI answers. Private pages set their own noindex, which replaces this.
+  const robots: Metadata["robots"] = { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 };
+  if (!google && !bing) return { robots };
+  return { robots, verification: { ...(google ? { google } : {}), ...(bing ? { other: { "msvalidate.01": bing } } : {}) } };
 }
 
 // Offers can start/end on a schedule: every store page is rebuilt at least every 5 minutes (and at

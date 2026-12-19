@@ -7,7 +7,9 @@ import { visiblePosts } from "@/lib/blog";
 import { BlogBody } from "@/components/blog/BlogBody";
 import { PageCanvas } from "@/components/PageCanvas";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
-import { blogPostingJsonLd, breadcrumbJsonLd, clip, jsonLdText, pageMetadata, sameTripSlug } from "@/lib/seo";
+import { GuideLinks } from "@/components/guide/GuideParts";
+import { GUIDE_HUB, guidesNamedIn } from "@/lib/places/guide";
+import { blogPostingJsonLd, blogSeoTitle, breadcrumbJsonLd, clip, jsonLdText, pageMetadata, sameTripSlug } from "@/lib/seo";
 
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
@@ -20,8 +22,8 @@ async function findPost(id: string) {
 
 /**
  * Builds the visible stories ahead of time, which makes this route ISR like /trips/[slug]. That
- * is what gives an unknown id a real HTTP 404: a dynamically rendered route streams its shell
- * first (loading.tsx), so a later notFound() can only add a noindex to a 200 page. New posts
+ * is what gives an unknown id a real HTTP 404: a dynamically rendered route can send its shell
+ * first, so a later notFound() can only add a noindex to a 200 page. New posts
  * still render on first visit (dynamicParams stays at its default, true).
  */
 export async function generateStaticParams() {
@@ -35,7 +37,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!post) notFound();
   const published = `${post.publishedOn}T12:00:00+05:30`;
   return pageMetadata({
-    title: post.title,
+    ...blogSeoTitle(post.title),
+    ogTitle: post.title,
     description: clip(post.excerpt || post.title),
     path: `/blog/${post.id}`,
     type: "article",
@@ -53,6 +56,10 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
     ? (await getPublishedTripsWithDetails()).trips.find((t) => sameTripSlug(t.trip.slug, post.tripSlug))?.trip ?? null
     : null;
 
+  // Links onward: the other stories, and the guide pages of the districts this story names.
+  const { settings } = await getSiteSettings();
+  const others = visiblePosts(settings.blogPosts ?? []).filter((p) => p.id !== post.id).slice(0, 4);
+  const guides = [...guidesNamedIn(`${post.title} ${post.excerpt}`).slice(0, 4), GUIDE_HUB].map((g) => ({ href: g.path, label: g.name }));
   const article = blogPostingJsonLd(post);
   const breadcrumb = breadcrumbJsonLd([
     { name: "Home", path: "/" },
@@ -86,6 +93,25 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
             {trip ? "See dates" : "See trips and dates"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+        {others.length > 0 && (
+          <section aria-labelledby="more-stories" className="space-y-3">
+            <h2 id="more-stories" className="font-display text-xl font-semibold text-forest-900">
+              More stories
+            </h2>
+            <ul className="space-y-1">
+              {others.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/blog/${p.id}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-forest-900 hover:text-copper-700 hover:underline">
+                    {p.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <nav aria-label="Places to visit in Karnataka">
+          <GuideLinks links={guides} />
+        </nav>
       </article>
     </div>
   );

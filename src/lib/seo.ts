@@ -359,7 +359,7 @@ function titleNamesPlace(title: string, place: string): boolean {
  * True when the day count can be printed: no itinerary to compare with, or as many itinerary days
  * as durationDays. A trip saved as 2 days with a Day 1-3 itinerary (owner fact F1) prints neither.
  */
-function durationAgrees(trip: Pick<Trip, "durationDays">, itineraryDays?: number): boolean {
+export function durationAgrees(trip: Pick<Trip, "durationDays">, itineraryDays?: number): boolean {
   return !itineraryDays || itineraryDays === trip.durationDays;
 }
 
@@ -440,8 +440,10 @@ export function tripJsonLd(item: Pick<TripWithDetails, "trip" | "itinerary">, pr
   const tripUrl = absoluteUrl(`/trips/${trip.slug}`);
   const images = unique([trip.heroImageUrl, ...trip.galleryUrls.slice(0, 3)].filter((u) => typeof u === "string" && u.trim()).map((u) => absoluteUrl(u)));
   const inr = (paise: number) => (paise / 100).toFixed(0);
+  // A free trip (the creator giveaway, by application only) is not for sale: no offer at all,
+  // instead of telling search engines and AI about a "₹0, sold out" trip.
   const offers =
-    price.bookable && price.offerCount > 1 && price.lowPaise !== price.highPaise
+    price.fromPaise <= 0 ? null : price.bookable && price.offerCount > 1 && price.lowPaise !== price.highPaise
       ? {
           "@type": "AggregateOffer",
           priceCurrency: "INR",
@@ -479,7 +481,7 @@ export function tripJsonLd(item: Pick<TripWithDetails, "trip" | "itinerary">, pr
         })),
       },
     }),
-    offers,
+    ...(offers && { offers }),
   };
 }
 
@@ -493,6 +495,23 @@ function socialProfiles(settings: SiteSettings): string[] {
   return unique(
     [s?.instagramUrl, s?.youtubeUrl, s?.facebookUrl].map((u) => cleanProfileUrl(u)).filter((u): u is string => Boolean(u))
   );
+}
+
+const WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** "Mon–Sun, 9:00 AM – 7:00 PM IST" → opening hours data; null when written any other way. */
+export function supportHoursSpec(text: string | null | undefined) {
+  const m =
+    /^\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*[–—-]\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s*,?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*(?:ist)?\s*$/i.exec(
+      text || ""
+    );
+  if (!m) return null;
+  const day = (s: string) => WEEK.findIndex((d) => d.toLowerCase().startsWith(s.toLowerCase()));
+  const [from, to] = [day(m[1]), day(m[2])];
+  if (to < from) return null;
+  const clock = (h: string, min: string | undefined, half: string) =>
+    `${String((Number(h) % 12) + (half.toLowerCase() === "pm" ? 12 : 0)).padStart(2, "0")}:${min ?? "00"}`;
+  return { "@type": "OpeningHoursSpecification", dayOfWeek: WEEK.slice(from, to + 1), opens: clock(m[3], m[4], m[5]), closes: clock(m[6], m[7], m[8]) };
 }
 
 /** The business and the website as Google should understand them (home page). */
@@ -525,6 +544,31 @@ export function businessJsonLd(settings: SiteSettings, opts: { searchAction?: bo
   const email = (brand?.supportEmail || "").trim();
   if (!isPlaceholder(email) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) business.email = email;
   if (phoneDigits.length >= 10) business.telephone = `+${phoneDigits}`;
+  // The address and support hours the Contact page shows, and the founders the About page shows.
+  if (!brand?.isCopyDraft && !isPlaceholder(brand?.registeredAddress)) {
+    const pin = brand.registeredAddress.match(/\b5\d{5}\b/)?.[0];
+    const city = cityOnly(brand.baseCity) || "Bengaluru";
+    const parts = brand.registeredAddress.split(",").map((p) => p.trim()).filter(Boolean);
+    const cityAt = parts.findIndex((p) => p.toLowerCase().includes(city.toLowerCase()));
+    const street = parts.slice(0, Math.max(0, cityAt)).join(", ");
+    business.address = { ...(business.address as object), ...(street && { streetAddress: street }), ...(pin && { postalCode: pin }) };
+  }
+  const hours = supportHoursSpec(brand?.supportHours);
+  if (business.telephone || business.email) {
+    business.contactPoint = {
+      "@type": "ContactPoint",
+      contactType: "customer service",
+      ...(business.telephone ? { telephone: business.telephone } : {}),
+      ...(business.email ? { email: business.email } : {}),
+      areaServed: "IN",
+      availableLanguage: ["en", "kn"],
+      ...(hours && { hoursAvailable: hours }),
+    };
+  }
+  const founders = (settings.siteMedia?.team ?? []).filter((m) => m.name.trim() && /\bfounder\b/i.test(m.role));
+  if (founders.length) {
+    business.founder = founders.map((m) => ({ "@type": "Person", name: m.name.trim(), jobTitle: m.role.trim() }));
+  }
   const sameAs = socialProfiles(settings);
   if (sameAs.length) business.sameAs = sameAs;
 
@@ -618,7 +662,7 @@ export function guideListJsonLd(
   };
 }
 
-/** FAQPage for the visible questions and answers on /faqs only. */
+/** FAQPage for questions and answers visible on the same page (/faqs, and each trip's own answers). */
 export function faqJsonLd(faqs: readonly { question: string; answer: string }[]) {
   return {
     "@context": "https://schema.org",
@@ -631,6 +675,28 @@ export function faqJsonLd(faqs: readonly { question: string; answer: string }[])
         acceptedAnswer: { "@type": "Answer", text: f.answer.trim() },
       })),
   };
+}
+
+/** Longest story title used without the brand after it (it is the story's own words). */
+const BLOG_TITLE_MAX = 66;
+
+/**
+ * Search title for a story. Posts are often saved as "… | Sanchari Micro Trips", which came out as
+ * "… | Sanchari Micro Trips | Sanchari Trips". The saved brand is dropped, ours is added only when
+ * the whole title still fits, and a very long title is shortened at a natural break. The heading on
+ * the page keeps the owner's full title.
+ */
+export function blogSeoTitle(title: string): { title: string; absoluteTitle: boolean } {
+  const clean = title.replace(/\s+/g, " ").trim();
+  const own = clean.replace(/(?:\s*\|\s*sanchari(?:\s+micro)?(?:\s+trips)?)+\s*$/i, "").trim() || clean;
+  const fits = (t: string) => t.length + TITLE_SUFFIX.length <= 60;
+  if (own.length <= BLOG_TITLE_MAX) return { title: own, absoluteTitle: !fits(own) };
+  const head = own.split(/:\s|\s[|–—]\s/)[0].trim();
+  if (head.length >= 30 && head.length <= BLOG_TITLE_MAX) return { title: head, absoluteTitle: !fits(head) };
+  const cut = cutTitle(own, 60)
+    .replace(/(?:\s+(?:a|an|and|the|of|to|in|on|at|for|from|with|vs|across|all|\d+))+$/i, "")
+    .replace(/[\s,.;:–&-]+$/, "");
+  return { title: cut, absoluteTitle: !fits(cut) };
 }
 
 /** BlogPosting for one story (with its video when it has one). */

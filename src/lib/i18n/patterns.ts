@@ -37,7 +37,36 @@ const seatWord = (n: string) => (n === "1" ? "ಸೀಟು" : "ಸೀಟುಗ�
 const tr = (t: Lookup, s: string) => t(s) ?? s;
 const AMOUNT = "(₹\\s?[\\d,]+(?:\\.\\d+)?)";
 
+/** A list inside a sentence ("A; B; C"), each part looked up on its own. */
+const listIn = (s: string, sep: RegExp, t: Lookup, join: string) => s.split(sep).map((p) => tr(t, p.trim())).join(join);
+
 const RULES: Rule[] = [
+  // Quick answers on a trip page (lib/trip-answers.ts, December 2026)
+  [/^How much does the (.+) trip from Bangalore cost\?$/, (m, t) => `ಬೆಂಗಳೂರಿನಿಂದ ${tr(t, m[1])} ಪ್ರವಾಸಕ್ಕೆ ಎಷ್ಟು ವೆಚ್ಚವಾಗುತ್ತದೆ?`],
+  [/^When is the next (.+) trip\?$/, (m, t) => `ಮುಂದಿನ ${tr(t, m[1])} ಪ್ರವಾಸ ಯಾವಾಗ?`],
+  [
+    new RegExp(`^From ${AMOUNT} per seat for (\\d+) days?(?: / (\\d+) nights?)?, by road from (.+)\\.$`),
+    (m, t) => `ಪ್ರತಿ ಸೀಟಿಗೆ ${m[1]} ರಿಂದ, ${m[2]} ದಿನ${m[3] ? ` / ${m[3]} ರಾತ್ರಿ` : ""}, ರಸ್ತೆ ಮೂಲಕ, ಹೊರಡುವ ಸ್ಥಳ: ${tr(t, m[4])}.`,
+  ],
+  [new RegExp(`^From ${AMOUNT} per seat, by road from (.+)\\.$`), (m, t) => `ಪ್ರತಿ ಸೀಟಿಗೆ ${m[1]} ರಿಂದ, ರಸ್ತೆ ಮೂಲಕ, ಹೊರಡುವ ಸ್ಥಳ: ${tr(t, m[2])}.`],
+  [/^At most (\d+) travellers share one car\.$/, (m) => `ಒಂದು ಕಾರಿನಲ್ಲಿ ಗರಿಷ್ಠ ${m[1]} ಪ್ರಯಾಣಿಕರು.`],
+  [new RegExp(`^The whole car for your group on (.+) costs ${AMOUNT}\\.$`), (m) => `${dateIn(m[1])}: ನಿಮ್ಮ ಗುಂಪಿಗೆ ಸಂಪೂರ್ಣ ಕಾರು ${m[2]}.`],
+  [/^The next open date is (.+), with (\d+) of (\d+) seats open\.$/, (m) => `ಮುಂದಿನ ಲಭ್ಯ ದಿನಾಂಕ ${dateIn(m[1])}, ${m[3]} ರಲ್ಲಿ ${m[2]} ${seatWord(m[2])} ಖಾಲಿ.`],
+  [/^Other open dates: (.+)\.$/, (m) => `ಲಭ್ಯವಿರುವ ಇತರ ದಿನಾಂಕಗಳು: ${dateIn(m[1])}.`],
+  [/^Included: (.+)\.$/, (m, t) => `ಸೇರಿದೆ: ${listIn(m[1], /; /, t, "; ")}.`],
+  [/^Not included: (.+)\.$/, (m, t) => `ಸೇರಿಲ್ಲ: ${listIn(m[1], /; /, t, "; ")}.`],
+  [/^Pickup points in Bengaluru: (.+)\.$/, (m, t) => `ಬೆಂಗಳೂರಿನ ಪಿಕಪ್ ಸ್ಥಳಗಳು: ${listIn(m[1], /, | and /, t, ", ")}.`],
+  [
+    /^Both\. One person can book a single seat on a listed date and travel with at most (\d+) others\.$/,
+    (m) => `ಎರಡೂ ಸಾಧ್ಯ. ಒಬ್ಬರು ಪಟ್ಟಿಯಲ್ಲಿರುವ ದಿನಾಂಕಕ್ಕೆ ಒಂದು ಸೀಟು ಬುಕ್ ಮಾಡಿ, ಗರಿಷ್ಠ ${m[1]} ಇತರರೊಂದಿಗೆ ಪ್ರಯಾಣಿಸಬಹುದು.`,
+  ],
+  [
+    /^A group can book the whole car on a date when all (\d+) seats are open, or ask for its own dates\.$/,
+    (m) => `ಎಲ್ಲಾ ${m[1]} ಸೀಟುಗಳು ಖಾಲಿ ಇರುವ ದಿನಾಂಕಕ್ಕೆ ಗುಂಪು ಸಂಪೂರ್ಣ ಕಾರನ್ನು ಬುಕ್ ಮಾಡಬಹುದು, ಅಥವಾ ತಮ್ಮದೇ ದಿನಾಂಕಗಳನ್ನು ಕೇಳಬಹುದು.`,
+  ],
+  [/^(\d+)\+ days before departure: Refund (\d+)%\.$/, (m) => `ಹೊರಡುವ ${m[1]} ಅಥವಾ ಹೆಚ್ಚು ದಿನ ಮೊದಲು: ${m[2]}% ಮರುಪಾವತಿ.`],
+  [/^(\d+)[–-](\d+) days before departure: Refund (\d+)%\.$/, (m) => `ಹೊರಡುವ ${m[1]}–${m[2]} ದಿನ ಮೊದಲು: ${m[3]}% ಮರುಪಾವತಿ.`],
+  [/^Under (\d+) days \/ no-show: No[- ]refund\.$/, (m) => `${m[1]} ದಿನಗಳಿಗಿಂತ ಕಡಿಮೆ / ಬಾರದಿದ್ದರೆ: ಮರುಪಾವತಿ ಇಲ್ಲ.`],
   // Booking in two steps, advance and balance, trip cards, filters, offers (November 2026)
   [/^Scheduled trip\. Join with 1 to (\d+) seats\.$/, (m) => `ನಿಗದಿತ ಪ್ರವಾಸ. 1 ರಿಂದ ${m[1]} ಸೀಟುಗಳೊಂದಿಗೆ ಸೇರಿ.`],
   [/^\+(\d+) more included$/, (m) => `+${m[1]} ಇನ್ನಷ್ಟು ಸೇರಿವೆ`],
