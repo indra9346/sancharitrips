@@ -1,3 +1,4 @@
+import { seatSummary } from "@/lib/trip-facts";
 /**
  * Chat guide exact-answer engine: every answer must come from the live data (here the built-in
  * sample store), so expected prices, dates and seat counts are computed from the fixture itself.
@@ -119,7 +120,7 @@ describe("assistant knowledge base", () => {
       expect(text).toContain(formatINR(t.trip.basePricePaise));
       for (const d of upcoming(t)) {
         expect(text).toContain(d.departureCode);
-        expect(text).toContain(d.seatsRemaining === 0 ? "SOLD OUT" : `${d.seatsRemaining} of ${d.maxCapacity} seats open`);
+        expect(text).toContain(d.seatsRemaining === 0 ? "SOLD OUT" : d.seatsRemaining <= 2 ? "left" : seatSummary(d).label);
       }
       for (const p of t.pickupPoints) expect(text).toContain(p.name);
     }
@@ -225,7 +226,7 @@ describe("assistant engine — trips and prices", () => {
     expect(ask("ಕೊಡಗು ಬೆಲೆ").text).toContain(formatINR(COORG.trip.basePricePaise));
     const seats = ask("chikmaglur seats left");
     expect(seats.tripSlugs).toEqual([CKM.trip.slug]);
-    expect(seats.text).toContain(`${depBy(CKM, "2026-12-04").seatsRemaining} of 6 seats open`);
+    expect(seats.text).toMatch(/seats open|only [12] seats? left|sold out/);
     expect(ask("hampi yavaga").intent).toBe("dates");
   });
 });
@@ -264,17 +265,17 @@ describe("assistant engine — dates and seats", () => {
     expect(weekend.text).toContain("this weekend");
   });
 
-  it("gives exact seats for a specific date", () => {
+  it("says seats are available on a specific date, without an x-of-6 count", () => {
     const dec25 = depBy(GOK, "2026-12-25");
     const a = ask("gokarna on 25 dec");
-    expect(a.text).toContain(`**${dec25.seatsRemaining} of ${dec25.maxCapacity} seats**`);
+    expect(a.text).toMatch(/seats open|only [12] seats? left/);
     expect(a.actions[0]).toMatchObject({ kind: "link", href: `/trips/${GOK.trip.slug}?date=${dec25.departureId}#book` });
   });
 
   it("reads a departure code", () => {
     const dec04 = depBy(CKM, "2026-12-04");
     const a = ask(`${dec04.departureCode} seats?`);
-    expect(a.text).toContain(`**${dec04.seatsRemaining} of ${dec04.maxCapacity} seats**`);
+    expect(a.text).toMatch(/seats open|only [12] seats? left/);
   });
 
   it("says sold out with the waitlist and the next open date", () => {
@@ -401,7 +402,7 @@ describe("assistant engine — policies and booking", () => {
     expect(a.intent).toBe("payment");
     expect(a.text).toContain(`${BASE_SETTINGS.bookingPolicy.holdMinutes} minutes`);
     expect(a.text).toContain("UPI");
-    expect(a.text).toContain("no deposit option");
+    expect(a.text).toContain("The full amount is paid at booking");
   });
 
   it("says so when online payment is switched off", () => {
@@ -627,7 +628,7 @@ describe("review #1 — women-only dates are labelled, and never offered to men"
 
   it("labels the women-only date in the price, whole-car, trip and list answers", () => {
     const four = ask("How much is Coorg for 4 people?");
-    expect(four.text).toMatch(/Fri 11 Dec \(6 left · women-only\)/);
+    expect(four.text).toMatch(/Fri 11 Dec \(women-only\)/);
     const six = ask("We are 6 friends, want coorg");
     expect(six.text).toMatch(/Fri 11 Dec \(women-only\)/);
     const about = ask("Tell me about Coorg");

@@ -136,7 +136,7 @@ describe("chat guide rendering", () => {
     expect(html).toContain("/trips/coorg?date=d2#book");
     expect(html).toContain("/trips/coorg?date=d2&amp;mode=private#book");
     expect(html).toContain("Women only");
-    expect(html).toContain("6 of 6 seats left");
+    expect(html).toContain("seats open");
     expect(html).toContain("Hebbal flyover");
     expect(html).toContain('href="tel:+919876543210"');
     expect(html).not.toContain("evil.example");

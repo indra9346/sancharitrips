@@ -206,11 +206,6 @@ function PolicyForm({ initial, editor, canEdit }: { initial: SiteSettings["booki
         <NumberInput label="Seat hold while paying (minutes)" description="5–60" value={f.holdMinutes} isDisabled={!canEdit} onChange={(v) => set("holdMinutes", Math.round(v))} />
         <NumberInput label="GST / tax rate (%)" value={f.taxRatePercent} isDisabled={!canEdit} onChange={(v) => set("taxRatePercent", v)} />
         <TextInput label="Tax note shown at checkout" value={f.gstIncludedOrNote} isDisabled={!canEdit} onChange={(v) => set("gstIncludedOrNote", v)} />
-        <div className="self-end pb-1">
-          <Switch label="Allow deposit on all trips" value={f.allowDepositCheckout} isDisabled={!canEdit} onChange={(v) => set("allowDepositCheckout", v)} />
-        </div>
-        <NumberInput label="Default deposit (%)" value={f.depositPercent} isDisabled={!canEdit} onChange={(v) => set("depositPercent", Math.round(v))} />
-        <NumberInput label="Balance due (days before)" value={f.balanceDueDaysBefore} isDisabled={!canEdit} onChange={(v) => set("balanceDueDaysBefore", Math.round(v))} />
         <NumberInput
           label="Comfort decision (hours before)"
           value={f.preferenceDecisionHoursBefore}

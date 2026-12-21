@@ -11,7 +11,7 @@ import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { DateTimeField, MoneyField, Notice, Panel, rupees, useAdminContent } from "@/components/admin/kit";
 import type { AdminDepartureRow } from "@/lib/data/admin-content";
-import { departureCodeAgrees, suggestedDepartureCode } from "@/lib/trip-facts";
+import { dateStatuses, departureCodeAgrees, seatSummary, suggestedDepartureCode, type DateStatusKey } from "@/lib/trip-facts";
 import { scheduleWarnings, summarizeDates, type ScheduleDate } from "@/lib/schedule-guard";
 import { addDaysISO, istInstant, localISODate, tripEndDate } from "@/lib/dates";
 import type { DepartureType } from "@/lib/types";
@@ -24,14 +24,15 @@ const TYPE_LABEL: Record<DepartureType, string> = {
   private_charter: "Private charter",
 };
 
-const STATUS_BADGE: Record<string, { label: string; variant: "success" | "info" | "warning" | "error" | "neutral" }> = {
-  open: { label: "Open", variant: "success" },
-  filling_fast: { label: "Filling fast", variant: "info" },
-  last_seats: { label: "Last seats", variant: "warning" },
-  sold_out: { label: "Full", variant: "neutral" },
-  cancelled: { label: "Cancelled", variant: "error" },
-  completed: { label: "Completed", variant: "neutral" },
-};
+type BadgeVariant = "success" | "info" | "warning" | "error" | "neutral";
+
+/** The same status words the website shows. Sold out and Filling fast follow the seats by themselves. */
+function rowBadges(d: { status: string; seatsRemaining: number; isConfirmed: boolean }): { label: string; variant: BadgeVariant }[] {
+  if (d.status === "cancelled") return [{ label: "Cancelled", variant: "error" }];
+  if (d.status === "completed") return [{ label: "Completed", variant: "neutral" }];
+  const look: Record<DateStatusKey, BadgeVariant> = { available: "success", confirmed: "info", filling_fast: "warning", sold_out: "neutral" };
+  return dateStatuses(d).map((s) => ({ label: s.label, variant: look[s.key] }));
+}
 
 interface DepForm {
   id?: string;
@@ -48,14 +49,24 @@ interface DepForm {
   /** Optional crossed-out price for this date (blank = the trip's own offer price). Display only. */
   offerPricePaise: number | null;
   isPublished: boolean;
+  /** "Confirmed departure" badge, set by hand. */
+  isConfirmed: boolean;
 }
 
-/** Default deadlines: bookings close 2 days before at 6 PM, comfort requests 3 days before. */
-export function defaultsFor(startDate: string, durationDays: number) {
+/**
+ * Default deadlines: bookings close 2 days before at 6 PM, comfort requests 3 days before. For a trip
+ * that starts sooner than that, bookings stay open until the night before (midnight at the latest),
+ * so any date from tomorrow on can be booked as soon as it is saved.
+ */
+export function defaultsFor(startDate: string, durationDays: number, now: number = Date.now()) {
+  const steps = [istInstant(addDaysISO(startDate, -2), "18:00"), istInstant(addDaysISO(startDate, -1), "18:00"), istInstant(addDaysISO(startDate, -1), "22:00")];
+  const enough = now + 2 * 60 * 60 * 1000;
+  const bookingCutoffAt = steps.find((t) => Date.parse(t) > enough) ?? istInstant(startDate, "00:00");
+  const usualRequests = istInstant(addDaysISO(startDate, -3), "18:00");
   return {
     endDate: tripEndDate(startDate, durationDays),
-    bookingCutoffAt: istInstant(addDaysISO(startDate, -2), "18:00"),
-    preferenceDeadlineAt: istInstant(addDaysISO(startDate, -3), "18:00"),
+    bookingCutoffAt,
+    preferenceDeadlineAt: Date.parse(usualRequests) > now ? usualRequests : bookingCutoffAt,
   };
 }
 
@@ -71,11 +82,13 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
   const [tripFilter, setTripFilter] = useState("all");
   const [showPast, setShowPast] = useState(false);
   const [editing, setEditing] = useState<DepForm | null>(null);
+  const [bulk, setBulk] = useState<{ busy: boolean; notice: { kind: "ok" | "error"; text: string } | null }>({ busy: false, notice: null });
   const canEdit = Boolean(content?.editable && (content.actorRole === "owner" || content.actorRole === "ops"));
 
   const rows = useMemo(() => {
     if (!content) return [];
     const today = localISODate();
+    const confirmed = new Set((content.settings as { confirmedDepartures?: string[] }).confirmedDepartures ?? []);
     return content.trips
       .flatMap((b) =>
         b.departures.map((d) => ({
@@ -86,6 +99,8 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
           basePricePaise: b.trip.basePricePaise,
           tripOfferPricePaise: b.trip.offerPricePaise ?? null,
           tripPublished: b.trip.isPublished,
+          isConfirmed: confirmed.has(d.departureId),
+          seatsRemaining: Math.max(0, d.maxCapacity - d.seatsTaken),
         }))
       )
       .filter((d) => tripFilter === "all" || d.tripId === tripFilter)
@@ -93,7 +108,7 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
       .sort((a, b) => a.startDate.localeCompare(b.startDate));
   }, [content, tripFilter, showPast]);
 
-  // Every date of every trip: what new or edited dates are checked against (one car, one driver).
+  // Every date of every trip, for the notes on price and minimum.
   const allDates = useMemo<(ScheduleDate & { tripPublished: boolean })[]>(
     () =>
       (content?.trips ?? []).flatMap((b) =>
@@ -133,15 +148,24 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
       priceOverridePaise: null,
       offerPricePaise: null,
       isPublished: true,
+      isConfirmed: false,
       ...defaultsFor(start, trip?.durationDays ?? 3),
     };
+  }
+
+  const hidden = rows.filter((d) => !d.isPublished && d.startDate > localISODate() && !["cancelled", "completed"].includes(d.status));
+  async function showAllHidden() {
+    if (hidden.length === 0) return;
+    setBulk({ busy: true, notice: null });
+    const r = await editor.save("departure.publish", { ids: hidden.map((d) => d.departureId), isPublished: true });
+    setBulk({ busy: false, notice: r.ok ? { kind: "ok", text: r.message } : { kind: "error", text: r.error } });
   }
 
   return (
     <div className="space-y-5">
       <Panel
         title="Dates & seats"
-        description="Each date is one car with up to 6 seats. Seats per car can't go below seats already taken; dates with bookings can be cancelled but not deleted."
+        description="Each date is one car with up to 6 seats. Any number of trips can run on the same days: dates may overlap and need no gap. Seats per car can't go below seats already taken; dates with bookings can be cancelled but not deleted."
         actions={canEdit && <Button variant="primary" label="Add date" icon={<Plus className="h-4 w-4" />} onClick={() => setEditing(newForm())} />}
       >
         {!content.editable && <Banner status="warning" title="Preview mode is read-only" collapsible={false} />}
@@ -163,6 +187,17 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
             {summary.seatsOpen === 1 ? "" : "s"} open on upcoming live dates
           </p>
         )}
+
+        {canEdit && hidden.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-lagoon-100/60 px-4 py-3">
+            <p className="min-w-0 flex-[1_1_16rem] text-sm text-ink-900">
+              <strong>{hidden.length}</strong> upcoming {hidden.length === 1 ? "date is" : "dates are"} hidden{tripFilter === "all" ? "" : " for this trip"}. Switch “On website” on in a row, or show
+              them all at once.
+            </p>
+            <Button size="sm" variant="primary" label={`Show all ${hidden.length} on the website`} isLoading={bulk.busy} onClick={() => void showAllHidden()} />
+          </div>
+        )}
+        {bulk.notice && <Notice kind={bulk.notice.kind}>{bulk.notice.text}</Notice>}
 
         {editing && (
           <DepartureForm
@@ -214,6 +249,7 @@ export function DeparturesManager({ editor, onSeatOverride }: { editor: Editor; 
                         priceOverridePaise: d.priceOverridePaise,
                         offerPricePaise: d.offerPricePaise,
                         isPublished: d.isPublished,
+                        isConfirmed: d.isConfirmed,
                       })
                     }
                     onSeatOverride={onSeatOverride}
@@ -235,14 +271,23 @@ function DepartureRowView({
   onEdit,
   onSeatOverride,
 }: {
-  d: AdminDepartureRow & { tripTitle: string; basePricePaise: number; tripOfferPricePaise: number | null };
+  d: AdminDepartureRow & { tripTitle: string; basePricePaise: number; tripOfferPricePaise: number | null; tripPublished: boolean; isConfirmed: boolean; seatsRemaining: number };
   canEdit: boolean;
   editor: Editor;
   onEdit: () => void;
   onSeatOverride: (body: Record<string, unknown>, ok: string) => Promise<void>;
 }) {
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const badge = STATUS_BADGE[d.status] ?? STATUS_BADGE.open;
+  const [busy, setBusy] = useState(false);
+  const live = d.status !== "cancelled" && d.status !== "completed";
+
+  async function flip(action: "departure.publish" | "departure.confirm", data: Record<string, unknown>) {
+    setBusy(true);
+    const r = await editor.save(action, data);
+    setBusy(false);
+    setNotice(r.ok ? { kind: "ok", text: r.message } : { kind: "error", text: r.error });
+  }
+
   const fmt = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
   async function setStatus(status: "cancelled" | "open" | "completed") {
@@ -292,7 +337,7 @@ function DepartureRowView({
               website hides this code.
             </p>
           )}
-          {!d.isPublished && <Badge variant="neutral" label="Hidden" />}
+          {!d.isPublished && !canEdit && <Badge variant="neutral" label="Hidden" />}
         </td>
         <td className="px-3 py-3">
           <p className="text-ink-900">{d.tripTitle}</p>
@@ -302,6 +347,7 @@ function DepartureRowView({
           <p className="font-semibold text-ink-900">
             {d.seatsTaken} / {d.maxCapacity}
           </p>
+          <p className="text-xs text-stone-600">{seatSummary(d).label}</p>
           <p className="text-xs text-stone-600">min {d.minOccupancy} to run</p>
         </td>
         <td className="px-3 py-3">
@@ -322,7 +368,23 @@ function DepartureRowView({
           )}
         </td>
         <td className="px-3 py-3">
-          <Badge variant={badge.variant} label={badge.label} />
+          <div className="flex flex-col items-start gap-1.5">
+            {rowBadges(d).map((b) => (
+              <Badge key={b.label} variant={b.variant} label={b.label} />
+            ))}
+            {canEdit && live && (
+              <>
+                <Switch
+                  label="On website"
+                  value={d.isPublished}
+                  isDisabled={busy}
+                  onChange={(v) => void flip("departure.publish", { ids: [d.departureId], isPublished: v })}
+                />
+                <Switch label="Confirmed" value={d.isConfirmed} isDisabled={busy} onChange={(v) => void flip("departure.confirm", { id: d.departureId, isConfirmed: v })} />
+              </>
+            )}
+            {d.isPublished && !d.tripPublished && <p className="max-w-[12rem] text-xs font-semibold text-[#8a5200]">The trip itself is hidden: switch it on under Trips.</p>}
+          </div>
         </td>
         <td className="px-3 py-3">
           {canEdit && (
@@ -399,8 +461,6 @@ function DepartureForm({
     if (offerError) {
       return setNotice({ kind: "error", text: `Offer price must be higher than this date's seat price (${rupees(charged)}), or left empty.` });
     }
-    // Warnings only: the owner can save anyway after reading them.
-    if (warnings.length > 0 && !window.confirm(`Please check before saving:\n\n• ${warnings.map((w) => w.text).join("\n• ")}\n\nSave anyway?`)) return;
     setBusy(true);
     const r = await editor.save("departure.save", f);
     setBusy(false);
@@ -518,6 +578,14 @@ function DepartureForm({
         <div className="self-end pb-1">
           <Switch label="Show on website" value={f.isPublished} onChange={(v) => set("isPublished", v)} />
         </div>
+        <div className="self-end pb-1">
+          <Switch
+            label="Confirmed departure"
+            description="Shows the “Confirmed departure” badge. “Filling fast” (2 seats or fewer) and “Sold out” appear by themselves."
+            value={f.isConfirmed}
+            onChange={(v) => set("isConfirmed", v)}
+          />
+        </div>
         <DateTimeField label="Bookings close" description="Must be before the start date." value={f.bookingCutoffAt} onChange={(v) => set("bookingCutoffAt", v)} />
         <DateTimeField
           label="Comfort-request deadline"
@@ -528,7 +596,7 @@ function DepartureForm({
       </div>
       {warnings.length > 0 && (
         <div className="mt-4 rounded-xl bg-[#fff0cc] p-3 text-sm text-[#8a5200]" role="status" data-testid="schedule-warnings">
-          <p className="font-semibold">Check before saving (you can still save):</p>
+          <p className="font-semibold">Good to know (you can save as it is):</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {warnings.map((w, i) => (
               <li key={i}>{w.text}</li>

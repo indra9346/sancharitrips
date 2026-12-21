@@ -1,3 +1,4 @@
+import { defaultFestivalSettings } from "@/lib/festival-theme";
 import { DEFAULT_ASSISTANT_SETTINGS } from "@/lib/assistant/settings";
 import { DEFAULT_BLOG_POSTS } from "@/lib/blog";
 import { DEFAULT_DEVELOPER_CREDIT } from "@/lib/developer-credit";
@@ -729,6 +730,9 @@ function createInitialDemoState(): DemoDatabaseState {
     developerCredit: DEFAULT_DEVELOPER_CREDIT,
     analytics: { gaMeasurementId: "", googleSiteVerification: "", bingSiteVerification: "", googleAdsId: "", googleAdsPurchaseLabel: "" },
     adTicker: { enabled: true, speed: "normal", lines: [] },
+    tripExtras: {},
+    confirmedDepartures: [],
+    festivalThemes: defaultFestivalSettings(),
     customerAccounts: { ...DEFAULT_CUSTOMER_ACCOUNTS },
     legalDrafts: {
       ownerReviewRequired: true,

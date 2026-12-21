@@ -137,8 +137,16 @@ export function PageBanner3D({ scene, title, eyebrow, subtitle, width = "4xl", c
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(18_70_54/0.9)_0%,rgb(18_70_54/0.72)_38%,rgb(18_70_54/0.22)_66%,rgb(18_70_54/0)_84%)] md:bg-[linear-gradient(90deg,rgb(18_70_54/0.88)_0%,rgb(18_70_54/0.66)_30%,rgb(18_70_54/0.2)_56%,rgb(18_70_54/0)_74%)]"
       />
+      {custom?.link && (
+        <a
+          href={custom.link}
+          aria-label={title}
+          {...(custom.link.startsWith("https://") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          className="absolute inset-0"
+        />
+      )}
       <div
-        className={`relative mx-auto flex min-h-[250px] w-full ${WIDTHS[width]} flex-col justify-end px-4 pt-28 pb-6 sm:min-h-[300px] sm:px-6 md:min-h-[340px] md:justify-center md:py-10 lg:min-h-[370px]`}
+        className={`${custom?.link ? "pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto" : ""} relative mx-auto flex min-h-[250px] w-full ${WIDTHS[width]} flex-col justify-end px-4 pt-28 pb-6 sm:min-h-[300px] sm:px-6 md:min-h-[340px] md:justify-center md:py-10 lg:min-h-[370px]`}
       >
         <div
           ref={text}

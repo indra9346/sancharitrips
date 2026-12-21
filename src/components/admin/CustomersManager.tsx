@@ -169,7 +169,7 @@ const SHOW: [Show, string][] = [
   ["all", "All customers"],
   ["upcoming", "With an upcoming trip"],
   ["repeat", "Booked more than once"],
-  ["balance", "Balance still to pay"],
+  ["balance", "Money still to collect"],
   ["paused", "My Trips paused"],
   ["never_opened", "Never opened My Trips"],
 ];

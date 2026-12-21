@@ -16,10 +16,11 @@ import { MediaLibrary } from "@/components/admin/MediaLibrary";
 import { slugify } from "@/lib/admin/content-schemas";
 import type { AdminTripBundle } from "@/lib/data/admin-content";
 import type { PickupPoint, Trip } from "@/lib/types";
+import { NO_EXTRAS, TRIP_TAGS, TRIP_TAG_LABELS, tripTags, type TripExtras } from "@/lib/trip-extras";
 
 type Editor = ReturnType<typeof useAdminContent>;
 type TripForm = Omit<Trip, "id"> & { id?: string };
-type Section = "details" | "prices" | "media" | "included" | "itinerary" | "pickups";
+type Section = "details" | "faq" | "prices" | "media" | "included" | "itinerary" | "pickups";
 
 const SECTIONS: { key: Section; label: string }[] = [
   { key: "details", label: "Details" },
@@ -27,7 +28,8 @@ const SECTIONS: { key: Section; label: string }[] = [
   { key: "media", label: "Photos & videos" },
   { key: "included", label: "What's included" },
   { key: "itinerary", label: "Day by day" },
-  { key: "pickups", label: "Pickup points" },
+  { key: "pickups", label: "Pickup points & times" },
+  { key: "faq", label: "FAQ & cancellation" },
 ];
 
 function blankTrip(sortOrder: number): TripForm {
@@ -143,7 +145,13 @@ function TripEditor({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const [form, setForm] = useState<TripForm>(() => (bundle ? { ...bundle.trip } : blankTrip(sortOrder)));
+  const [form, setForm] = useState<TripForm>(() => {
+    if (!bundle) return { ...blankTrip(sortOrder), extras: NO_EXTRAS };
+    const saved = (editor.content?.settings as { tripExtras?: Record<string, TripExtras> } | undefined)?.tripExtras;
+    return { ...bundle.trip, extras: saved?.[bundle.trip.id] ?? NO_EXTRAS };
+  });
+  const extras = form.extras ?? NO_EXTRAS;
+  const setExtras = (patch: Partial<TripExtras>) => setForm((f) => ({ ...f, extras: { ...(f.extras ?? NO_EXTRAS), ...patch } }));
   const [section, setSection] = useState<Section>("details");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -257,9 +265,53 @@ function TripEditor({
                 label="Difficulty"
                 value={form.difficulty}
                 isDisabled={!canEdit}
-                options={["Easy", "Moderate", "Active"]}
+                options={["Easy", "Moderate", "Difficult"]}
                 onChange={(v) => set("difficulty", v as Trip["difficulty"])}
               />
+              <NumberInput
+                label="Trek distance (km)"
+                description="Total walking distance. Leave empty for trips with no trek."
+                value={extras.trekKm}
+                isOptional
+                isDisabled={!canEdit}
+                onChange={(v) => setExtras({ trekKm: Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null })}
+              />
+              <NumberInput
+                label="Altitude (metres)"
+                description="Highest point of the trip. Leave empty to hide it."
+                value={extras.altitudeM}
+                isOptional
+                isDisabled={!canEdit}
+                onChange={(v) => setExtras({ altitudeM: Number.isFinite(v) && v > 0 ? Math.round(v) : null })}
+              />
+              <fieldset className="space-y-2 md:col-span-2">
+                <legend className="text-sm font-semibold text-ink-900">Trip type (the filter buttons on the trips page)</legend>
+                <div className="flex flex-wrap items-center gap-2">
+                  {TRIP_TAGS.map((t) => {
+                    const on = tripTags({ ...form, extras }).includes(t);
+                    return (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={!canEdit}
+                        onClick={() => {
+                          const now = tripTags({ ...form, extras });
+                          setExtras({ tags: on ? now.filter((x) => x !== t) : [...now, t] });
+                        }}
+                        className={`min-h-10 rounded-full border px-4 text-sm font-semibold transition disabled:opacity-60 ${on ? "border-forest-800 bg-forest-800 text-white" : "border-stone-300 bg-white text-forest-900 hover:bg-lagoon-100"}`}
+                      >
+                        {TRIP_TAG_LABELS[t]}
+                      </button>
+                    );
+                  })}
+                  {extras.tags !== null && canEdit && <Button size="sm" variant="ghost" label="Choose automatically" onClick={() => setExtras({ tags: null })} />}
+                </div>
+                <p className="text-xs text-stone-600">
+                  {extras.tags === null ? "Chosen automatically from the trip’s title, destination, tagline and vibe. Tap to set them yourself." : "Set by you."} 1 Day, Weekend, Weekday, 2D/1N and 3D/2N follow
+                  the days and dates by themselves.
+                </p>
+              </fieldset>
               <TextInput label="Vibe" placeholder="Slow hills & coffee culture" value={form.vibe} isDisabled={!canEdit} onChange={(v) => set("vibe", v)} />
               <TextInput label="Pickup city" value={form.pickupCity} isDisabled={!canEdit} onChange={(v) => set("pickupCity", v)} />
               <NumberInput
@@ -305,20 +357,6 @@ function TripEditor({
                 isDisabled={!canEdit}
                 onChange={(v) => set("privateDiscountPercent", Math.round(v))}
               />
-              <NumberInput
-                label="Deposit (%)"
-                description="Let customers pay part now. Leave empty to require full payment."
-                value={form.depositPercent}
-                isOptional
-                isDisabled={!canEdit}
-                onChange={(v) => set("depositPercent", Number.isFinite(v) && v > 0 ? Math.round(v) : null)}
-              />
-              <NumberInput
-                label="Balance due (days before trip)"
-                value={form.balanceDueDaysBefore}
-                isDisabled={!canEdit}
-                onChange={(v) => set("balanceDueDaysBefore", Math.round(v))}
-              />
               <p className="self-end rounded-xl bg-cream-100 px-3 py-2 text-xs text-stone-600 md:col-span-2">
                 Customers see:{" "}
                 {form.offerPricePaise != null && form.offerPricePaise > form.basePricePaise && (
@@ -330,7 +368,6 @@ function TripEditor({
                 {form.offerPricePaise != null && form.offerPricePaise > form.basePricePaise
                   ? ` (${Math.floor(((form.offerPricePaise - form.basePricePaise) / form.offerPricePaise) * 100)}% off)`
                   : ""}
-                {form.depositPercent ? ` • ${form.depositPercent}% deposit = ${rupees(Math.round((form.basePricePaise * form.depositPercent) / 100))} per seat now` : ""}
                 {" • whole car "}
                 {rupees(form.privateGroupPricePaise ?? Math.round(form.basePricePaise * 6 * (1 - form.privateDiscountPercent / 100)))}
               </p>
@@ -350,6 +387,8 @@ function TripEditor({
             </div>
           )}
 
+          {section === "faq" && <FaqSection extras={extras} setExtras={setExtras} canEdit={canEdit} />}
+
           {section === "itinerary" && bundle && <ItineraryEditor bundle={bundle} editor={editor} canEdit={canEdit} />}
           {section === "pickups" && bundle && <PickupsEditor bundle={bundle} editor={editor} canEdit={canEdit} />}
         </div>
@@ -363,6 +402,52 @@ function TripEditor({
           </div>
         )}
         {["itinerary", "pickups"].includes(section) && notice && <div className="mt-4"><Notice kind={notice.kind}>{notice.text}</Notice></div>}
+      </div>
+    </div>
+  );
+}
+
+/** Questions and cancellation rules shown on this trip's page (they save with the trip). */
+function FaqSection({ extras, setExtras, canEdit }: { extras: TripExtras; setExtras: (patch: Partial<TripExtras>) => void; canEdit: boolean }) {
+  const { faqs, cancellation } = extras;
+  return (
+    <div className="space-y-8">
+      <div className="space-y-3">
+        <h3 className="font-semibold text-ink-900">Questions and answers ({faqs.length}/20)</h3>
+        <p className="text-xs text-stone-600">
+          Shown first under “Questions about this trip”. Price, dates, pickup, going solo and refund answers follow by themselves from the live data, so you don’t need to add those.
+        </p>
+        {faqs.map((f, i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-stone-200 bg-white p-3">
+            <TextInput label={`Question ${i + 1}`} value={f.question} isDisabled={!canEdit} onChange={(question) => setExtras({ faqs: faqs.map((x, j) => (j === i ? { ...x, question } : x)) })} />
+            <TextArea label="Answer" rows={3} maxLength={1500} value={f.answer} isDisabled={!canEdit} onChange={(answer) => setExtras({ faqs: faqs.map((x, j) => (j === i ? { ...x, answer } : x)) })} />
+            {canEdit && (
+              <span className="flex gap-1">
+                <IconBtn label="Move up" disabled={i === 0} onClick={() => setExtras({ faqs: move(faqs, i, -1) })}><ArrowUp className="h-3.5 w-3.5" /></IconBtn>
+                <IconBtn label="Remove question" onClick={() => setExtras({ faqs: faqs.filter((_, j) => j !== i) })}><Trash2 className="h-3.5 w-3.5" /></IconBtn>
+              </span>
+            )}
+          </div>
+        ))}
+        {canEdit && faqs.length < 20 && <Button label="Add question" icon={<Plus className="h-4 w-4" />} onClick={() => setExtras({ faqs: [...faqs, { question: "", answer: "" }] })} />}
+      </div>
+      <div className="space-y-3">
+        <h3 className="font-semibold text-ink-900">Cancellation policy for this trip</h3>
+        <p className="text-xs text-stone-600">
+          {cancellation.length === 0
+            ? "Empty: the trip page shows the site’s rules (Admin → Booking rules → Cancellation & refund slabs). Add rules here only if this trip is different."
+            : "This trip’s own rules replace the site’s. New bookings keep the rules shown when they were made."}
+        </p>
+        {cancellation.map((c, i) => (
+          <div key={i} className="grid gap-2 rounded-xl border border-stone-200 bg-white p-3 md:grid-cols-[1fr_1.4fr_auto] md:items-end">
+            <TextInput label="When" placeholder="7 days or more before" value={c.label} isDisabled={!canEdit} onChange={(label) => setExtras({ cancellation: cancellation.map((x, j) => (j === i ? { ...x, label } : x)) })} />
+            <TextInput label="Refund" value={c.refundNote} isDisabled={!canEdit} onChange={(refundNote) => setExtras({ cancellation: cancellation.map((x, j) => (j === i ? { ...x, refundNote } : x)) })} />
+            {canEdit && <IconBtn label="Remove rule" onClick={() => setExtras({ cancellation: cancellation.filter((_, j) => j !== i) })}><Trash2 className="h-3.5 w-3.5" /></IconBtn>}
+          </div>
+        ))}
+        {canEdit && cancellation.length < 10 && (
+          <Button label="Add rule" icon={<Plus className="h-4 w-4" />} onClick={() => setExtras({ cancellation: [...cancellation, { label: "", refundNote: "" }] })} />
+        )}
       </div>
     </div>
   );
@@ -385,11 +470,11 @@ function MediaSection({
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-[240px_1fr]">
         {/* eslint-disable-next-line @next/next/no-img-element -- preview of chosen photo */}
-        <img src={form.heroImageUrl} alt="Main photo preview" className="aspect-[4/3] w-full rounded-2xl border border-stone-200 object-cover" />
+        <img src={form.heroImageUrl} alt="Main photo preview" className="aspect-[16/9] w-full rounded-2xl border border-stone-200 object-cover" />
         <div className="space-y-3">
           <TextInput
             label="Main photo"
-            description="Shown on trip cards and at the top of the trip page. Paste a link or pick an upload."
+            description="Shown whole on trip cards and at the top of the trip page. Best size: 1920×1080 (16:9), with any words away from the edges. Paste a link or pick an upload."
             value={form.heroImageUrl}
             isDisabled={!canEdit}
             onChange={(v) => set("heroImageUrl", v.trim())}

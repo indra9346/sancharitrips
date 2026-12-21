@@ -19,6 +19,7 @@ const DRIVE_FILM: BannerMedia = {
   image: "/media/my-trips/ghats-drive.jpg",
   mobileImage: "",
   video: "/media/my-trips/ghats-drive.mp4",
+  link: "",
 };
 
 export default async function MyTripsPage({ searchParams }: { searchParams: Promise<{ booked?: string | string[] }> }) {

@@ -34,7 +34,7 @@ export function buildLlmsTxt(input: {
     `${BRAND_NAME} (also written "sancharitrips", earlier "Sanchari Micro Trips") is a travel company in Bengaluru, Karnataka, India. ` +
       "Every trip leaves from Bengaluru by road in one six-seat car with a driver, with at most six travellers. " +
       "Visitors can join a scheduled date and book single seats, or book the whole car privately. " +
-      "A seat can be reserved by paying part of the price now (advance) and the rest before the trip, where the trip allows it.",
+      "The full price is paid when booking; there is no part payment.",
     "",
     "## Trips",
     "",
@@ -57,7 +57,7 @@ export function buildLlmsTxt(input: {
       trip.destination,
       formatTripLength(trip.durationDays, trip.durationNights),
       `from ${rupees(price.fromPaise)} per person`,
-      next ? `next open date ${formatTripDates(next.startDate, next.endDate)} (${next.seatsRemaining} of ${next.maxCapacity} seats open)` : "no open date right now",
+      next ? `next open date ${formatTripDates(next.startDate, next.endDate)}, seats available` : "no open date right now",
     ].filter(Boolean);
     lines.push(`- [${trip.title}](${url(`/trips/${trip.slug}`)}): ${facts.join("; ")}.${about ? ` ${about}` : ""}`);
   }

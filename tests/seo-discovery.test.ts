@@ -94,7 +94,7 @@ describe("llms.txt for AI search", () => {
       now: NOW,
     });
     expect(txt.startsWith("# Sanchari Trips\n")).toBe(true);
-    expect(txt).toContain("- [Chikmagalur Coffee & Mist Trails](https://www.sancharitrips.com/trips/chikmagalur-coffee-trails): Chikmagalur; 2 days / 1 night; from ₹4,999 per person; next open date 4–5 Dec (4 of 6 seats open).");
+    expect(txt).toContain("- [Chikmagalur Coffee & Mist Trails](https://www.sancharitrips.com/trips/chikmagalur-coffee-trails): Chikmagalur; 2 days / 1 night; from ₹4,999 per person; next open date 4–5 Dec, seats available.");
     expect(txt).not.toContain("hidden-trip");
     expect(txt).toContain("WhatsApp: +918123333562");
     expect(txt).not.toMatch(/\/admin|\/api/);

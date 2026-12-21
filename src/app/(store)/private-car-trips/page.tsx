@@ -69,17 +69,17 @@ export default async function PrivateCarTripsPage() {
             {openCars.length > 0 ? (
               <ul className="grid gap-3 md:grid-cols-2">
                 {openCars.map(({ trip, departure }) => (
-                  <li key={departure.departureId} className="rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
+                  <li key={departure.departureId} className="card-tap rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
                     <h3 className="font-display text-lg font-semibold text-forest-900">
-                      <Link href={`/trips/${trip.slug}#book`} className="hover:text-copper-700">
+                      <Link href={`/trips/${trip.slug}?date=${departure.departureId}#book`} className="card-tap-link hover:text-copper-700">
                         {trip.title}
                       </Link>
                     </h3>
                     <p className="mt-1 text-sm text-ink-900/85">
-                      {dayLabel(departure.startDate)} to {dayLabel(departure.endDate)} · all {departure.maxCapacity} seats open
+                      {dayLabel(departure.startDate)} to {dayLabel(departure.endDate)} · whole car available
                     </p>
                     <Link
-                      href={`/trips/${trip.slug}#book`}
+                      href={`/trips/${trip.slug}?date=${departure.departureId}#book`}
                       aria-label={`See ${trip.title} starting ${dayLabel(departure.startDate)}`}
                       className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700"
                     >

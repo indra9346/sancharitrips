@@ -30,7 +30,7 @@ export function TripGallery({ title, destination, slug, region, heroUrl, gallery
 
   return (
     <div className="space-y-3">
-      <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-stone-200 bg-stone-200">
+      <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-stone-200 bg-stone-200">
         <LivingPhoto
           variant="hero"
           slug={slug}
@@ -64,7 +64,7 @@ export function TripGallery({ title, destination, slug, region, heroUrl, gallery
                 key={url}
                 type="button"
                 onClick={() => setOpen(i)}
-                className="relative aspect-[3/2] cursor-zoom-in overflow-hidden rounded-xl border border-stone-200 bg-stone-200"
+                className="relative aspect-[16/9] cursor-zoom-in overflow-hidden rounded-xl border border-stone-200 bg-stone-200"
                 aria-label={`Open photo ${i + 1} of ${photos.length} full screen`}
               >
                 <LivingPhoto

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Promotion } from "@/lib/data/promotions";
 import { isOptimizableImage } from "@/lib/media";
 import { pickPopup, shownMark } from "@/lib/popup-order";
-import { OfferTerms, PromoCta } from "./PromoBanner";
+import { OfferTerms, PromoCta, PromoPictureLink } from "./PromoBanner";
 import { useStillLive } from "./useStillLive";
 import { PromoMedia } from "./PromoMedia";
 import { THEME_BG, trackPromo } from "./track";
@@ -105,7 +105,8 @@ export function PromoPopup({ promotions: sent, picked: sentPicked = null }: { pr
       // Not while the booking form is open or someone is typing.
       if (window.location.hash === "#book" || document.activeElement?.matches("input, textarea, select")) return;
       // Never on top of the chat guide or another open dialog: try again a little later.
-      if (document.querySelector('[data-chat-window], [role="dialog"][aria-modal="true"]')) {
+      // Nor on a page where the festival pop-up is waiting or was shown: one pop-up per page.
+      if (document.documentElement.dataset.festPopup || document.querySelector('[data-chat-window], [role="dialog"][aria-modal="true"]')) {
         window.clearTimeout(retry);
         retry = window.setTimeout(show, 15000);
         return;
@@ -250,6 +251,7 @@ export function PromoPopup({ promotions: sent, picked: sentPicked = null }: { pr
                   className="absolute inset-0 h-full w-full object-contain"
                 />
               )}
+              <PromoPictureLink promo={promo} onDone={() => setPromo(null)} />
               <button
                 ref={closeRef}
                 type="button"

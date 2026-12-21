@@ -75,7 +75,7 @@ export function tripAnswers(
     question: `When is the next ${place} trip?`,
     answer: next
       ? [
-          `The next open date is ${dates(next)}, with ${next.seatsRemaining} of ${next.maxCapacity} seats open.`,
+          `The next open date is ${dates(next)}.`,
           ...(later.length ? [`Other open dates: ${later.map(dates).join(", ")}.`] : []),
         ]
       : ["No date is open right now.", "Leave your WhatsApp number to hear about the next date, or ask for a private car on your own dates."],
@@ -110,7 +110,8 @@ export function tripAnswers(
   });
 
   // Only rules the owner has finalised; a draft policy is never presented as an answer.
-  const slabs = settings.bookingPolicy.cancellationSlabs.filter((s) => s.label.trim() && s.refundNote.trim());
+  const own = trip.extras?.cancellation ?? [];
+  const slabs = (own.length > 0 ? own : settings.bookingPolicy.cancellationSlabs).filter((s) => s.label.trim() && s.refundNote.trim());
   if (slabs.length > 0 && !settings.legalDrafts.ownerReviewRequired) {
     out.push({
       id: "cancel",

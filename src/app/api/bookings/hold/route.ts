@@ -57,6 +57,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Full payment only. A page opened before the change may still ask for an advance: say so clearly
+  // instead of charging an amount the customer did not see.
+  if (parsed.data.payDepositOnly) {
+    return NextResponse.json({ error: "This trip takes the full amount at booking. Please check the amount and continue.", code: "ADVANCE_CLOSED" }, { status: 409 });
+  }
+
   try {
     const actor = await getAuthenticatedActor();
     const hold = await createAtomicBookingHold({

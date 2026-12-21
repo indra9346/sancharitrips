@@ -2,7 +2,7 @@ import type { AssistantSettings } from "@/lib/assistant/settings";
 import type { BlogPost } from "@/lib/blog";
 import type { HomePageContent } from "@/lib/home-content";
 import type { SiteMedia } from "@/lib/site-media";
-export type Difficulty = "Easy" | "Moderate" | "Active";
+export type Difficulty = "Easy" | "Moderate" | "Difficult";
 
 export type DepartureType = "open_batch" | "women_only" | "private_charter";
 
@@ -83,6 +83,8 @@ export interface Trip {
   sortOrder: number;
   /** Last change to the trip row (trips.updated_at); the sitemap's lastModified. Optional: demo data has none. */
   updatedAt?: string | null;
+  /** Trek distance, altitude, filter groups, own FAQs and cancellation rules (lib/trip-extras.ts). */
+  extras?: import("@/lib/trip-extras").TripExtras;
 }
 
 export interface ItineraryDay {
@@ -124,6 +126,8 @@ export interface PublicDepartureAvailability {
   offerPricePaise?: number | null;
   seatsTaken: number;
   seatsRemaining: number;
+  /** The owner marked this date as a confirmed departure (Admin → Dates & seats). */
+  isConfirmed?: boolean;
 }
 
 export interface TripWithDetails {
@@ -336,6 +340,12 @@ export interface SiteSettings {
   developerCredit: DeveloperCreditSettings;
   /** The moving advertisement strip above the menu (Admin → Website text → Top ad strip). */
   adTicker: import("@/lib/ad-ticker").AdTickerSettings;
+  /** Festival and event themes: decorations, banner, pop-up, watermark (Admin → Festival themes). */
+  festivalThemes: import("@/lib/festival-theme").FestivalSettings;
+  /** Trip id → trek distance, altitude, filter groups, FAQs, cancellation (Admin → Trips). */
+  tripExtras: Record<string, import("@/lib/trip-extras").TripExtras>;
+  /** Dates the owner marked as confirmed departures. */
+  confirmedDepartures: string[];
   /** My Trips, the customers' own accounts (Admin → Website text → Customer accounts). */
   customerAccounts: import("@/lib/customer-accounts").CustomerAccountSettings;
   /** Google Analytics 4 for the booking funnel (Admin → Website text → Analytics). Empty ID = nothing loaded. */

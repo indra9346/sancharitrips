@@ -52,7 +52,7 @@ export function BlogCardImage({ posterUrl, hasVideo, videoUrl = "", title }: { p
   const safe = posterUrl && isSafeMediaLink(posterUrl) ? posterUrl : "";
   const video = hasVideo && videoUrl && isSafeMediaLink(videoUrl) && /\.(mp4|webm)(\?|#|$)/i.test(videoUrl) ? videoUrl : "";
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-forest-900 to-[#0b4f5a]">
+    <div className="relative aspect-[16/9] w-full overflow-hidden bg-gradient-to-br from-forest-900 to-[#0b4f5a]">
       {safe &&
         (isOptimizableImage(safe) ? (
           <Image
@@ -60,11 +60,11 @@ export function BlogCardImage({ posterUrl, hasVideo, videoUrl = "", title }: { p
             alt={title}
             fill
             sizes="(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
-            className="object-cover transition duration-700 group-hover:scale-105"
+            className="object-cover"
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={safe} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+          <img src={safe} alt={title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         ))}
       {/* Video stories play a silent looping preview while the card is on screen. */}
       {video && <BlogCardVideo src={video} poster={safe} />}

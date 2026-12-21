@@ -94,10 +94,10 @@ describe("the next date and the seat count are picked the same way on every page
   });
 
   it("says how many seats are open in plain words", () => {
-    expect(seatSummary({ seatsRemaining: 6, maxCapacity: 6 })).toEqual({ tone: "open", label: "6 of 6 seats open" });
+    expect(seatSummary({ seatsRemaining: 6, maxCapacity: 6 })).toEqual({ tone: "open", label: "6 seats open" });
     expect(seatSummary({ seatsRemaining: 3, maxCapacity: 6 })).toEqual({ tone: "open", label: "3 of 6 seats open" });
-    expect(seatSummary({ seatsRemaining: 2, maxCapacity: 6 })).toEqual({ tone: "few", label: "Last 2 seats" });
-    expect(seatSummary({ seatsRemaining: 1, maxCapacity: 6 })).toEqual({ tone: "few", label: "Last seat" });
+    expect(seatSummary({ seatsRemaining: 2, maxCapacity: 6 })).toEqual({ tone: "few", label: "Only 2 seats left" });
+    expect(seatSummary({ seatsRemaining: 1, maxCapacity: 6 })).toEqual({ tone: "few", label: "Only 1 seat left" });
     expect(seatSummary({ seatsRemaining: 0, maxCapacity: 6 })).toEqual({ tone: "full", label: "Sold out" });
     expect(seatSummary({ seatsRemaining: -1, maxCapacity: 6 }).tone).toBe("full");
   });

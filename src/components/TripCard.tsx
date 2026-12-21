@@ -1,5 +1,7 @@
 import { ArrowRight, Check } from "lucide-react";
 import Link from "next/link";
+import { DateStatus } from "@/components/DateStatus";
+import { altitudeLabel, trekDistanceLabel } from "@/lib/trip-extras";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { NotifyMe } from "@/components/NotifyMe";
@@ -13,19 +15,8 @@ import { inclusionHighlights, nextListedDeparture, seatSummary, wholeCarOpen } f
 import { tripPriceInfo } from "@/lib/trip-price";
 import type { TripWithDetails } from "@/lib/types";
 
-/** Six pips: how many of the car's seats are still open (a count, not which seats). */
-function SeatPips({ open, max }: { open: number; max: number }) {
-  return (
-    <span className="seat-pips" aria-hidden="true">
-      {Array.from({ length: max }, (_, i) => (
-        <span key={i} data-open={i < open ? "true" : "false"} />
-      ))}
-    </span>
-  );
-}
-
 /**
- * One trip, the same way on every page: where, how long, how hard, the next date, seats open,
+ * One trip, the same way on every page: where, how long, how hard, the next date, if seats are available,
  * the starting price, what the price includes, and one button. A trip with no date open offers
  * "Notify me" instead of a booking button that would lead nowhere.
  */
@@ -55,12 +46,10 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
   // The trip's first uploaded film (Admin → Trips → Photos & videos) plays silently in the card.
   const cardVideo = trip.videoLinks.find((v) => classifyVideoLink(v.url).kind === "file")?.url ?? null;
 
-  const badgeTone =
-    !seats ? "bg-white/95 text-stone-600" : seats.tone === "full" ? "bg-stone-200 text-stone-600" : seats.tone === "few" ? "bg-copper-600 text-white" : "bg-white/95 text-[#12603e]";
-
   return (
-    <article className={`card-theme ${themeClass(trip.slug, trip.destination, trip.region)} group flex flex-col transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]`}>
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-200 sm:aspect-[4/3]">
+    <article className={`card-theme ${themeClass(trip.slug, trip.destination, trip.region)} card-tap group flex flex-col transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]`}>
+      {/* 16:9, the shape of the trip banners, so their words are never cut. Tapping it opens the dates. */}
+      <Link href={bookHref} aria-label={`${trip.title}: see dates and seats`} className="relative block aspect-[16/9] w-full overflow-hidden bg-stone-200">
         <LivingPhoto
           variant="card"
           slug={trip.slug}
@@ -69,31 +58,37 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
           initialWeather={weather}
           alt={`${trip.destination}: ${trip.title}`}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover transition duration-500 group-hover:scale-[1.03]"
+          className="object-cover object-center"
         />
         {cardVideo && <TripCardVideo src={cardVideo} />}
-        <div className="absolute inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
-          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold shadow-sm ${badgeTone}`}>
-            {next && seats && seats.tone !== "full" && <SeatPips open={next.seatsRemaining} max={next.maxCapacity} />}
-            {seats ? (seats.tone === "full" ? "Sold out, waitlist open" : seats.label) : "Dates coming soon"}
-          </span>
-          <span className="flex flex-col items-end gap-1.5">
-            {next?.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2.5 py-1 text-[11px] font-semibold text-[#a3263a] shadow-sm">Women only</span>}
-            {trip.isSampleDemo && <span className="rounded-full bg-forest-950/80 px-2.5 py-1 text-[11px] font-medium text-cream-100">Sample itinerary</span>}
-          </span>
-        </div>
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col p-4 sm:p-5">
+        {/* Status and seats of the next date: under the picture, so they never cover its words. */}
+        <div className="mb-3 flex flex-wrap items-center gap-1.5">
+          {next && seats ? (
+            <>
+              <DateStatus dep={next} />
+              {seats.tone !== "full" && <span className={`text-xs font-bold ${seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>{seats.label}</span>}
+              {seats.tone === "full" && <span className="text-xs font-semibold text-stone-600">Waitlist open</span>}
+            </>
+          ) : (
+            <span className="rounded-full bg-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600">Dates coming soon</span>
+          )}
+          {next?.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2.5 py-1 text-[11px] font-semibold text-[#a3263a]">Women only</span>}
+          {trip.isSampleDemo && <span className="rounded-full bg-forest-950/80 px-2.5 py-1 text-[11px] font-medium text-cream-100">Sample itinerary</span>}
+        </div>
         <p className="th-accent text-xs font-bold tracking-wide">{place}</p>
         <h3 className="th-text mt-1 font-display text-xl leading-snug font-semibold">
-          <Link href={tripHref} className="hover:text-copper-700">
+          <Link href={tripHref} className="card-tap-link hover:text-copper-700">
             {trip.title}
           </Link>
         </h3>
         <ul className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-semibold">
           <li className="th-chip rounded-full px-2.5 py-1">{formatTripLength(trip.durationDays, trip.durationNights)}</li>
           <li className="th-chip rounded-full px-2.5 py-1">{trip.difficulty}</li>
+          {trip.extras?.trekKm != null && <li className="th-chip rounded-full px-2.5 py-1">{trekDistanceLabel(trip.extras.trekKm)}</li>}
+          {trip.extras?.altitudeM != null && <li className="th-chip rounded-full px-2.5 py-1">{altitudeLabel(trip.extras.altitudeM)}</li>}
           <li className="th-chip rounded-full px-2.5 py-1">Max 6 people</li>
         </ul>
 
@@ -119,7 +114,7 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
             {included.shown.map((line) => (
               <li key={line} className="flex items-start gap-2">
                 <Check className="th-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="line-clamp-1">{line}</span>
+                <span className="line-clamp-2">{line}</span>
               </li>
             ))}
             {included.more > 0 && (

@@ -11,14 +11,17 @@ import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
 import { TRIP_REELS, tripReelsJsonLd } from "@/lib/trip-reels";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
+import { FestivalBanner } from "@/components/festival/FestivalBanner";
 import { PromoBanner } from "@/components/promo/PromoBanner";
+import { festivalForPage } from "@/lib/festival-theme";
 import { RoadTripMinimap } from "@/components/three/RoadTripMinimap";
 import { TripCard } from "@/components/TripCard";
-import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { formatINR } from "@/lib/currency";
+import { DateStatus } from "@/components/DateStatus";
 import { OfferPrice } from "@/components/OfferPrice";
 import { strikePricePaise } from "@/lib/trip-price";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
-import { getDepartureSeatMap, getPublishedTripsWithDetails, getSiteSettings, getVerifiedReviews } from "@/lib/data/repository";
+import { getPublishedTripsWithDetails, getSiteSettings, getVerifiedReviews } from "@/lib/data/repository";
 import { themeClass } from "@/lib/destination-theme";
 import type { HomeCategory, SectionText } from "@/lib/home-content";
 import { isOptimizableImage } from "@/lib/media";
@@ -64,7 +67,7 @@ type CategoryView = {
   category: HomeCategory;
   trips: TripWithDetails[];
   fromPaise: number;
-  next: { date: string; seats: number; slug: string; departureId: string } | null;
+  next: { date: string; slug: string; departureId: string } | null;
   photo: string;
   weather: LiveWeather | null;
 };
@@ -87,42 +90,14 @@ export default async function HomePage() {
   // The next trip a visitor can book: the earliest date with a seat free (the ticket on the first screen).
   const nextUp = openDates.find((x) => x.dep.seatsRemaining > 0) ?? null;
 
-  // Live weather at every destination (cached 15 min) and the exact open seats of the next trip,
-  // looked up while the page is built, so both show with the first paint.
-  const [weatherPairs, nextTakenSeats] = await Promise.all([
-    Promise.all(
-      trips.map(
-        async (t) => [t.trip.slug, await getDestinationWeather(t.trip.slug, t.trip.region, { timeoutMs: 2500, destination: t.trip.destination })] as const
-      )
-    ),
-    nextUp ? getDepartureSeatMap(nextUp.dep.departureId).catch(() => null) : Promise.resolve(null),
-  ]);
+  // Live weather at every destination (cached 15 min), looked up while the page is built.
+  const weatherPairs = await Promise.all(
+    trips.map(
+      async (t) => [t.trip.slug, await getDestinationWeather(t.trip.slug, t.trip.region, { timeoutMs: 2500, destination: t.trip.destination })] as const
+    )
+  );
   const weatherBySlug = new Map(weatherPairs);
-  // The seat picture is shown only when it agrees with the count beside it.
-  const ticketSeats =
-    nextUp && nextTakenSeats && nextTakenSeats.length === nextUp.dep.maxCapacity - nextUp.dep.seatsRemaining ? nextTakenSeats : null;
-
-  // What reserving one seat costs now on the next trip, when that date offers an advance.
   const nextUnitPaise = nextUp ? nextUp.dep.priceOverridePaise ?? nextUp.trip.basePricePaise : 0;
-  const nextAdvance = (() => {
-    if (!nextUp) return null;
-    const terms = advanceTerms({
-      tripDepositPercent: nextUp.trip.depositPercent,
-      tripBalanceDueDaysBefore: nextUp.trip.balanceDueDaysBefore,
-      bookingPolicy: settings.bookingPolicy,
-      startDate: nextUp.dep.startDate,
-    });
-    if (!terms.available || terms.percent === null) return null;
-    const pricing = calculateBookingPricing({
-      trip: nextUp.trip,
-      priceOverridePaise: nextUp.dep.priceOverridePaise,
-      bookingMode: "batch_seats",
-      seatsRequested: 1,
-      payDepositOnly: true,
-      bookingPolicy: settings.bookingPolicy,
-    });
-    return pricing.balanceLaterPaise > 0 ? { percent: terms.percent, payNowPaise: pricing.payNowPaise } : null;
-  })();
 
   // Categories from Admin, each with its live trips. Published trips not in any category are
   // collected under "More trips", so nothing the owner publishes is ever hidden.
@@ -140,7 +115,7 @@ export default async function HomePage() {
       trips: list,
       // Same "From" price as each trip's own page (lowest open date price).
       fromPaise: Math.min(...list.map((t) => tripPriceInfo(t.trip, t.departures).fromPaise)),
-      next: first ? { date: first.d.startDate, seats: first.d.seatsRemaining, slug: first.slug, departureId: first.d.departureId } : null,
+      next: first ? { date: first.d.startDate, slug: first.slug, departureId: first.d.departureId } : null,
       photo: list[0].trip.heroImageUrl,
       weather: weatherBySlug.get(list[0].trip.slug) ?? null,
     });
@@ -155,11 +130,47 @@ export default async function HomePage() {
     pushView({ id: "more", name: "More trips", description: "Other routes we run from Bengaluru.", theme: "brand", tripSlugs: rest.map((t) => t.trip.slug) }, rest);
   }
 
-  const openSeats = openDates.reduce((sum, x) => sum + Math.max(0, x.dep.seatsRemaining), 0);
+  const festival = festivalForPage(settings.festivalThemes);
   const openDateCount = openDates.filter((x) => x.dep.seatsRemaining > 0).length;
-  // The full list of dates is worth showing only when a trip has more dates than its card can show.
-  const tripsWithDates = new Set(openDates.map((x) => x.trip.id)).size;
-  const showAllDates = home.departuresSection.show && openDates.length > tripsWithDates;
+  // Every open date, nearest first: six at once, the rest behind one tap.
+  const showAllDates = home.departuresSection.show && openDates.length > 0;
+  const dateCard = ({ dep, trip }: (typeof openDates)[number]) => {
+    const seats = seatSummary(dep);
+    return (
+      <li key={dep.departureId}>
+        <Link
+          href={`/trips/${trip.slug}?date=${dep.departureId}#book`}
+          className={`card-theme card-lift ${themeClass(trip.slug, trip.destination, trip.region)} flex h-full items-center justify-between gap-3 p-4 pt-5`}
+        >
+          <span className="min-w-0">
+            <span className="block font-display text-lg leading-tight font-semibold text-ink-900">{formatTripDates(dep.startDate, dep.endDate, { weekday: true })}</span>
+            <span className="th-text mt-0.5 block text-sm leading-snug font-semibold">{trip.title}</span>
+            <span className="mt-2 flex flex-wrap items-center gap-1.5">
+              <DateStatus dep={dep} />
+              <span className={`text-xs font-semibold ${seats.tone === "full" ? "text-stone-600" : seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>
+                {seats.tone === "full" ? "Waitlist open" : seats.label}
+              </span>
+              {dep.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2 py-0.5 text-[11px] font-semibold text-[#a3263a]">Women only</span>}
+            </span>
+          </span>
+          <span className="shrink-0 text-right">
+            <OfferPrice
+              stacked
+              currentPaise={dep.priceOverridePaise ?? trip.basePricePaise}
+              strikePaise={strikePricePaise(trip, dep, dep.priceOverridePaise ?? trip.basePricePaise)}
+              strikeClassName="text-xs text-stone-500"
+            >
+              <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
+            </OfferPrice>
+            <span className="block text-[11px] text-stone-600">per person</span>
+            <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-copper-700">
+              <span>{seats.tone === "full" ? "Waitlist" : "Book now"}</span> <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
+          </span>
+        </Link>
+      </li>
+    );
+  };
 
   const chatText = "Hi Sanchari team, I have a question about upcoming 6-traveler Karnataka road trips.";
   const whatsappUrl = settings.socialLinks.whatsappNumber
@@ -226,10 +237,9 @@ export default async function HomePage() {
                 durationNights={nextUp.trip.durationNights}
                 seatsRemaining={nextUp.dep.seatsRemaining}
                 maxCapacity={nextUp.dep.maxCapacity}
-                takenSeats={ticketSeats}
                 pricePaise={nextUnitPaise}
                 strikePaise={strikePricePaise(nextUp.trip, nextUp.dep, nextUnitPaise)}
-                advance={nextAdvance}
+                isConfirmed={nextUp.dep.isConfirmed}
                 womenOnly={nextUp.dep.departureType === "women_only"}
               />
             ) : (
@@ -278,19 +288,22 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Upcoming trips, straight after the first screen: every trip with its next date, open seats and price. */}
+      {/* The festival banner (Admin → Festival themes), only while a theme is live. */}
+      {festival.themes.length > 0 && <FestivalBanner {...festival} place="home" />}
+
+      {/* Upcoming trips, straight after the first screen: every trip with its next date and price. */}
       {home.routesSection.show && trips.length > 0 && (
         <section id="upcoming-dates" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 pb-4 sm:px-6 sm:pt-14" aria-labelledby="upcoming-trips">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="space-y-2">
               <SectionHead text={home.routesSection} id="upcoming-trips" />
-              {openSeats > 0 && (
+              {openDateCount > 0 && (
                 <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#12603e]">
                   <span className="relative flex h-2 w-2" aria-hidden="true">
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-50 motion-reduce:hidden" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
                   </span>
-                  {`${openSeats} ${openSeats === 1 ? "seat" : "seats"} open on ${openDateCount === 1 ? "1 date" : `${openDateCount} dates`} right now`}
+                  {openDateCount === 1 ? "1 date open for booking" : `${openDateCount} dates open for booking`}
                 </p>
               )}
             </div>
@@ -316,48 +329,22 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Every date, when a trip runs on more dates than its card can show. */}
+      {/* Upcoming departures: every open date of every trip, nearest first. */}
       {showAllDates && (
         <section className="sec-route mt-10 border-y border-stone-200/70" aria-labelledby="all-dates">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
             <div className="mb-6">
               <SectionHead text={home.departuresSection} id="all-dates" />
             </div>
-            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {openDates.slice(0, 9).map(({ dep, trip }) => {
-                const seats = seatSummary(dep);
-                return (
-                  <li key={dep.departureId}>
-                    <Link
-                      href={`/trips/${trip.slug}?date=${dep.departureId}#book`}
-                      className={`card-theme card-lift ${themeClass(trip.slug, trip.destination, trip.region)} flex h-full items-center justify-between gap-3 p-4 pt-5`}
-                    >
-                      <span className="min-w-0">
-                        <span className="block font-display text-lg leading-tight font-semibold text-ink-900">{formatTripDates(dep.startDate, dep.endDate, { weekday: true })}</span>
-                        <span className="th-text mt-0.5 block truncate text-sm font-semibold">{trip.title}</span>
-                        <span className={`mt-1 block text-xs font-semibold ${seats.tone === "full" ? "text-stone-600" : seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>
-                          {seats.tone === "full" ? "Sold out, waitlist open" : seats.label}
-                        </span>
-                        {dep.departureType === "women_only" && (
-                          <span className="mt-1 inline-block rounded-full bg-[#fde3e6] px-2 py-0.5 text-[11px] font-semibold text-[#a3263a]">Women only</span>
-                        )}
-                      </span>
-                      <span className="shrink-0 text-right">
-                        <OfferPrice
-                          stacked
-                          currentPaise={dep.priceOverridePaise ?? trip.basePricePaise}
-                          strikePaise={strikePricePaise(trip, dep, dep.priceOverridePaise ?? trip.basePricePaise)}
-                          strikeClassName="text-xs text-stone-500"
-                        >
-                          <span className="block text-base font-bold text-forest-900">{formatINR(dep.priceOverridePaise ?? trip.basePricePaise)}</span>
-                        </OfferPrice>
-                        <span className="block text-[11px] text-stone-600">per person</span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{openDates.slice(0, 6).map(dateCard)}</ul>
+            {openDates.length > 6 && (
+              <details className="group mt-3">
+                <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full border border-forest-900 px-5 text-sm font-semibold text-forest-900 group-open:hidden [&::-webkit-details-marker]:hidden">
+                  {`Show ${openDates.length - 6} more ${openDates.length === 7 ? "date" : "dates"}`}
+                </summary>
+                <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{openDates.slice(6).map(dateCard)}</ul>
+              </details>
+            )}
           </div>
         </section>
       )}
@@ -386,17 +373,16 @@ export default async function HomePage() {
                   href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`}
                   className={`card-theme card-lift theme-${v.category.theme} group flex h-full flex-col`}
                 >
-                  <div className="relative h-32 overflow-hidden sm:h-36">
+                  <div className="relative aspect-[16/9] overflow-hidden">
                     <Image
                       src={v.photo}
                       alt=""
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                       unoptimized={!isOptimizableImage(v.photo)}
-                      className="object-cover transition duration-700 group-hover:scale-105"
+                      className="object-cover"
                     />
-                    <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,color-mix(in_srgb,var(--th-deep)_88%,transparent)_100%)]" />
-                    <span className="absolute top-2.5 left-2.5 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-ink-900">
+                    <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-ink-900">
                       {v.trips.length} {v.trips.length === 1 ? "trip" : "trips"}
                     </span>
                     {v.trips[0] && (
@@ -405,14 +391,12 @@ export default async function HomePage() {
                         region={v.trips[0].trip.region}
                         initial={v.weather}
                         variant="temp"
-                        className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-ink-900"
+                        className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-semibold text-ink-900"
                       />
                     )}
-                    <h3 className="absolute right-3 bottom-2.5 left-3 font-display text-xl leading-tight font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.35)]">
-                      {v.category.name}
-                    </h3>
                   </div>
                   <div className="flex flex-1 flex-col gap-2.5 p-4">
+                    <h3 className="th-text font-display text-xl leading-tight font-semibold">{v.category.name}</h3>
                     {v.category.description && <p className="text-xs leading-relaxed text-ink-900/80">{v.category.description}</p>}
                     <ul className="flex flex-wrap gap-1.5">
                       {v.trips.slice(0, 3).map((t) => (
@@ -437,7 +421,7 @@ export default async function HomePage() {
                         <span className="text-[11px] font-medium text-stone-600"> / seat</span>
                       </span>
                       <span className="th-accent text-[11px] font-semibold">
-                        {v.next ? `${v.next.seats} open, ${formatTripDay(v.next.date)}` : "New dates soon"}
+                        {v.next ? `Next: ${formatTripDay(v.next.date)}` : "New dates soon"}
                       </span>
                     </div>
                   </div>
@@ -484,14 +468,14 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {home.howCards.map((item, i) => (
-              <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-3 p-6`}>
+              <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-3 p-6 ${item.href ? "card-tap card-lift" : ""}`}>
                 <span className="tile-num inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/85 shadow-sm">
                   <HomeIcon name={item.icon} className="h-5 w-5" />
                 </span>
                 <h3 className="font-display text-lg font-semibold text-ink-900">{item.title}</h3>
                 {item.body && <p className="text-sm leading-relaxed text-ink-900/75">{item.body}</p>}
                 {item.href && (
-                  <Link href={item.href} className="tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
+                  <Link href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
                     Learn more <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 )}
@@ -527,14 +511,14 @@ export default async function HomePage() {
             {home.beyondCards.length > 0 && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {home.beyondCards.map((item, i) => (
-                  <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-2.5 p-5`}>
+                  <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-2.5 p-5 ${item.href ? "card-tap card-lift" : ""}`}>
                     <span className="tile-num inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/85 shadow-sm">
                       <HomeIcon name={item.icon} className="h-5 w-5" />
                     </span>
                     <h3 className="font-display text-lg font-semibold text-ink-900">{item.title}</h3>
                     {item.body && <p className="text-sm leading-relaxed text-ink-900/75">{item.body}</p>}
                     {item.href && (
-                      <Link href={item.href} className="tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
+                      <Link href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
                         Learn more <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     )}

@@ -218,6 +218,15 @@ html[data-lang="kn"] {
     border-radius: 1.25rem;
     box-shadow: var(--shadow-soft);
   }
+  /* A card that opens wherever it is tapped: its main link (card-tap-link) stretches over the whole
+     card, and the card's other links, buttons and boxes stay above it and keep their own action. */
+  .card-tap { position: relative; cursor: pointer; }
+  .card-tap .card-tap-link::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+  .card-tap :where(a:not(.card-tap-link), button, input, select, textarea, label, summary) { position: relative; z-index: 2; }
+  /* A button that moved or grew while pressed would shrink the tap area under the finger. */
+  .card-tap .card-tap-link { position: static !important; transform: none !important; filter: none !important; overflow: visible; }
+  .card-tap:has(.card-tap-link:focus-visible) { outline: 3px solid var(--color-lagoon-500, #0c7a8c); outline-offset: 3px; }
+
   .card-lift {
     transition:
       transform 220ms ease,
@@ -765,43 +774,6 @@ body:has(.page-canvas) {
   }
 }
 
-/* Six seats in the car's own layout (1 beside the driver, 3 in the middle, 2 at the back). */
-.seat-glyph {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 3px;
-  width: 4.1rem;
-  padding: 5px 5px 6px;
-  border-radius: 0.8rem 0.8rem 0.6rem 0.6rem;
-  border: 1.5px solid rgb(255 255 255 / 0.6);
-  background: rgb(255 255 255 / 0.12);
-}
-.seat-glyph > span {
-  height: 0.82rem;
-  border-radius: 0.24rem;
-}
-/* On the glass ticket: an open seat is bright, a taken seat is a faint outline. */
-.seat-glyph [data-seat="open"] { background: #6ee7a8; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35); }
-.seat-glyph [data-seat="taken"] { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
-.seat-glyph [data-seat="driver"] { background: transparent; border: 1.5px solid rgb(255 255 255 / 0.6); border-radius: 9999px; }
-
-/* A row of seat pips for trip cards: how many of the six are still open (not which ones). */
-.seat-pips {
-  display: inline-flex;
-  gap: 3px;
-}
-.seat-pips > span {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 9999px;
-  background: currentColor;
-}
-.seat-pips > span[data-open="false"] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  opacity: 0.45;
-}
-
 /* ---------- Phone bottom bar (components/MobileBar.tsx) ----------
    Explore, WhatsApp and My Booking are always one thumb away on phones; on a trip page the bar
    carries the price and "Book" instead. The page keeps room for it, and the round chat and
@@ -1011,4 +983,86 @@ a.ad-ticker-link:hover .ad-ticker-cta { background: #fff; color: #0d5f6b; }
   .ad-ticker-window { overflow-x: auto; scrollbar-width: none; }
   .ad-ticker-track { animation: none !important; }
   .ad-ticker-copy, .ad-ticker-motion-only { display: none; }
+}
+
+/* ===========================================================================
+ * Festival themes (Admin → Festival themes)
+ * Every rule here changes only colours, shadows, backgrounds or transforms, so a theme never moves
+ * the page. The switches (data-fest-*) and colours (--fest-*) are set by FestivalStage.
+ * ========================================================================= */
+.fest-garland { position: absolute; inset: 0 0 auto 0; pointer-events: none; animation: promo-fade-kf 600ms ease-out both; }
+.fest-garland > span { position: absolute; inset: 0; background-repeat: repeat-x; background-position: center top; }
+/* Phones: a smaller string, so it stays clear of the first words on the page. */
+@media (max-width: 767px) { .fest-garland { zoom: 0.55; } }
+.fest-glow { animation: fest-twinkle 2.6s ease-in-out infinite alternate; }
+@keyframes fest-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+
+.fest-falling { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; contain: strict; animation: promo-fade-kf 1.2s ease-out both; }
+.fest-falling-preview { position: absolute; }
+.fest-falling > i {
+  position: absolute;
+  top: -60px;
+  background: center / contain no-repeat;
+  animation: fest-fall linear infinite;
+  will-change: transform;
+}
+@keyframes fest-fall {
+  from { transform: translate3d(0, -10px, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--fest-sway), 52vh, 0) rotate(calc(var(--fest-spin) / 2)); }
+  to { transform: translate3d(0, calc(100vh + 80px), 0) rotate(var(--fest-spin)); }
+}
+/* While a pop-up is open the page behind it holds still. */
+html:has([data-festival-popup]) .fest-falling > i { animation-play-state: paused; }
+
+.fest-banner, .fest-head { background: radial-gradient(120% 130% at 88% 0%, color-mix(in srgb, var(--fest-accent) 26%, transparent), transparent 46%), linear-gradient(115deg, var(--fest-from), var(--fest-to)); }
+.fest-banner { box-shadow: 0 18px 44px -24px var(--fest-from); }
+.fest-frame { box-shadow: 0 18px 44px -24px var(--fest-from); }
+.fest-go { background: linear-gradient(100deg, var(--fest-from), color-mix(in srgb, var(--fest-from) 60%, var(--fest-to))); }
+.fest-go:hover { filter: brightness(1.08); }
+
+/* A thin festive line under the menu and above the footer. */
+html[data-fest-line] .site-header { border-image: linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to)) 1; box-shadow: 0 2px 0 0 var(--fest-accent); }
+html[data-fest-foot] .store-shell footer { box-shadow: inset 0 4px 0 0 var(--fest-accent); }
+html[data-fest-tint] .store-shell { background-image: linear-gradient(180deg, color-mix(in srgb, var(--fest-from) 9%, transparent), color-mix(in srgb, var(--fest-accent) 12%, transparent) 50%, color-mix(in srgb, var(--fest-to) 9%, transparent)); }
+html[data-fest-buttons] .store-shell .btn-sunset { background-image: linear-gradient(100deg, var(--fest-from), color-mix(in srgb, var(--fest-from) 60%, var(--fest-to))); color: #fff; }
+
+/* Trip cards, info cards and small tiles. */
+html[data-fest-cards="edge"] .store-shell main :is(.card-theme, .card-soft, .tile) { border-color: color-mix(in srgb, var(--fest-from) 45%, white); }
+html[data-fest-cards="edge"] .store-shell main .card-theme::before { background: repeating-linear-gradient(90deg, var(--fest-from) 0 22px, var(--fest-accent) 22px 44px, var(--fest-to) 44px 66px); height: 6px; }
+html[data-fest-cards="edge"] .store-shell main :is(.card-soft, .tile) { box-shadow: inset 0 5px 0 -1px var(--fest-accent), var(--shadow-soft); }
+html[data-fest-cards="glow"] .store-shell main :is(.card-theme, .card-soft, .tile) { border-color: var(--fest-accent); box-shadow: 0 0 0 1px var(--fest-accent), 0 12px 30px -14px color-mix(in srgb, var(--fest-from) 60%, transparent); }
+html[data-fest-cards="corner"] .store-shell main :where(.card-soft, .tile) { position: relative; }
+html[data-fest-cards="corner"] .store-shell main .card-theme::before { background: linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to)); }
+html[data-fest-cards="corner"] .store-shell main :is(.card-theme, .card-soft, .tile)::after {
+  content: "";
+  position: absolute;
+  right: 0.35rem;
+  bottom: 0.35rem;
+  width: 3.25rem;
+  height: 3.25rem;
+  background: var(--fest-emblem) center / contain no-repeat;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+/* Headings of the page's sections and cards. */
+html[data-fest-headings="underline"] .store-shell main h2,
+html[data-fest-headings="wavy"] .store-shell main h2 {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, var(--fest-accent) 82%, var(--fest-from));
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: auto;
+}
+html[data-fest-headings="wavy"] .store-shell main h2 { text-decoration-style: wavy; text-decoration-thickness: 2px; }
+html[data-fest-headings="gradient"] .store-shell main :is(h2, h3):is(.text-forest-900, .text-ink-900, .th-text) {
+  background: linear-gradient(95deg, var(--fest-from), var(--fest-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+html[data-fest-headings] .store-shell main :is(.fest-banner, .fest-frame) h2 { text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fest-glow, .fest-garland, .fest-falling { animation: none; }
 }

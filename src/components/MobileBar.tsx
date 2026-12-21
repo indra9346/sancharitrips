@@ -57,14 +57,16 @@ export function MobileBar({ whatsappUrl }: { whatsappUrl: string | null }) {
 }
 
 /**
- * The bottom bar on a trip page: Explore, WhatsApp and one button that takes the visitor to the
- * booking box, with the price and the next date on it. While the booking box itself is on screen
+ * The bottom bar on a trip page: the next date, its price and seats left, WhatsApp, and one
+ * button that takes the visitor to the booking box. While the booking box itself is on screen
  * the button is not repeated. A trip with no date open offers "Notify me" instead.
  */
 export function TripBookBar({
   whatsappUrl,
   priceLabel,
   dateLabel,
+  seatsLabel = null,
+  fewSeats = false,
   canBook,
 }: {
   whatsappUrl: string | null;
@@ -72,6 +74,9 @@ export function TripBookBar({
   priceLabel: string;
   /** "4–5 Dec", or null when no date is open. */
   dateLabel: string | null;
+  /** "4 of 6 seats open" */
+  seatsLabel?: string | null;
+  fewSeats?: boolean;
   canBook: boolean;
 }) {
   const [bookOnScreen, setBookOnScreen] = useState(false);
@@ -86,38 +91,39 @@ export function TripBookBar({
 
   return (
     <nav aria-label="Book this trip" data-mobile-bar-root="" className={BAR}>
-      <div className="mx-auto flex max-w-xl items-stretch gap-1 px-2">
-        <Link href="/trips" className={`${TAB} w-[3.6rem] shrink-0 text-forest-900`}>
-          <Compass className="h-5 w-5" aria-hidden="true" />
-          Explore
-        </Link>
+      <div className="mx-auto flex min-h-[3.9rem] max-w-xl items-center gap-2 px-3 py-1.5" data-testid="trip-book-bar">
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="text-base font-bold text-forest-900">{priceLabel}</p>
+          {dateLabel && <p className="mt-0.5 text-xs font-semibold text-ink-900">{dateLabel}</p>}
+          {seatsLabel && <p className={`text-[11px] font-bold ${fewSeats ? "text-copper-700" : "text-[#12603e]"}`}>{seatsLabel}</p>}
+        </div>
         {whatsappUrl && (
-          <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={`${TAB} w-[4rem] shrink-0 text-[#128c4a]`}>
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Ask on WhatsApp"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#128c4a]/40 text-[#128c4a]"
+          >
             <MessageCircle className="h-5 w-5" aria-hidden="true" />
-            WhatsApp
           </a>
         )}
-        <div className="flex min-w-0 flex-1 items-center py-1.5 pl-1">
-          {canBook ? (
-            <a
-              href="#book"
-              aria-hidden={bookOnScreen}
-              tabIndex={bookOnScreen ? -1 : 0}
-              className={`btn-sunset min-h-12 w-full justify-between gap-2 px-4 text-left transition-opacity ${bookOnScreen ? "pointer-events-none opacity-0" : "opacity-100"}`}
-            >
-              <span className="min-w-0 leading-tight">
-                <span className="block text-sm font-bold">Book your seat</span>
-                <span className="block truncate text-[11px] font-medium text-white/90">{dateLabel ? `${priceLabel}, ${dateLabel}` : priceLabel}</span>
-              </span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </a>
-          ) : (
-            <a href="#ask" className="btn-ocean min-h-12 w-full gap-2 px-4 text-sm">
-              <BellRing className="h-4 w-4" aria-hidden="true" />
-              Notify me of new dates
-            </a>
-          )}
-        </div>
+        {canBook ? (
+          <a
+            href="#book"
+            aria-hidden={bookOnScreen}
+            tabIndex={bookOnScreen ? -1 : 0}
+            className={`btn-sunset min-h-12 shrink-0 gap-1.5 px-5 text-sm transition-opacity min-[380px]:px-6 ${bookOnScreen ? "pointer-events-none opacity-0" : "opacity-100"}`}
+          >
+            Book now
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </a>
+        ) : (
+          <a href="#ask" className="btn-ocean min-h-12 shrink-0 gap-2 px-4 text-sm">
+            <BellRing className="h-4 w-4" aria-hidden="true" />
+            Notify me
+          </a>
+        )}
       </div>
     </nav>
   );

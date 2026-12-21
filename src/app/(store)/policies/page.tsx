@@ -75,11 +75,7 @@ export default async function PoliciesPage() {
           <p className="text-sm leading-relaxed text-stone-600">
             {settings.legalDrafts.refundSummary}
           </p>
-          <p className="text-xs leading-relaxed text-ink-900">
-            <strong>Advance and balance:</strong>{" "}
-            where a trip offers an advance, its booking form shows the exact amount to pay now, the balance and the day the balance is due. A trip that
-            leaves too soon for a balance is paid in full when you book.
-          </p>
+          <p className="text-xs leading-relaxed text-ink-900">The full amount is paid when you book.</p>
           <ul className="list-disc pl-5 text-xs space-y-1 text-ink-900">
             {settings.bookingPolicy.cancellationSlabs.map((slab) => (
               <li key={slab.label}>

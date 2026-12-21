@@ -1,5 +1,6 @@
 "use client";
 
+import { seatSummary } from "@/lib/trip-facts";
 import {
   ArrowRight,
   CalendarDays,
@@ -44,7 +45,7 @@ const TIME_FMT = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-
 const STALE_AFTER_MS = 15 * 60_000;
 
 const seatsLabel = (left: number, cap: number) =>
-  left <= 0 ? "Sold out" : `${left} of ${cap} ${cap === 1 ? "seat" : "seats"} left`;
+seatSummary({ seatsRemaining: left, maxCapacity: cap }).label;
 
 /** Same-site path only: starts with one "/", never "//" or "/\\" (protocol-relative), no spaces or backslashes. */
 const isSitePath = (href: string) => /^\/(?![/\\])[^\s\\]*$/.test(href);
@@ -178,18 +179,6 @@ export function RichText({ text, streaming = false, onNavigate }: { text: string
 /* -------------------------------------------------------------------------
  * Answer cards
  * ----------------------------------------------------------------------- */
-function SeatDots({ left, capacity }: { left: number; capacity: number }) {
-  const cap = Math.max(1, Math.min(12, Math.round(capacity)));
-  const free = Math.max(0, Math.min(cap, Math.round(left)));
-  return (
-    <span className="inline-flex items-center gap-[3px]" aria-hidden="true">
-      {Array.from({ length: cap }, (_, i) => (
-        <span key={i} className={`${styles.seat} ${i < cap - free ? styles.seatTaken : styles.seatFree}`} />
-      ))}
-    </span>
-  );
-}
-
 const cardBtn =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold";
 
@@ -197,7 +186,7 @@ function TripCardView({ card, wide, onNavigate }: { card: Extract<AnswerCard, { 
   const img = safeImage(card.imageUrl);
   const next = card.next;
   return (
-    <article className={`card-theme ${themeOf(card.theme)} flex flex-col ${wide ? "w-full" : "w-[236px] shrink-0"}`}>
+    <article className={`card-theme ${themeOf(card.theme)} card-tap flex flex-col ${wide ? "w-full" : "w-[236px] shrink-0"}`}>
       <div className="relative aspect-[16/9] w-full overflow-hidden rounded-t-[1.2rem] bg-[linear-gradient(135deg,var(--th-tint),var(--th-tint2))]">
         {img && (
           // eslint-disable-next-line @next/next/no-img-element
@@ -237,7 +226,6 @@ function TripCardView({ card, wide, onNavigate }: { card: Extract<AnswerCard, { 
               </p>
             )}
             <p className="mt-1 flex items-center gap-2">
-              <SeatDots left={next.seatsRemaining} capacity={next.maxCapacity} />
               <span className={next.seatsRemaining > 0 ? "font-semibold th-text" : "font-semibold text-[#a3263a]"}>
                 {seatsLabel(next.seatsRemaining, next.maxCapacity)}
               </span>
@@ -247,7 +235,7 @@ function TripCardView({ card, wide, onNavigate }: { card: Extract<AnswerCard, { 
           <p className="text-xs font-semibold text-stone-600">New dates coming soon</p>
         )}
         <div className="mt-auto flex flex-wrap gap-2 pt-1">
-          <Link href={tripHref(card.slug)} onClick={onNavigate} className={`btn-ocean ${cardBtn}`}>
+          <Link href={tripHref(card.slug)} onClick={onNavigate} className={`card-tap-link btn-ocean ${cardBtn}`}>
             See trip <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           {next && next.seatsRemaining > 0 && (
@@ -272,7 +260,7 @@ function DepartureCardView({
 }) {
   const soldOut = card.seatsRemaining <= 0;
   return (
-    <article className={`card-theme ${themeOf(card.theme)} flex flex-col gap-2 p-3.5 pt-4 ${wide ? "w-full" : "w-[236px] shrink-0"}`}>
+    <article className={`card-theme ${themeOf(card.theme)} card-tap flex flex-col gap-2 p-3.5 pt-4 ${wide ? "w-full" : "w-[236px] shrink-0"}`}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-[0.72rem] font-bold tracking-wide uppercase th-text">{card.tripTitle}</p>
         {card.womenOnly && (
@@ -286,7 +274,6 @@ function DepartureCardView({
         {dateRangeLabel(card.startDate, card.endDate)}
       </p>
       <p className="flex items-center gap-2 text-xs">
-        <SeatDots left={card.seatsRemaining} capacity={card.maxCapacity} />
         <span className={soldOut ? "font-semibold text-[#a3263a]" : "font-semibold th-text"}>
           {seatsLabel(card.seatsRemaining, card.maxCapacity)}
         </span>
@@ -297,7 +284,7 @@ function DepartureCardView({
         {card.code && <span className="ml-2 text-[0.68rem] text-stone-600">Batch {card.code}</span>}
       </p>
       <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <Link href={bookHref(card.tripSlug, card.departureId)} onClick={onNavigate} className={`${soldOut ? "btn-ocean" : "btn-sunset"} ${cardBtn}`}>
+        <Link href={bookHref(card.tripSlug, card.departureId)} onClick={onNavigate} className={`card-tap-link ${soldOut ? "btn-ocean" : "btn-sunset"} ${cardBtn}`}>
           {soldOut ? "See waitlist" : "Reserve seats"}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>

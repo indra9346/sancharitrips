@@ -8,6 +8,7 @@
  * When it is not sure (confidence below ENGINE_CONFIDENT) the route may hand the question to
  * the optional AI layer, which is grounded in the same knowledge base.
  */
+import { seatSummary } from "@/lib/trip-facts";
 import { calculateBookingPricing, formatINR } from "@/lib/currency";
 import type { KbDeparture, KbTrip, KnowledgeBase } from "./knowledge";
 import {
@@ -1707,7 +1708,7 @@ function seatsText(dep: KbDeparture): string {
   if (dep.soldOut) return "sold out (waitlist open)";
   if (dep.seatsRemaining === 1) return "only 1 seat left";
   if (dep.seatsRemaining === 2) return "only 2 seats left";
-  return `${dep.seatsRemaining} of ${dep.maxCapacity} seats open`;
+  return seatSummary(dep).label;
 }
 
 function quote(kb: KnowledgeBase, trip: KbTrip, unitPaise: number, mode: "batch_seats" | "private_vehicle", seats: number) {
@@ -1773,7 +1774,7 @@ function womenLeftOut(kb: KnowledgeBase, left: Pick[]): string {
     : `${names} are women-only batches, so only women travellers can book them.`;
 }
 
-/** "next Fri 11 Dec (6 of 6 seats open · women-only)", or why there is none for this party. */
+/** "next Fri 11 Dec (seats available · women-only)", or why there is none for this party. */
 function nextDateText(c: Ctx, t: KbTrip): string {
   const { kb } = c;
   const male = c.p.flags.male;
@@ -2090,7 +2091,7 @@ function answerPrice(c: Ctx): Draft {
       const b = quote(kb, t, unit, "batch_seats", N);
       lines.push(`${bullet}**${t.title}**${when}: for **${N} ${N === 1 ? "person" : "people"}**, ${N} × ${money(unit)} = **${money(b.subtotalPaise)}**${taxLine(kb, b.taxPaise, b.totalPaise)}`);
       if (onDate.bookingOpen && onDate.seatsRemaining >= N) {
-        extra.push(`That date has ${onDate.seatsRemaining} of ${onDate.maxCapacity} seats free.${womenDateNote(onDate)}`);
+        extra.push(`Yes, there is room for ${N === 1 ? "you" : `all ${N} of you`} on that date.${womenDateNote(onDate)}`);
         if (canBook(onDate)) {
           actions.push(bookAction(kb, onDate));
           emotion = "happy";
@@ -2116,7 +2117,7 @@ function answerPrice(c: Ctx): Draft {
       const fit = fitting(t, (d) => d.seatsRemaining >= N);
       if (fit.length) {
         if (!multi) {
-          extra.push(`Dates with ${N}+ seats free${askedLabel}: ${fit.slice(0, 3).map((d) => `${day(kb, d.startDate)} (${d.seatsRemaining} left${womenTag(d)})`).join(", ")}.`);
+          extra.push(`Dates with ${N}+ seats free${askedLabel}: ${fit.slice(0, 3).map((d) => `${day(kb, d.startDate)}${womenTag(d, " (women-only)")}`).join(", ")}.`);
           actions.push(bookAction(kb, fit[0]));
         } else lines[lines.length - 1] += ` · ${N}+ seats free on ${fit.slice(0, 2).map((d) => `${day(kb, d.startDate)}${womenTag(d, " (women-only)")}`).join(", ")}`;
         emotion = "happy";
@@ -2296,7 +2297,7 @@ function answerDepartures(c: Ctx, mode: "dates" | "seats"): Draft {
       }
     } else {
       lines.push(
-        `**${x.trip.title}** on **${range(kb, x.dep)}**: **${x.dep.seatsRemaining} of ${x.dep.maxCapacity} seats** open at ${money(x.dep.pricePaise)} per seat${x.dep.womenOnly ? " (women-only batch)" : ""}.`
+        `**${x.trip.title}** on **${range(kb, x.dep)}**: ${seatsText(x.dep)} at ${money(x.dep.pricePaise)} per seat${x.dep.womenOnly ? " (women-only batch)" : ""}.`
       );
       if (!joinable(c, x.dep)) lines.push("Only women travellers can book this date.");
       else if (!x.dep.bookingOpen) lines.push("Online booking for this date has closed.");
@@ -2782,21 +2783,11 @@ function answerPayment(c: Ctx): Draft {
     lines.push("You pay online at checkout.");
   }
   if (!off) lines.push(`Your seats are held for **${pol.holdMinutes} minutes** while you pay.`);
-  const dep = t ? t.depositPercent : pol.depositPercent;
-  const balanceDays = t ? t.balanceDueDaysBefore : pol.balanceDueDaysBefore;
-  lines.push(
-    dep !== null
-      ? `You can pay a **${dep}% deposit** now and the balance ${balanceDays} days before the trip. A trip that leaves sooner than that is paid in full at booking.`
-      : `Full payment is taken at booking${t ? ` for ${t.shortName}` : ""} (no deposit option).`
-  );
+  lines.push(`The full amount is paid at booking${t ? ` for ${t.shortName}` : ""}.`);
   lines.push(pol.taxRatePercent > 0 ? `Checkout adds ${pol.taxRatePercent}% tax.` : "No tax is added on top of the listed price.");
   if (pol.taxNote) lines.push(`Tax note: ${pol.taxNote}`);
   if (p.flags.otherPayment && kb.payment.method === "upi") lines.push(`Card, EMI or cash payments aren't listed as options. ${careLine(kb, "To ask")}`);
-  lines.push(
-    dep !== null || kb.trips.some((x) => x.depositPercent !== null)
-      ? "Check payments or pay a balance in [My Booking](/booking-lookup)."
-      : "Check your payment status any time in [My Booking](/booking-lookup)."
-  );
+  lines.push("Check your payment status any time in [My Booking](/booking-lookup).");
   return {
     text: lines.join("\n"),
     actions: [{ kind: "link", label: "My Booking", href: "/booking-lookup" }, ...(off || p.flags.otherPayment ? careActions(kb) : [])],

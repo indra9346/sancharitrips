@@ -1,11 +1,8 @@
-import { addDaysISO } from "@/lib/dates";
-import { istTodayISO } from "@/lib/departure-rules";
 import type { BookingMode, SiteSettings, Trip } from "@/lib/types";
 
 /**
- * Paying an advance now and the balance later. One set of rules for the booking box, the server
- * that holds the seats, My Booking and the chat guide, so the advance and the balance a customer
- * is shown are always the amounts they are asked to pay.
+ * Full payment only. This is the one place that decides it, for the server that holds the seats, the
+ * coupon check and the chat guide. The amounts of older bookings that were part paid live on the booking.
  */
 export interface AdvanceTerms {
   /** The advance can be chosen for this date right now. */
@@ -16,11 +13,8 @@ export interface AdvanceTerms {
   balanceDueDate: string | null;
   /** How many days before the trip the balance is due (the trip's own number, else the site's). */
   balanceDueDaysBefore: number;
-  /**
-   * "full_only": the owner offers no advance on this trip.
-   * "too_close": the day the balance would be due is today or already past, so the full amount is due now.
-   */
-  reason: "ok" | "full_only" | "too_close";
+  /** The full amount is always due at booking. */
+  reason: "full_only";
 }
 
 export function advanceTerms(input: {
@@ -34,26 +28,15 @@ export function advanceTerms(input: {
 }): AdvanceTerms {
   const ownDays = input.tripBalanceDueDaysBefore;
   const balanceDueDaysBefore = Math.max(0, Math.round((typeof ownDays === "number" && Number.isFinite(ownDays) ? ownDays : input.bookingPolicy.balanceDueDaysBefore) || 0));
-  const percent = input.tripDepositPercent ?? (input.bookingPolicy.allowDepositCheckout ? input.bookingPolicy.depositPercent : null);
-  if (percent === null || !Number.isFinite(percent) || percent < 10 || percent >= 100) {
-    return { available: false, percent: null, balanceDueDate: null, balanceDueDaysBefore, reason: "full_only" };
-  }
-  const start = (input.startDate ?? "").slice(0, 10);
-  const balanceDueDate = /^\d{4}-\d{2}-\d{2}$/.test(start) ? addDaysISO(start, -balanceDueDaysBefore) : null;
-  if (!balanceDueDate || balanceDueDate <= istTodayISO(input.now)) {
-    return { available: false, percent, balanceDueDate: null, balanceDueDaysBefore, reason: "too_close" };
-  }
-  return { available: true, percent, balanceDueDate, balanceDueDaysBefore, reason: "ok" };
+  // Full payment only (owner's rule, 21 December 2026): no trip and no site setting can offer an
+  // advance. Bookings made with one before that keep their balance (it lives on the booking).
+  return { available: false, percent: null, balanceDueDate: null, balanceDueDaysBefore, reason: "full_only" };
 }
 
 /** Refuses a seat hold that asks for the advance on a date where it is not offered ("CODE: message"). */
 export function assertAdvanceAvailable(payDepositOnly: boolean, terms: AdvanceTerms): void {
   if (!payDepositOnly || terms.available) return;
-  throw new Error(
-    terms.reason === "too_close"
-      ? "ADVANCE_CLOSED: This trip leaves too soon for an advance, so the full amount is due now. Please check the amount and continue."
-      : "ADVANCE_CLOSED: This trip takes the full amount at booking. Please check the amount and continue."
-  );
+  throw new Error("ADVANCE_CLOSED: This trip takes the full amount at booking. Please check the amount and continue.");
 }
 
 /**

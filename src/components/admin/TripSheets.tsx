@@ -190,7 +190,7 @@ export function TripSheets({
               ["Seats", `${takenSeats.length} of ${dep.maxCapacity}${blockedSeats.length ? ` (${blockedSeats.length} blocked)` : ""}`],
               ["Travellers", String(travellerCount)],
               ["Collected", rupees(collected)],
-              ["Balance due", rupees(due)],
+              ...(due > 0 ? [["Still to collect", rupees(due)]] : []),
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl bg-lagoon-100/50 px-3 py-2">
                 <dt className="text-[11px] font-bold uppercase tracking-wider text-stone-600">{k}</dt>

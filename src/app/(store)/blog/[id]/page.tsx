@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { BlogCover } from "@/components/blog/BlogCover";
 import { visiblePosts } from "@/lib/blog";
+import { blogCoverLink } from "@/lib/blog-link";
 import { BlogBody } from "@/components/blog/BlogBody";
 import { PageCanvas } from "@/components/PageCanvas";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
@@ -55,6 +56,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
   const trip = post.tripSlug
     ? (await getPublishedTripsWithDetails()).trips.find((t) => sameTripSlug(t.trip.slug, post.tripSlug))?.trip ?? null
     : null;
+  const coverHref = blogCoverLink(post, trip ? [trip.slug] : []);
 
   // Links onward: the other stories, and the guide pages of the districts this story names.
   const { settings } = await getSiteSettings();
@@ -83,7 +85,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
           <h1 className="font-display text-3xl leading-tight font-semibold text-forest-900 sm:text-4xl">{post.title}</h1>
           {post.excerpt && <p className="text-lg leading-relaxed text-stone-600">{post.excerpt}</p>}
         </header>
-        <BlogCover videoUrl={post.videoUrl} posterUrl={post.posterUrl} title={post.title} priority />
+        {coverHref && !post.videoUrl ? (
+          <a href={coverHref} aria-label={trip ? `${trip.title}: see dates and seats` : post.title} className="block">
+            <BlogCover videoUrl="" posterUrl={post.posterUrl} title={post.title} priority />
+          </a>
+        ) : (
+          <BlogCover videoUrl={post.videoUrl} posterUrl={post.posterUrl} title={post.title} priority />
+        )}
         {post.body && <BlogBody text={post.body} />}
         {/* The heading keeps a real width (never squeezed to one letter per line, e.g. in Kannada);
             on phones the button drops below it at full width. */}

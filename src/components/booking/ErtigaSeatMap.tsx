@@ -424,9 +424,7 @@ export function ErtigaSeatMap({
   };
 
   const states = SEATS.map((s) => stateOf(s.seat));
-  const takenCount = states.filter((s) => s === "taken").length;
   const yoursCount = states.filter((s) => s === "yours").length;
-  const freeCount = states.filter((s) => s === "available").length;
 
   let statusMain: string;
   let statusYou = "";
@@ -436,14 +434,14 @@ export function ErtigaSeatMap({
     statusMain = "Private car";
     statusYou = `all ${cap} seats are yours`;
   } else {
-    statusMain = `${takenCount} of ${cap} seats taken`;
+    statusMain = mode === "view" ? "Seats in the car" : "Pick your seats";
     statusYou = mode === "view" && yoursCount === 0 ? "" : mode === "view" ? `yours: ${yoursCount}` : `you picked ${yoursCount}`;
   }
   const summary = loading
     ? "Car seat map. Checking which seats are free."
     : privateCar
       ? `Car seat map. Private car: all ${cap} seats are yours.`
-      : `Car seat map. ${takenCount} of ${cap} seats taken, ${yoursCount} picked by you, ${freeCount} available.`;
+      : `Car seat map. ${yoursCount} ${yoursCount === 1 ? "seat" : "seats"} picked by you.`;
 
   const handle = (seat: number, state: SeatState) => {
     if (state === "available") setPopSeat(seat);

@@ -10,6 +10,7 @@ import { readTripQuery, tripIdsForQuery, withoutTripQuery } from "@/lib/trip-que
 import type { TripWithDetails } from "@/lib/types";
 import { isBookable } from "@/lib/departure-rules";
 import { tripPriceInfo } from "@/lib/trip-price";
+import { QUICK_FILTERS, TRIP_SORTS, applyQuickFilter, sortTrips, type QuickFilter, type TripSort } from "@/lib/trip-filters";
 
 /** Budget per person, by the trip's "From" price (the same price its card shows). */
 const BUDGETS = [
@@ -26,6 +27,9 @@ const DURATIONS = [
   { value: "3", label: "3 days or more" },
 ] as const;
 
+/** Only one of each group can be on: 1 Day or 2D/1N, Weekend or Weekday, Trek or Beach. */
+const quickGroup = (f: QuickFilter) => (["one-day", "2d1n", "3d2n"].includes(f) ? "length" : ["weekend", "weekday"].includes(f) ? "days" : "kind");
+
 const placeOf = (destination: string) => destination.split(",")[0].trim();
 const SELECT = "h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-ink-900 sm:text-sm";
 
@@ -38,6 +42,9 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]["value"]>("all");
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]["value"]>("all");
   const [difficulty, setDifficulty] = useState("all");
+  /** Quick filters: at most one per group (length, days of the week, kind of trip). */
+  const [quick, setQuick] = useState<QuickFilter[]>([]);
+  const [sort, setSort] = useState<TripSort>("recommended");
   const [onlyPrivateEligible, setOnlyPrivateEligible] = useState(false);
   const [onlyWomenBatch, setOnlyWomenBatch] = useState(false);
   // /trips?q=… (links and Google's site search): the text filters the trips like the search box.
@@ -83,6 +90,11 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
     if (mode === "women") setOnlyWomenBatch(true);
     const cat = params.get("category");
     if (cat && categories.some((c) => c.id === cat)) setCategory(cat);
+    // Links such as /trips?type=weekend or /trips?type=trek&sort=date.
+    const types = QUICK_FILTERS.filter((f) => params.getAll("type").includes(f.id)).map((f) => f.id);
+    if (types.length > 0) setQuick(types);
+    const wantedSort = TRIP_SORTS.find((s) => s.value === params.get("sort"));
+    if (wantedSort) setSort(wantedSort.value);
   }, [categories]);
 
   // Only categories that have at least one published trip get a chip.
@@ -109,7 +121,7 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
     () => DURATIONS.filter((d) => d.value === "all" || trips.some((t) => (d.value === "3" ? t.trip.durationDays >= 3 : t.trip.durationDays === Number(d.value)))),
     [trips]
   );
-  const difficulties = useMemo(() => (["Easy", "Moderate", "Active"] as const).filter((d) => trips.some((t) => t.trip.difficulty === d)), [trips]);
+  const difficulties = useMemo(() => (["Easy", "Moderate", "Difficult"] as const).filter((d) => trips.some((t) => t.trip.difficulty === d)), [trips]);
 
   // The button that cleared the search (in the place banner, the no-trip card or the empty box)
   // goes away, so focus moves on purpose: back to the search box on a mouse/keyboard device, or
@@ -140,7 +152,12 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
 
   const filtered = useMemo(() => {
     const cat = liveCategories.find((c) => c.id === category);
-    return trips.filter((item) => {
+    const fits = trips.flatMap((item) => {
+      let kept: TripWithDetails | null = item;
+      for (const f of quick) kept = kept && applyQuickFilter(kept, f);
+      return kept ? [kept] : [];
+    });
+    const list = fits.filter((item) => {
       if (cat && !cat.tripSlugs.includes(item.trip.slug)) return false;
       if (destination !== "all" && placeOf(item.trip.destination) !== destination) return false;
       if (difficulty !== "all" && item.trip.difficulty !== difficulty) return false;
@@ -166,10 +183,14 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
       if (searchIds && !searchIds.has(item.trip.id)) return false;
       return true;
     });
-  }, [trips, searchIds, destination, budget, duration, difficulty, onlyPrivateEligible, onlyWomenBatch, category, liveCategories]);
+    return sortTrips(list, sort);
+  }, [quick, sort, trips, searchIds, destination, budget, duration, difficulty, onlyPrivateEligible, onlyWomenBatch, category, liveCategories]);
 
-  const filtersOn = destination !== "all" || budget !== "all" || duration !== "all" || difficulty !== "all" || onlyPrivateEligible || onlyWomenBatch || category !== "all";
+  const filtersOn = destination !== "all" || budget !== "all" || duration !== "all" || difficulty !== "all" || onlyPrivateEligible || onlyWomenBatch || category !== "all" || quick.length > 0;
+  // A type with no trip right now is greyed out instead of leading to an empty page.
+  const available = useMemo(() => new Set(QUICK_FILTERS.filter((f) => trips.some((t) => applyQuickFilter(t, f.id))).map((f) => f.id)), [trips]);
   const resetFilters = () => {
+    setQuick([]);
     setCategory("all");
     setDestination("all");
     setBudget("all");
@@ -223,7 +244,27 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
       <div className="sec-route rounded-2xl border border-stone-200 p-4 shadow-[var(--shadow-soft)] sm:p-5">
         <TripSearch key={searchKey} trips={trips} onFilterChange={onSearchChange} autoFocus={focusSearchBox} />
 
-        <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Quick filters">
+          {QUICK_FILTERS.map((f) => {
+            const on = quick.includes(f.id);
+            return (
+              <button
+                key={f.id}
+                type="button"
+                aria-pressed={on}
+                disabled={!on && !available.has(f.id)}
+                onClick={() => setQuick((q) => (on ? q.filter((x) => x !== f.id) : [...q.filter((x) => quickGroup(x) !== quickGroup(f.id)), f.id]))}
+                className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500 ${
+                  on ? "border-forest-900 bg-forest-900 text-white" : "border-stone-300 bg-white text-forest-900 hover:border-forest-700"
+                }`}
+              >
+                {f.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2.5 md:grid-cols-5">
           <label className="block">
             <span className="mb-1 block text-xs font-semibold text-stone-600">Destination</span>
             <select value={destination} onChange={(e) => setDestination(e.target.value)} className={SELECT}>
@@ -265,6 +306,17 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
               {difficulties.map((d) => (
                 <option key={d} value={d}>
                   {d}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="col-span-2 block md:col-span-1">
+            <span className="mb-1 block text-xs font-semibold text-stone-600">Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as TripSort)} className={SELECT}>
+              {TRIP_SORTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
                 </option>
               ))}
             </select>

@@ -35,7 +35,7 @@ describe("site pictures & videos", () => {
 
   it("a page banner with the owner's picture replaces the 3D scene", () => {
     const m = mergeSiteMedia({ banners: { blog: { image: "/media/blog-top.jpg", video: "/media/blog-top.webm" } } });
-    expect(customBanner(m, "blog")).toEqual({ image: "/media/blog-top.jpg", mobileImage: "", video: "/media/blog-top.webm" });
+    expect(customBanner(m, "blog")).toEqual({ image: "/media/blog-top.jpg", mobileImage: "", video: "/media/blog-top.webm", link: "" });
     expect(customBanner(m, "trips")).toBeNull();
   });
 
@@ -59,10 +59,11 @@ describe("page banner with the owner's media", () => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const { PageBanner3D } = await import("@/components/banners/PageBanner3D");
     const own = renderToStaticMarkup(
-      createElement(PageBanner3D, { scene: "trips", title: "Trips", custom: { image: "/media/top.jpg", mobileImage: "", video: "/media/top.mp4" } })
+      createElement(PageBanner3D, { scene: "trips", title: "Trips", custom: { image: "/media/top.jpg", mobileImage: "", video: "/media/top.mp4", link: "/trips/hampi#book" } })
     );
     expect(own).toContain('data-banner-live="custom"');
     expect(own).toContain("top.jpg");
+    expect(own).toContain('href="/trips/hampi#book"');
     expect(own).toMatch(/<video[^>]*src="\/media\/top\.mp4"/);
     expect(own).not.toContain("/media/banners/trips-wide.jpg");
 

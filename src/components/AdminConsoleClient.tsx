@@ -31,6 +31,7 @@ import {
   UserCog,
   Users,
   X,
+  PartyPopper,
 } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -46,6 +47,7 @@ import { PasswordField } from "@/components/admin/PasswordField";
 import { PromotionsManager } from "@/components/admin/PromotionsManager";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
+import { FestivalManager } from "@/components/admin/FestivalManager";
 import { SiteMediaManager } from "@/components/admin/SiteMediaManager";
 import { MyPasswordForm, StaffManager } from "@/components/admin/StaffManager";
 import { TripSheets } from "@/components/admin/TripSheets";
@@ -102,6 +104,7 @@ type SectionKey =
   | "customers"
   | "trips"
   | "offers"
+  | "festivals"
   | "creators"
   | "website"
   | "blog"
@@ -136,6 +139,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
     group: "Website",
     items: [
       { key: "offers", label: "Offers & ads", icon: Megaphone },
+      { key: "festivals", label: "Festival themes", icon: PartyPopper },
       { key: "creators", label: "Creators & coupons", icon: Ticket },
       { key: "trips", label: "Trips", icon: Map },
       { key: "website", label: "Text & policies", icon: FileText },
@@ -579,6 +583,7 @@ function Workspace({
           {section === "blog" && <BlogManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "reviews" && <ReviewsManager editor={editor} />}
           {section === "media" && <MediaLibrary canEdit={canMutate && Boolean(editor.content?.editable)} />}
+          {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "upi" && canMutate && (
             <AdminUpiSettings
@@ -639,7 +644,7 @@ function Overview({
   const tasks = [
     { n: waiting.length, text: "UPI payments to check", go: "payments" as const },
     { n: newEnquiries, text: "new enquiries to answer", go: "enquiries" as const },
-    { n: dueSoon, text: "balances due for trips in the next 14 days", go: "bookings" as const },
+    { n: dueSoon, text: "bookings with money still to collect (next 14 days)", go: "bookings" as const },
     { n: cancels, text: "cancellation / reschedule requests", go: "bookings" as const },
     { n: comfort, text: "comfort requests to decide", go: "bookings" as const },
     { n: unverified, text: "paid bookings with ID not checked", go: "bookings" as const },
@@ -652,7 +657,8 @@ function Overview({
         {[
           { label: "Money received", value: formatINR(collected), tone: "text-forest-900" },
           { label: "Waiting for your check", value: formatINR(waiting.reduce((s, p) => s + p.payment.amountPaise, 0)), tone: "text-copper-700" },
-          { label: "Balances still due", value: formatINR(balanceDue), tone: "text-forest-700" },
+          // Only for a booking made before full payment became the rule.
+          ...(balanceDue > 0 ? [{ label: "Still to collect", value: formatINR(balanceDue), tone: "text-forest-700" }] : []),
           { label: "Seats booked (upcoming)", value: String(data.departures.reduce((s, d) => s + d.seatsTaken, 0)), tone: "text-forest-900" },
         ].map((k) => (
           <div key={k.label} className="card-soft p-4">
@@ -757,9 +763,11 @@ function BookingsSection({
           <TextInput label="Search" isLabelHidden placeholder="Search bookings…" value={q} onChange={setQ} type="search" />
         </div>
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm" aria-label="Filter by status">
-          {["all", "balance_due", "pending_payment", "deposit_paid", "confirmed", "cancel_requested", "cancelled", "expired", "refunded"].map((s) => (
+          {["all", "balance_due", "pending_payment", "deposit_paid", "confirmed", "cancel_requested", "cancelled", "expired", "refunded"]
+            .filter((s) => !["balance_due", "deposit_paid"].includes(s) || data.bookings.some((b) => b.booking.status === "deposit_paid"))
+            .map((s) => (
             <option key={s} value={s}>
-              {s === "all" ? "All statuses" : s === "balance_due" ? "Balance still due" : s.replace(/_/g, " ")}
+              {s === "all" ? "All statuses" : s === "balance_due" ? "Still to collect" : s.replace(/_/g, " ")}
             </option>
           ))}
         </select>

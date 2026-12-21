@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { cleanVerificationCode, mergeAnalyticsSettings } from "@/lib/analytics";
 import { LazyChatAssistant } from "@/components/assistant/LazyChatAssistant";
+import { FestivalBanner } from "@/components/festival/FestivalBanner";
+import { LazyFestival } from "@/components/festival/LazyFestival";
 import { MobileBar } from "@/components/MobileBar";
 import { EARLY_LANG_SCRIPT, LanguageProvider } from "@/components/i18n/LanguageProvider";
 import type { ChatAssistantConfig } from "@/components/assistant/chat-config";
@@ -13,6 +15,7 @@ import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { displayPhone, mergeAssistantSettings } from "@/lib/assistant/settings";
 import { forPlacement, getLivePromotions, getPopupChoice } from "@/lib/data/promotions";
 import { getSiteSettings } from "@/lib/data/repository";
+import { festivalForPage } from "@/lib/festival-theme";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 
 /**
@@ -44,9 +47,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   const pickedPopup = pickedOffer && popupChoice ? { promo: pickedOffer, since: popupChoice.since } : null;
   const message = "Hi Sanchari team, I have a question about an upcoming trip.";
   // Number set in Admin → Text & policies → Social & WhatsApp wins over the env fallback.
-  const whatsappUrl = settings.socialLinks.whatsappNumber
-    ? `https://wa.me/${settings.socialLinks.whatsappNumber}?text=${encodeURIComponent(message)}`
-    : buildClickToWhatsAppUrl(message);
+  const whatsappLink = (text: string) =>
+    settings.socialLinks.whatsappNumber ? `https://wa.me/${settings.socialLinks.whatsappNumber}?text=${encodeURIComponent(text)}` : buildClickToWhatsAppUrl(text);
+  const whatsappUrl = whatsappLink(message);
+
+  // Festival theme (Admin → Festival themes): only the live one, or one starting within a day.
+  const festival = festivalForPage(settings.festivalThemes);
 
   // Chat guide (Admin → Website text → Chat guide). Only public, display-ready fields go to the browser.
   const assistant = mergeAssistantSettings((settings as { assistant?: unknown }).assistant);
@@ -78,9 +84,12 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </a>
       <PromoTopBar promotions={forPlacement(promotions, "top_bar")} ticker={settings.adTicker} />
       <SiteHeader isDemoMode={isDemoFallback} />
+      {/* Festival lights and garlands hang here; takes no room of its own. */}
+      <div id="festival-garland" className="relative z-30 h-0" />
       <main id="main-content" className="flex-1">
         {children}
       </main>
+      {festival.themes.length > 0 && <FestivalBanner {...festival} place="page" />}
       <SiteFooter social={settings.socialLinks} brand={settings.brandIdentity} />
       {whatsappUrl && <WhatsAppFloat href={whatsappUrl} />}
       {chatConfig && <LazyChatAssistant config={chatConfig} />}
@@ -92,6 +101,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         adsId={mergeAnalyticsSettings(settings.analytics).googleAdsId}
         adsPurchaseLabel={mergeAnalyticsSettings(settings.analytics).googleAdsPurchaseLabel}
       />
+      {festival.themes.length > 0 && (
+        <LazyFestival {...festival} whatsapp={Object.fromEntries(festival.themes.map((t) => [t.id, whatsappLink(t.popup.whatsappMessage || message) ?? null]))} />
+      )}
       <PromoPopup promotions={forPlacement(promotions, "popup")} picked={pickedPopup} />
     </div>
     </LanguageProvider>

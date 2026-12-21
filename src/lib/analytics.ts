@@ -16,7 +16,7 @@
 
 import type { AnalyticsSettings } from "@/lib/types";
 
-export type FunnelEvent = "view_trip" | "select_seats" | "begin_checkout" | "purchase" | "click_whatsapp" | "notify_me";
+export type FunnelEvent = "view_trip" | "select_seats" | "begin_checkout" | "purchase" | "click_whatsapp" | "notify_me" | "generate_lead";
 
 export type EventParams = Record<string, string | number | boolean | null | undefined | AnalyticsItem[]>;
 

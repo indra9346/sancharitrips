@@ -7,6 +7,7 @@
  * buildKnowledgeFromData() is pure (tests use it); loadKnowledgeBase() fetches live data
  * on the server and keeps it for 15 seconds.
  */
+import { seatSummary } from "@/lib/trip-facts";
 import type { LiveWeather } from "@/components/living/weather";
 import { calculateBookingPricing, formatINR } from "@/lib/currency";
 import { destinationTheme } from "@/lib/destination-theme";
@@ -646,8 +647,8 @@ function istTime(ms: number): string {
 }
 
 function seatsPhrase(d: KbDeparture): string {
-  if (d.soldOut) return `SOLD OUT (0 of ${d.maxCapacity} seats open; waitlist open on the trip page)`;
-  return `${d.seatsRemaining} of ${d.maxCapacity} seats open`;
+  if (d.soldOut) return `SOLD OUT (waitlist open on the trip page)`;
+  return d.seatsRemaining <= 2 ? `last ${d.seatsRemaining === 1 ? "seat" : `${d.seatsRemaining} seats`} left` : seatSummary(d).label;
 }
 
 function privateRuleText(t: KbTrip): string {
@@ -699,11 +700,7 @@ export function knowledgeAsText(kb: KnowledgeBase): string {
     L.push(`- Place: ${t.destination}; region ${t.region}; short name ${t.shortName}${t.category ? `; category ${t.category}` : ""}`);
     L.push(`- Duration ${t.durationDays} days / ${t.durationNights} nights; difficulty ${t.difficulty}; vibe: ${t.vibe}; starts from ${t.pickupCity}`);
     L.push(`- Price: ${formatINR(t.basePricePaise)} per seat. Whole car (all ${PRIVATE_SEATS} seats): ${formatINR(t.privateCarPricePaise)} (${privateRuleText(t)}).`);
-    L.push(
-      t.depositPercent !== null
-        ? `- Payment: ${t.depositPercent}% deposit (advance) allowed at checkout, rounded up to a whole rupee; balance due ${t.balanceDueDaysBefore} days before the trip. When a date is ${t.balanceDueDaysBefore} days away or less, only full payment is taken.`
-        : "- Payment: full amount at booking (no deposit option)."
-    );
+    L.push("- Payment: the full amount is paid at booking.");
     if (t.tagline) L.push(`- Tagline: ${t.tagline}`);
     if (t.summary) L.push(`- Summary: ${t.summary}`);
     if (t.departures.length === 0) L.push("- Upcoming departures: none scheduled right now.");
@@ -757,11 +754,7 @@ export function knowledgeAsText(kb: KnowledgeBase): string {
   } else if (kb.payment.method === "razorpay") {
     L.push("- Payment: online through Razorpay checkout.");
   }
-  L.push(
-    p.depositPercent !== null
-      ? `- Deposit: ${p.depositPercent}% deposit allowed (unless a trip says otherwise); balance due ${p.balanceDueDaysBefore} days before the trip.`
-      : "- Deposit: not offered site-wide; full payment at booking (unless a trip lists its own deposit)."
-  );
+  L.push("- The full amount is paid at booking, on every trip.");
   L.push("- Coupon or creator codes are typed at checkout and checked there. Never share or guess codes.");
   L.push("- Check a booking, pay a balance, or ask to cancel / reschedule: My Booking at /booking-lookup (booking reference + email).");
   L.push(`- Groups bigger than ${p.maxGroupSize}: send the plan through the enquiry form at /#plan.${kb.groupNote ? ` Site says: "${kb.groupNote}"` : ""}`);

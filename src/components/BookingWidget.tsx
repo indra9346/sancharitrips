@@ -18,7 +18,8 @@ const UpiPayPanel = dynamic(() => loadUpiPanel().then((m) => m.UpiPayPanelThemed
 });
 const UpiSubmittedNotice = dynamic(() => loadUpiPanel().then((m) => m.UpiSubmittedNoticeThemed));
 import { rupees, trackEvent, trackOnce, tripItem } from "@/lib/analytics";
-import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { calculateBookingPricing, formatINR } from "@/lib/currency";
+import { DateStatus } from "@/components/DateStatus";
 import { OfferPrice } from "@/components/OfferPrice";
 import { strikePricePaise } from "@/lib/trip-price";
 import { formatTripDates, formatTripDay } from "@/lib/trip-dates";
@@ -112,8 +113,6 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
   }, [departures]);
   const [bookingMode, setBookingMode] = useState<BookingMode>("batch_seats");
   const [seatsRequested, setSeatsRequested] = useState<number>(1);
-  /** Pay the advance now (where the date offers one) instead of the full amount. */
-  const [payAdvance, setPayAdvance] = useState<boolean>(true);
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -310,18 +309,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
     setSeatsRequested(mode === "private_vehicle" ? 6 : Math.min(seatsRequested === 6 ? 1 : seatsRequested, maxBatchSelectable));
   };
 
-  // The advance (and the day its balance is due) for the chosen date: the server uses the same rule.
-  const advance = useMemo(
-    () =>
-      selectedDep
-        ? advanceTerms({ tripDepositPercent: trip.depositPercent, tripBalanceDueDaysBefore: trip.balanceDueDaysBefore, bookingPolicy, startDate: selectedDep.startDate })
-        : { available: false, percent: null, balanceDueDate: null, balanceDueDaysBefore: 0, reason: "full_only" as const },
-    [selectedDep, trip.depositPercent, trip.balanceDueDaysBefore, bookingPolicy]
-  );
-  const payDepositOnly = payAdvance && advance.available;
-  // (Where the rounded-up advance would be the whole total, the price is simply paid in full.)
-
-  const priceFor = (depositOnly: boolean) => {
+  const pricing = useMemo(() => {
     if (!selectedDep) return null;
     try {
       return calculateBookingPricing({
@@ -329,21 +317,17 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
         priceOverridePaise: selectedDep.priceOverridePaise,
         bookingMode,
         seatsRequested: effectiveSeats,
-        payDepositOnly: depositOnly,
+        payDepositOnly: false, // the full amount is always paid when booking
         bookingPolicy,
         couponDiscountPaise: coupon?.couponDiscountPaise ?? 0,
       });
     } catch {
       return null;
     }
-  };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- priceFor reads exactly these
-  const pricing = useMemo(() => priceFor(payDepositOnly), [selectedDep, trip, bookingMode, effectiveSeats, payDepositOnly, bookingPolicy, coupon]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const advancePricing = useMemo(() => (advance.available ? priceFor(true) : null), [selectedDep, trip, bookingMode, effectiveSeats, advance.available, bookingPolicy, coupon]);
+  }, [selectedDep, trip, bookingMode, effectiveSeats, bookingPolicy, coupon]);
 
   // Anything that changes the price or who is booking → the coupon must be priced again.
-  const couponKey = `${departureId}|${bookingMode}|${effectiveSeats}|${payDepositOnly}|${customerEmail.trim().toLowerCase()}|${customerPhone.replace(/\D/g, "").slice(-10)}`;
+  const couponKey = `${departureId}|${bookingMode}|${effectiveSeats}|${customerEmail.trim().toLowerCase()}|${customerPhone.replace(/\D/g, "").slice(-10)}`;
 
   async function applyCoupon(code: string, silent = false) {
     const clean = code.trim().toUpperCase();
@@ -363,7 +347,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
           departureId,
           bookingMode,
           seatsRequested: effectiveSeats,
-          payDepositOnly,
+          payDepositOnly: false,
           email: customerEmail,
           phone: customerPhone,
         }),
@@ -446,7 +430,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
           customerName,
           customerEmail,
           customerPhone,
-          payDepositOnly,
+          payDepositOnly: false,
           whatsappOptIn,
           womenOnlyConfirmed: selectedDep.departureType === "women_only" && womenOnlyConfirmed,
           // One tick covers both: the terms, and using the details shared to run the trip.
@@ -458,7 +442,6 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
       if (!res.ok) {
         setErrorMsg(json.error || "Could not reserve the seats. Please check your details.");
         if (json.code === "SEAT_TAKEN") setSeatMapVersion((v) => v + 1);
-        if (json.code === "ADVANCE_CLOSED") setPayAdvance(false);
         if (/coupon/i.test(String(json.error ?? ""))) {
           setCoupon(null);
           setCouponMsg({ kind: "error", text: String(json.error) });
@@ -470,7 +453,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
         currency: "INR",
         value: pricing ? rupees(pricing.totalPaise) : rupees(hold.amountDuePaise),
         pay_now: rupees(hold.amountDuePaise),
-        payment_choice: payDepositOnly ? "advance" : "full",
+        payment_choice: "full",
         coupon: coupon?.code,
         items: analyticsItems(),
       });
@@ -704,7 +687,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
           instructions={holdResult.upi}
           bookingReference={holdResult.bookingReference}
           email={customerEmail}
-          heading={holdResult.amountDuePaise < (pricing?.totalPaise ?? holdResult.amountDuePaise) ? "Pay advance by UPI" : "Pay by UPI"}
+          heading="Pay by UPI"
           onSubmitted={(result) => {
             trackPurchase(holdResult.bookingReference, result.amountPaise, "payment_sent");
             setUpiResult(result);
@@ -850,7 +833,6 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
   const soldOut = Boolean(selectedDep) && seatsRemainingNow === 0;
   const shownCode = selectedDep ? visibleDepartureCode(selectedDep) : null;
   const holdMinutes = Math.min(60, Math.max(5, Math.round(bookingPolicy.holdMinutes || 15)));
-  const balanceByLabel = advance.balanceDueDate ? formatTripDay(advance.balanceDueDate) : "";
   const free = pricing !== null && pricing.totalPaise === 0;
 
   return (
@@ -908,8 +890,9 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
                         <span className="rounded-full bg-[#fde3e6] px-2 py-0.5 text-[11px] font-semibold text-[#a3263a]">Women only</span>
                       )}
                     </span>
-                    <span className={`mt-0.5 block text-xs ${closed || seats.tone === "full" ? "text-stone-600" : seats.tone === "few" ? "font-semibold text-copper-700" : "text-forest-700"}`}>
-                      {closed ? (dep.status === "cancelled" ? "Cancelled" : "Booking closed") : seats.tone === "full" ? "Sold out. Waitlist open" : seats.label}
+                    {!closed && <DateStatus dep={active ? { ...dep, seatsRemaining: seatsRemainingNow } : dep} className="mt-1.5" />}
+                    <span className={`mt-1 block text-xs ${closed || seats.tone === "full" ? "text-stone-600" : seats.tone === "few" ? "font-semibold text-copper-700" : "text-forest-700"}`}>
+                      {closed ? (dep.status === "cancelled" ? "Cancelled" : "Booking closed") : seats.tone === "full" ? "Waitlist open" : seats.label}
                     </span>
                   </span>
                 </span>
@@ -1249,42 +1232,12 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
 
                 {free ? (
                   <p className="rounded-xl bg-lagoon-100 px-3 py-2.5 text-sm font-semibold text-forest-900">Nothing to pay. Your seats are confirmed when you continue.</p>
-                ) : advance.available && advancePricing && advancePricing.balanceLaterPaise > 0 ? (
-                  <fieldset className="space-y-2">
-                    <legend className="text-xs font-semibold text-stone-600">Pay now</legend>
-                    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${payAdvance ? "border-forest-900 bg-[#f3fbf7] ring-1 ring-forest-900" : "border-stone-200"}`}>
-                      <input type="radio" name={`${formId}-pay`} checked={payAdvance} onChange={() => setPayAdvance(true)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <span className="text-sm font-semibold text-ink-900">{`${advance.percent}% advance`}</span>
-                          <span className="text-base font-bold text-forest-900">{formatINR(advancePricing.payNowPaise)}</span>
-                        </span>
-                        <span className="mt-0.5 block text-xs text-stone-600">{`Balance ${formatINR(advancePricing.balanceLaterPaise)} by ${balanceByLabel}`}</span>
-                      </span>
-                    </label>
-                    <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 ${!payAdvance ? "border-forest-900 bg-[#f3fbf7] ring-1 ring-forest-900" : "border-stone-200"}`}>
-                      <input type="radio" name={`${formId}-pay`} checked={!payAdvance} onChange={() => setPayAdvance(false)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
-                      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
-                        <span className="text-sm font-semibold text-ink-900">Full amount</span>
-                        <span className="text-base font-bold text-forest-900">{formatINR(pricing.totalPaise)}</span>
-                      </span>
-                    </label>
-                  </fieldset>
-                ) : (
-                  <p className="rounded-xl bg-cream-100 px-3 py-2.5 text-xs leading-relaxed text-ink-900/80">
-                    {advance.reason === "too_close"
-                      ? `The full amount is paid now: this trip leaves within ${Math.max(1, advance.balanceDueDaysBefore)} days, so there is no time left for a balance.`
-                      : "The full amount is paid now for this trip."}
-                  </p>
-                )}
+                ) : null}
 
                 <div className="flex justify-between gap-3 rounded-xl bg-forest-900 px-4 py-3 text-white">
-                  <span className="text-sm font-semibold">You pay now</span>
+                  <span className="text-sm font-semibold">You pay</span>
                   <span className="font-display text-xl font-semibold">{formatINR(pricing.payNowPaise)}</span>
                 </div>
-                {pricing.balanceLaterPaise > 0 && (
-                  <p className="text-xs text-stone-600">{`Then ${formatINR(pricing.balanceLaterPaise)} by ${balanceByLabel}, from My Booking.`}</p>
-                )}
               </section>
             )}
 

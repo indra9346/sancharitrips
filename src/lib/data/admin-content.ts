@@ -1,3 +1,4 @@
+import { difficultyFromDb, difficultyToDb, mergeConfirmedDates, mergeTripExtras, type TripExtras } from "@/lib/trip-extras";
 import { getDemoState, liveDepartureStatus } from "@/lib/data/demo-store";
 import { getRawSiteSettings } from "@/lib/data/repository";
 import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/env";
@@ -77,7 +78,7 @@ function mapTrip(row: Record<string, unknown>): Trip {
     summary: String(row.summary),
     durationDays: Number(row.duration_days),
     durationNights: Number(row.duration_nights),
-    difficulty: row.difficulty as Trip["difficulty"],
+    difficulty: difficultyFromDb(row.difficulty),
     vibe: String(row.vibe),
     basePricePaise: Number(row.base_price_paise),
     privateGroupPricePaise: row.private_group_price_paise === null ? null : Number(row.private_group_price_paise),
@@ -310,6 +311,23 @@ export async function runContentAction(
     return data;
   };
 
+  /** Reads a site setting, changes it and saves it (used for facts kept beside trips and dates). */
+  const changeSetting = async (key: string, change: (before: unknown) => unknown) => {
+    const { data, error: readError } = await admin.from("site_settings").select("value").eq("key", key).maybeSingle();
+    if (readError) throw new Error(friendlyDbError(readError.message));
+    const { error } = await admin.from("site_settings").upsert({ key, value: change(data?.value), updated_by: actor.userId, updated_at: new Date().toISOString() });
+    if (error) throw new Error(friendlyDbError(error.message));
+  };
+  const saveExtras = async (tripId: string, extras: TripExtras | undefined) => {
+    if (extras) await changeSetting("trip_extras", (before) => ({ ...mergeTripExtras(before), [tripId]: extras }));
+  };
+  const setConfirmed = async (ids: string[], on: boolean) => {
+    await changeSetting("confirmed_departures", (before) => {
+      const rest = mergeConfirmedDates(before).filter((id) => !ids.includes(id));
+      return on ? [...rest, ...ids] : rest;
+    });
+  };
+
   switch (input.action) {
     case "trip.save": {
       const t = input.data;
@@ -322,13 +340,13 @@ export async function runContentAction(
         summary: t.summary,
         duration_days: t.durationDays,
         duration_nights: t.durationNights,
-        difficulty: t.difficulty,
+        difficulty: difficultyToDb(t.difficulty),
         vibe: t.vibe,
         base_price_paise: t.basePricePaise,
         private_group_price_paise: t.privateGroupPricePaise,
         private_discount_percent: t.privateDiscountPercent,
         offer_price_paise: t.offerPricePaise ?? null,
-        deposit_percent: t.depositPercent,
+        deposit_percent: null, // full payment only
         balance_due_days_before: t.balanceDueDaysBefore,
         pickup_city: t.pickupCity,
         hero_image_url: t.heroImageUrl,
@@ -355,11 +373,13 @@ export async function runContentAction(
           offer_price_paise: row.offer_price_paise,
           is_published: row.is_published,
         });
+        await saveExtras(t.id, t.extras);
         return { message: `Saved “${row.title}”. Existing bookings keep the price they were booked at.`, id: t.id };
       }
       const { data, error } = await admin.from("trips").insert(row).select("id").single();
       if (error || !data) throw new Error(friendlyDbError(error?.message));
       await audit("trip_created", "trip", String(data.id), "New trip", { title: row.title, slug: row.slug });
+      await saveExtras(String(data.id), t.extras);
       return { message: `Created “${row.title}”. Add its dates, pickup points and itinerary next.`, id: String(data.id) };
     }
 
@@ -443,7 +463,24 @@ export async function runContentAction(
           });
         }
       }
+      if (d.isConfirmed !== undefined) await setConfirmed([String(id)], d.isConfirmed);
       return { message: d.id ? `Saved ${d.departureCode}.` : `Added date ${d.departureCode}.`, id: String(id) };
+    }
+
+    case "departure.publish": {
+      const { ids, isPublished } = input.data;
+      const { data, error } = await admin.from("departures").update({ is_published: isPublished }).in("id", ids).select("id");
+      if (error) throw new Error(friendlyDbError(error.message));
+      const n = data?.length ?? 0;
+      if (n === 0) throw new Error("These dates no longer exist. Reload the page.");
+      for (const row of data ?? []) await audit(isPublished ? "departure_shown" : "departure_hidden", "departure", String(row.id), isPublished ? "Shown on the website" : "Hidden from the website");
+      return { message: `${n} ${n === 1 ? "date is" : "dates are"} now ${isPublished ? "shown on" : "hidden from"} the website.` };
+    }
+
+    case "departure.confirm": {
+      await setConfirmed([input.data.id], input.data.isConfirmed);
+      await audit("departure_confirmed", "departure", input.data.id, input.data.isConfirmed ? "Marked as a confirmed departure" : "No longer marked as confirmed");
+      return { message: input.data.isConfirmed ? "The website now says “Confirmed departure” for this date." : "The “Confirmed departure” badge is off for this date." };
     }
 
     case "departure.status": {

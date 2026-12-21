@@ -22,11 +22,26 @@ describe("calendar dates never shift a day", () => {
   });
 
   it("new date defaults: return date, booking cutoff 2 days before 6 PM IST, comfort deadline 3 days before", () => {
-    const d = defaultsFor("2026-12-04", 3);
+    const d = defaultsFor("2026-12-04", 3, Date.parse("2026-11-01T00:00:00Z"));
     expect(d.endDate).toBe("2026-12-06");
     expect(d.bookingCutoffAt).toBe(istInstant("2026-12-02", "18:00"));
     expect(new Date(d.bookingCutoffAt).toISOString()).toBe("2026-12-02T12:30:00.000Z");
     expect(d.preferenceDeadlineAt).toBe("2026-12-01T12:30:00.000Z");
+  });
+
+  it("any date from tomorrow on is open for booking when added: the closing time moves later for near dates", () => {
+    const now = Date.parse("2026-12-21T09:00:00+05:30");
+    for (const start of ["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"]) {
+      const d = defaultsFor(start, 2, now);
+      const startsAt = Date.parse(`${start}T00:00:00+05:30`);
+      expect(Date.parse(d.bookingCutoffAt), start).toBeGreaterThan(now);
+      // The database accepts: close <= start, comfort requests <= close.
+      expect(Date.parse(d.bookingCutoffAt), start).toBeLessThanOrEqual(startsAt);
+      expect(Date.parse(d.preferenceDeadlineAt), start).toBeGreaterThan(now);
+      expect(Date.parse(d.preferenceDeadlineAt), start).toBeLessThanOrEqual(Date.parse(d.bookingCutoffAt));
+    }
+    // Late the evening before: still open until midnight.
+    expect(defaultsFor("2026-12-22", 1, Date.parse("2026-12-21T21:00:00+05:30")).bookingCutoffAt).toBe(istInstant("2026-12-22", "00:00"));
   });
 
   it("suggests readable departure codes", () => {

@@ -18,6 +18,7 @@ const LIMITS: Record<string, { ext: string; maxBytes: number; kind: "photo" | "v
   "image/png": { ext: "png", maxBytes: 15 * 1024 * 1024, kind: "photo" },
   "image/webp": { ext: "webp", maxBytes: 15 * 1024 * 1024, kind: "photo" },
   "image/avif": { ext: "avif", maxBytes: 15 * 1024 * 1024, kind: "photo" },
+  "image/gif": { ext: "gif", maxBytes: 8 * 1024 * 1024, kind: "photo" },
   "video/mp4": { ext: "mp4", maxBytes: 20 * 1024 * 1024, kind: "video" },
   "video/webm": { ext: "webm", maxBytes: 20 * 1024 * 1024, kind: "video" },
 };
@@ -31,6 +32,19 @@ function safeBaseName(name: string): string {
       .replace(/^-|-$/g, "")
       .slice(0, 40) || "file"
   );
+}
+
+/** The media store was first set up without GIFs: add the type once, keeping every other rule as it is. */
+async function allowGif(admin: ReturnType<typeof createSupabaseAdminClient>): Promise<void> {
+  const { data: bucket } = await admin.storage.getBucket(BUCKET);
+  const types = bucket?.allowed_mime_types;
+  if (!bucket || !types || types.includes("image/gif")) return;
+  const { error } = await admin.storage.updateBucket(BUCKET, {
+    public: bucket.public,
+    fileSizeLimit: bucket.file_size_limit ?? null,
+    allowedMimeTypes: [...types, "image/gif"],
+  });
+  if (error) console.error("[media] could not allow GIF uploads:", error.message);
 }
 
 export async function POST(request: NextRequest) {
@@ -58,7 +72,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Only JPG, PNG, WebP or AVIF photos and MP4 or WebM videos. (iPhone .MOV videos: save or share them as MP4 first.)",
+          "Only JPG, PNG, WebP, AVIF or GIF pictures and MP4 or WebM videos. (iPhone .MOV videos: save or share them as MP4 first.)",
       },
       { status: 400 }
     );
@@ -70,7 +84,9 @@ export async function POST(request: NextRequest) {
         error:
           rule.kind === "video"
             ? `Videos can be up to 20 MB (this one is ${mb} MB). Trim it or export it at 720p.`
-            : `Photos can be up to 15 MB (this one is ${mb} MB).`,
+            : type === "image/gif"
+              ? `GIFs can be up to 8 MB (this one is ${mb} MB). An MP4 video of the same clip is about ten times smaller and looks better.`
+              : `Photos can be up to 15 MB (this one is ${mb} MB).`,
       },
       { status: 400 }
     );
@@ -79,6 +95,7 @@ export async function POST(request: NextRequest) {
   const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const path = `${FOLDER}/${stamp}-${safeBaseName(name)}-${crypto.randomBytes(3).toString("hex")}.${rule.ext}`;
   const admin = createSupabaseAdminClient();
+  if (type === "image/gif") await allowGif(admin);
   const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
   if (error || !data?.signedUrl) {
     return NextResponse.json({ error: `Could not start the upload: ${error?.message ?? "no upload link"}` }, { status: 409 });

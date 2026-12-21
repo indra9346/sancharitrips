@@ -5,6 +5,8 @@
  */
 
 /** Longest story the editor allows (formatting marks included). */
+import { isPageLink } from "@/lib/page-link";
+
 export const BLOG_BODY_MAX = 20000;
 
 export interface BlogPost {
@@ -21,6 +23,8 @@ export interface BlogPost {
   posterUrl: string;
   /** The trip this story is about (its page gets a "See dates" button), or null. */
   tripSlug: string | null;
+  /** Where a tap on the cover goes. Empty = the booking box of the story's trip. */
+  bannerLink?: string;
   /** YYYY-MM-DD, newest first. */
   publishedOn: string;
   published: boolean;
@@ -84,6 +88,7 @@ export function mergeBlogPosts(saved: unknown): BlogPost[] {
       videoUrl,
       posterUrl: poster,
       tripSlug: typeof v.tripSlug === "string" && /^[a-z0-9][a-z0-9-]{0,119}$/.test(v.tripSlug) ? v.tripSlug : null,
+      bannerLink: typeof v.bannerLink === "string" && isPageLink(v.bannerLink) ? v.bannerLink : "",
       publishedOn: /^\d{4}-\d{2}-\d{2}$/.test(String(v.publishedOn ?? "")) ? String(v.publishedOn) : "2026-01-01",
       published: v.published !== false,
     });

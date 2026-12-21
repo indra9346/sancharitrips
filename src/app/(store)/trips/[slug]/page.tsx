@@ -8,8 +8,9 @@ import {
   CalendarDays,
   Check,
   Clock,
-  MapPin,
+  Footprints,
   Mountain,
+  TrendingUp,
   Navigation,
   ShieldCheck,
   Sparkles,
@@ -32,11 +33,13 @@ import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
 import { TrackView } from "@/components/analytics/TrackView";
 import { rupees, tripItem } from "@/lib/analytics";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
-import { advanceTerms, calculateBookingPricing, formatINR } from "@/lib/currency";
+import { formatINR } from "@/lib/currency";
+import { DateStatus } from "@/components/DateStatus";
+import { NO_EXTRAS, altitudeLabel, trekDistanceLabel } from "@/lib/trip-extras";
 import { OfferPrice } from "@/components/OfferPrice";
 import { PickupPointsList } from "@/components/PickupPointsList";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
-import { formatTripDates, formatTripDay, formatTripLength } from "@/lib/trip-dates";
+import { formatTripDates, formatTripLength } from "@/lib/trip-dates";
 import { nextOpenDeparture, seatSummary, wholeCarOpen, wholeCarPricePaise } from "@/lib/trip-facts";
 import {
   getDepartureSeatMap,
@@ -195,26 +198,6 @@ export default async function TripDetailPage({
   const nextDates = nextOpen ? formatTripDates(nextOpen.startDate, nextOpen.endDate, { weekday: true }) : null;
   // The whole car on that date, priced exactly as the booking box and the server price it.
   const wholeCarPaise = nextOpen && wholeCarOpen(nextOpen) ? wholeCarPricePaise(trip, nextOpen, settings.bookingPolicy) : null;
-  // What reserving one seat on that date costs now, when the date offers an advance.
-  const nextAdvance = (() => {
-    if (!nextOpen) return null;
-    const terms = advanceTerms({
-      tripDepositPercent: trip.depositPercent,
-      tripBalanceDueDaysBefore: trip.balanceDueDaysBefore,
-      bookingPolicy: settings.bookingPolicy,
-      startDate: nextOpen.startDate,
-    });
-    if (!terms.available || !terms.balanceDueDate) return null;
-    const one = calculateBookingPricing({
-      trip,
-      priceOverridePaise: nextOpen.priceOverridePaise,
-      bookingMode: "batch_seats",
-      seatsRequested: 1,
-      payDepositOnly: true,
-      bookingPolicy: settings.bookingPolicy,
-    });
-    return one.balanceLaterPaise > 0 ? { payNowPaise: one.payNowPaise, balancePaise: one.balanceLaterPaise, by: formatTripDay(terms.balanceDueDate) } : null;
-  })();
   const chatText = `Hi Sanchari team, I have a question about the ${trip.title} trip.`;
   const whatsappUrl = settings.socialLinks.whatsappNumber
     ? `https://wa.me/${settings.socialLinks.whatsappNumber}?text=${encodeURIComponent(chatText)}`
@@ -222,6 +205,13 @@ export default async function TripDetailPage({
 
   const structuredData = tripJsonLd(item, price);
   const answers = tripAnswers(item, settings);
+  // Trek facts, the owner's own questions and this trip's cancellation rules (Admin → Trips).
+  const extras = trip.extras ?? NO_EXTRAS;
+  const slabs = extras.cancellation.length > 0 ? extras.cancellation : settings.bookingPolicy.cancellationSlabs;
+  const faqs = [
+    ...extras.faqs.map((f, i) => ({ id: `own-${i}`, question: f.question, answer: f.answer.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) })),
+    ...answers,
+  ];
 
   // Internal links: the other trips, and the stories told about this one (Admin → Blog → trip).
   const otherTrips = allTrips.filter((t) => t.trip.id !== trip.id);
@@ -241,8 +231,8 @@ export default async function TripDetailPage({
     <div className={`${theme} mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(structuredData) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(breadcrumb) }} />
-      {answers.length > 0 && (
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd(plainAnswers(answers))) }} />
+      {faqs.length > 0 && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(faqJsonLd([...extras.faqs, ...plainAnswers(answers)])) }} />
       )}
       <TrackView
         name="view_trip"
@@ -284,6 +274,16 @@ export default async function TripDetailPage({
               <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-forest-900 ring-1 ring-stone-200">
                 <Mountain className="h-3.5 w-3.5" aria-hidden="true" /> {trip.difficulty}
               </span>
+              {extras.trekKm !== null && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-forest-900 ring-1 ring-stone-200">
+                  <Footprints className="h-3.5 w-3.5" aria-hidden="true" /> {trekDistanceLabel(extras.trekKm)}
+                </span>
+              )}
+              {extras.altitudeM !== null && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-forest-900 ring-1 ring-stone-200">
+                  <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" /> {altitudeLabel(extras.altitudeM)}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-forest-900 ring-1 ring-stone-200">
                 <Users className="h-3.5 w-3.5" aria-hidden="true" /> Max 6 per car
               </span>
@@ -304,11 +304,13 @@ export default async function TripDetailPage({
                 </p>
                 {nextOpen && nextDates ? (
                   <ul className="mt-1 space-y-0.5 text-sm text-ink-900/80">
+                    <li>
+                      <DateStatus dep={nextOpen} className="py-1" />
+                    </li>
                     <li className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-semibold text-ink-900">{nextDates}</span>
                       <span className={seatSummary(nextOpen).tone === "few" ? "font-semibold text-copper-700" : "text-forest-700"}>{seatSummary(nextOpen).label}</span>
                     </li>
-                    {nextAdvance && <li>{`Reserve with ${formatINR(nextAdvance.payNowPaise)} now, balance ${formatINR(nextAdvance.balancePaise)} by ${nextAdvance.by}`}</li>}
                     {wholeCarPaise !== null && <li>{`Whole car for your group: ${formatINR(wholeCarPaise)}`}</li>}
                   </ul>
                 ) : (
@@ -487,34 +489,42 @@ export default async function TripDetailPage({
                 </div>
               )}
             </div>
-            {settings.bookingPolicy.cancellationSlabs.length > 0 && (
-              <div className="rounded-2xl border border-stone-200 bg-white/80 p-4">
-                <p className="font-display text-base font-semibold text-forest-900">
-                  Cancellation &amp; reschedule{settings.legalDrafts.ownerReviewRequired ? " (draft)" : ""}
-                </p>
-                <ul className="mt-1.5 space-y-1 text-sm text-ink-900/75">
-                  {settings.bookingPolicy.cancellationSlabs.map((slab) => (
-                    <li key={slab.label}>
-                      <strong className="text-ink-900">{slab.label}:</strong> {slab.refundNote}
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/policies#refunds" className="mt-1 inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-copper-700 hover:underline">
-                  Full refund policy <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            )}
           </section>
 
-          {/* Short answers from the live data above (lib/trip-answers.ts): for visitors in a hurry,
+          {/* Cancellation rules: this trip's own, or the site's (Admin → Trips / Booking rules). */}
+          {slabs.length > 0 && (
+            <section id="cancellation" className="scroll-mt-24 space-y-4" aria-labelledby="cancellation-heading">
+              <h2 id="cancellation-heading" className="font-display text-2xl font-semibold text-forest-900">
+                Cancellation policy
+              </h2>
+              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white/90 shadow-[var(--shadow-soft)]">
+                <dl className="divide-y divide-stone-200 text-sm">
+                  {slabs.map((slab) => (
+                    <div key={slab.label} className="grid gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[0.9fr_1.1fr]">
+                      <dt className="font-semibold text-ink-900">{slab.label}</dt>
+                      <dd className="leading-relaxed text-ink-900/80">{slab.refundNote}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="flex flex-wrap items-center gap-x-3 border-t border-stone-200 bg-cream-100/60 px-4 py-1.5 text-xs">
+                  {settings.legalDrafts.ownerReviewRequired && <span className="font-semibold text-stone-600">Draft</span>}
+                  <Link href="/policies#refunds" className="inline-flex min-h-9 items-center gap-1 font-semibold text-copper-700 hover:underline">
+                    Full refund policy <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* The owner's own questions first, then short answers from the live data above (lib/trip-answers.ts): for visitors in a hurry,
               Google's answer boxes and AI assistants. */}
-          {answers.length > 0 && (
+          {faqs.length > 0 && (
             <section id="answers" className="scroll-mt-24 space-y-4" aria-labelledby="answers-heading">
               <h2 id="answers-heading" className="font-display text-2xl font-semibold text-forest-900">
-                Quick answers
+                Questions about this trip
               </h2>
               <div className="space-y-3">
-                {answers.map((a, i) => (
+                {faqs.map((a, i) => (
                   <details key={a.id} open={i < 2} className="group rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
                     <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between gap-4">
                       <h3 className="font-display text-base font-semibold text-forest-900">{a.question}</h3>
@@ -557,6 +567,8 @@ export default async function TripDetailPage({
         whatsappUrl={whatsappUrl ?? null}
         priceLabel={`From ${formatINR(fromPaise)}`}
         dateLabel={nextOpen ? formatTripDates(nextOpen.startDate, nextOpen.endDate) : null}
+        seatsLabel={nextOpen ? seatSummary(nextOpen).label : null}
+        fewSeats={nextOpen ? seatSummary(nextOpen).tone === "few" : false}
         canBook={Boolean(nextOpen)}
       />
 

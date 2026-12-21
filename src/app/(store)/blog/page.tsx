@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { BlogCardImage, BlogCover } from "@/components/blog/BlogCover";
-import { visiblePosts } from "@/lib/blog";
+import { visiblePosts, type BlogPost } from "@/lib/blog";
+import { blogCoverLink } from "@/lib/blog-link";
 import { blogPlainText } from "@/lib/blog-format";
-import { getSiteSettings } from "@/lib/data/repository";
+import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
 import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
 
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
@@ -18,7 +19,9 @@ const postDate = (iso: string) => DATE.format(new Date(`${iso}T12:00:00Z`));
 const readMinutes = (text: string) => Math.max(1, Math.round(blogPlainText(text).split(/\s+/).filter(Boolean).length / 200));
 
 export default async function BlogPage() {
-  const { settings } = await getSiteSettings();
+  const [{ settings }, { trips }] = await Promise.all([getSiteSettings(), getPublishedTripsWithDetails()]);
+  // A tap on a story's picture opens its trip's dates (or the link chosen in Admin); its title opens the story.
+  const coverHref = (p: BlogPost) => blogCoverLink(p, trips.map((t) => t.trip.slug)) ?? `/blog/${p.id}`;
   const posts = visiblePosts(settings.blogPosts ?? []);
   const [featured, ...rest] = posts;
 
@@ -42,7 +45,7 @@ export default async function BlogPage() {
               {featured.videoUrl ? (
                 <BlogCover videoUrl={featured.videoUrl} posterUrl={featured.posterUrl} title={featured.title} priority />
               ) : (
-                <Link href={`/blog/${featured.id}`} aria-label={featured.title} className="group block">
+                <Link href={coverHref(featured)} aria-label={featured.title} className="group block">
                   <BlogCover videoUrl="" posterUrl={featured.posterUrl} title={featured.title} priority className="transition duration-500 group-hover:shadow-[0_34px_80px_-30px_rgb(13_95_107/0.75)]" />
                 </Link>
               )}
@@ -78,20 +81,19 @@ export default async function BlogPage() {
               <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {rest.map((p) => (
                   <li key={p.id} className="min-w-0">
-                    <Link
-                      href={`/blog/${p.id}`}
-                      className="group card-theme theme-brand block h-full overflow-hidden rounded-3xl shadow-[var(--shadow-soft)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]"
-                    >
-                      <BlogCardImage posterUrl={p.posterUrl} hasVideo={Boolean(p.videoUrl)} videoUrl={p.videoUrl} title={p.title} />
-                      <div className="space-y-1.5 p-4">
+                    <article className="group card-theme theme-brand block h-full overflow-hidden rounded-3xl shadow-[var(--shadow-soft)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                      <Link href={coverHref(p)} aria-label={p.title} className="block">
+                        <BlogCardImage posterUrl={p.posterUrl} hasVideo={Boolean(p.videoUrl)} videoUrl={p.videoUrl} title={p.title} />
+                      </Link>
+                      <Link href={`/blog/${p.id}`} className="block space-y-1.5 p-4">
                         <p className="text-xs font-semibold text-stone-600">
                           {postDate(p.publishedOn)}
                           {p.body ? ` · ${readMinutes(p.body)} min read` : ""}
                         </p>
                         <h3 className="font-display text-lg leading-snug font-semibold text-forest-900 group-hover:underline">{p.title}</h3>
                         {p.excerpt && <p className="line-clamp-3 text-sm text-stone-600">{p.excerpt}</p>}
-                      </div>
-                    </Link>
+                      </Link>
+                    </article>
                   </li>
                 ))}
               </ul>

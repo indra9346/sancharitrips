@@ -8,6 +8,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { ExternalLink, Eye, EyeOff, Film, ImageIcon, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
+import { LinkField } from "@/components/admin/LinkField";
 import { BlogVideo } from "@/components/blog/BlogVideo";
 import { blogIdFrom, isSafeMediaLink, mergeBlogPosts, type BlogPost } from "@/lib/blog";
 import { localISODate } from "@/lib/dates";
@@ -229,6 +230,15 @@ export function BlogManager({ editor, canEdit }: { editor: Editor; canEdit: bool
               />
             </label>
           </div>
+          <LinkField
+            editor={editor}
+            label="A tap on the cover opens"
+            description="The story’s title always opens the story."
+            emptyLabel={draft.tripSlug ? "The dates and seats of this story’s trip (recommended)" : "The story itself"}
+            value={draft.bannerLink ?? ""}
+            isDisabled={!canEdit}
+            onChange={(bannerLink) => setDraft({ ...draft, bannerLink })}
+          />
           <Switch label="Show on the website" value={draft.published} onChange={(v) => setDraft({ ...draft, published: v })} />
           <div className="flex flex-wrap gap-2 border-t border-stone-200 pt-3">
             <Button label={busy ? "Saving…" : "Save post"} variant="primary" isDisabled={busy || uploading !== null || !canEdit} onClick={() => void onSaveDraft()} />

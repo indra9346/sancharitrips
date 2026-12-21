@@ -6,6 +6,7 @@ import { ExternalLink, Film, ImageIcon, Images, Plus, RotateCcw, Sparkles, Trash
 import { useRef, useState } from "react";
 import { MediaLibrary } from "@/components/admin/MediaLibrary";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
+import { LinkField } from "@/components/admin/LinkField";
 import { uploadMedia } from "@/lib/admin/upload-media";
 import {
   BANNER_PAGE_INFO,
@@ -30,8 +31,11 @@ type NoticeState = { kind: "ok" | "error"; text: string } | null;
 const PICTURE_TYPES = "image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif";
 const VIDEO_TYPES = "video/mp4,video/webm";
 
+/** Sent with every message from a picture box. */
+export type MediaNotice = NoticeState;
+
 /** One replaceable picture or video: preview, Upload / Pick from Media library / Use built-in. */
-function MediaSlot({
+export function MediaSlot({
   label,
   hint,
   kind,
@@ -44,10 +48,12 @@ function MediaSlot({
   preset,
   emptyLabel = "Built-in",
   clearLabel = "Use built-in",
+  saveLabel = "Save pictures & videos",
 }: {
   label: string;
   hint?: string;
-  kind: "video" | "image";
+  /** "any": a picture, a GIF or a video. */
+  kind: "video" | "image" | "any";
   value: string;
   /** What the website shows when nothing is set ("" = nothing extra). */
   builtIn: string;
@@ -60,6 +66,8 @@ function MediaSlot({
   /** For a slot with no built-in file (team photo, car photo): the tag when empty and the button that empties it. */
   emptyLabel?: string;
   clearLabel?: string;
+  /** The words on the page's save button, for the "press … to publish" messages. */
+  saveLabel?: string;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -76,7 +84,7 @@ function MediaSlot({
     try {
       const { url } = await uploadMedia(file, setProgress);
       onChange(url);
-      onNotice({ kind: "ok", text: `${label}: uploaded. Press “Save pictures & videos” to put it on the website.` });
+      onNotice({ kind: "ok", text: `${label}: uploaded. Press “${saveLabel}” to put it on the website.` });
     } catch (err) {
       onNotice({ kind: "error", text: err instanceof Error ? err.message : "Upload failed." });
     } finally {
@@ -138,7 +146,7 @@ function MediaSlot({
               icon={<Sparkles className="h-4 w-4" />}
               onClick={() => {
                 onChange(preset.url);
-                onNotice({ kind: "ok", text: `${label}: ready-made picture chosen. Press “Save pictures & videos” to put it on the website.` });
+                onNotice({ kind: "ok", text: `${label}: ready-made picture chosen. Press “${saveLabel}” to put it on the website.` });
               }}
             />
           )}
@@ -146,7 +154,7 @@ function MediaSlot({
           <input
             ref={fileRef}
             type="file"
-            accept={kind === "video" ? VIDEO_TYPES : PICTURE_TYPES}
+            accept={kind === "video" ? VIDEO_TYPES : kind === "any" ? `${PICTURE_TYPES},image/gif,${VIDEO_TYPES}` : `${PICTURE_TYPES},image/gif`}
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => {
@@ -162,15 +170,15 @@ function MediaSlot({
           <MediaLibrary
             canEdit={canEdit}
             compact
-            pickLabel={kind === "video" ? "Use this video" : "Use this picture"}
+            pickLabel={kind === "video" ? "Use this video" : kind === "any" ? "Use this file" : "Use this picture"}
             onPick={(url) => {
-              if ((kind === "video") !== isVideoLink(url)) {
+              if (kind !== "any" && (kind === "video") !== isVideoLink(url)) {
                 onNotice({ kind: "error", text: kind === "video" ? `${label}: pick a video.` : `${label}: pick a picture, not a video.` });
                 return;
               }
               onChange(url);
               setPicking(false);
-              onNotice({ kind: "ok", text: `${label}: chosen. Press “Save pictures & videos” to put it on the website.` });
+              onNotice({ kind: "ok", text: `${label}: chosen. Press “${saveLabel}” to put it on the website.` });
             }}
           />
         </div>
@@ -360,6 +368,11 @@ export function SiteMediaManager({ editor, canEdit }: { editor: Editor; canEdit:
                       onChange={(v) => setBanner(page, { video: v })}
                     />
                   </div>
+                  {(b.image || b.mobileImage || b.video) && (
+                    <div className="max-w-xl">
+                      <LinkField editor={editor} value={b.link} isDisabled={!canEdit} onChange={(link) => setBanner(page, { link })} />
+                    </div>
+                  )}
                 </div>
               );
             })}

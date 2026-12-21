@@ -24,13 +24,38 @@ export function nextListedDeparture<T extends DateFacts>(departures: readonly T[
 
 export type SeatTone = "open" | "few" | "full";
 
-/** Seat count in plain words, the same wording on every page. */
+/** Two seats or fewer left on a date = "Filling fast". */
+export const FILLING_FAST_AT = 2;
+
+/**
+ * Seats left in plain words, the same wording on every page. A date nobody has booked yet reads
+ * "6 seats open" (never "6 of 6"); after that "4 of 6 seats open", then "Only 2 seats left".
+ */
 export function seatSummary(d: Pick<PublicDepartureAvailability, "seatsRemaining" | "maxCapacity">): { tone: SeatTone; label: string } {
   const left = Math.max(0, d.seatsRemaining);
   if (left === 0) return { tone: "full", label: "Sold out" };
-  if (left === 1) return { tone: "few", label: "Last seat" };
-  if (left === 2) return { tone: "few", label: "Last 2 seats" };
-  return { tone: "open", label: `${left} of ${d.maxCapacity} seats open` };
+  if (left <= FILLING_FAST_AT) return { tone: "few", label: `Only ${left} ${left === 1 ? "seat" : "seats"} left` };
+  return { tone: "open", label: left >= d.maxCapacity ? `${left} seats open` : `${left} of ${d.maxCapacity} seats open` };
+}
+
+export type DateStatusKey = "available" | "confirmed" | "filling_fast" | "sold_out";
+export const DATE_STATUS_LABEL: Record<DateStatusKey, string> = {
+  available: "Available",
+  confirmed: "Confirmed departure",
+  filling_fast: "Filling fast",
+  sold_out: "Sold out",
+};
+
+/**
+ * The status of a date. Sold out and Filling fast come from the seats by themselves; Confirmed is
+ * set by the owner. A confirmed date that is filling fast says both.
+ */
+export function dateStatuses(d: Pick<PublicDepartureAvailability, "seatsRemaining" | "isConfirmed">): { key: DateStatusKey; label: string }[] {
+  const keys: DateStatusKey[] =
+    d.seatsRemaining <= 0
+      ? ["sold_out"]
+      : [...(d.isConfirmed ? (["confirmed"] as const) : []), ...(d.seatsRemaining <= FILLING_FAST_AT ? (["filling_fast"] as const) : d.isConfirmed ? [] : (["available"] as const))];
+  return keys.map((key) => ({ key, label: DATE_STATUS_LABEL[key] }));
 }
 
 const MONTH_INDEX: Record<string, number> = {

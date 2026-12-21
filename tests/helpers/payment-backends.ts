@@ -4,6 +4,7 @@
  *  - "local":    the in-memory demo store used when Supabase is not configured
  * Every scenario in upi-payments.test.ts runs against both, so the rules cannot drift apart.
  */
+import { advanceAmountPaise } from "@/lib/currency";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -470,7 +471,7 @@ export function createLocalBackend(): PaymentBackend {
         bookingMode: opts.mode ?? "batch_seats",
         seatsRequested: seats,
         pickupPointId: null,
-        payDepositOnly: Boolean(opts.deposit),
+        payDepositOnly: false,
         paymentProvider: "upi",
         travelers: travelers(seats),
         coTravelerPreference: "open_mixed",
@@ -478,6 +479,11 @@ export function createLocalBackend(): PaymentBackend {
         whatsappOptIn: false,
         preferredSeats: opts.preferred ?? null,
       });
+      // Advances are no longer sold; this is a booking made with one before that, which must still work.
+      if (opts.deposit) {
+        const saved = state().bookings.find((b) => b.id === booking.id)!;
+        saved.amountDuePaise = booking.amountDuePaise = advanceAmountPaise(booking.totalPaise, 30);
+      }
       return { bookingId: booking.id, amountDuePaise: booking.amountDuePaise, totalPaise: booking.totalPaise };
     },
 

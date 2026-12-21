@@ -1,3 +1,4 @@
+import { isPageLink } from "@/lib/page-link";
 import { isOptimizableImage } from "@/lib/media";
 
 /**
@@ -29,6 +30,8 @@ export interface BannerMedia {
   mobileImage: string;
   /** Silent looping video over the picture (optional). */
   video: string;
+  /** Where a tap on the banner goes (empty = nowhere). */
+  link: string;
 }
 
 export interface SiteMedia {
@@ -97,7 +100,7 @@ export const builtInBannerStill = (page: BannerPage) => `/media/banners/${BANNER
 /** Ready-made banner picture for each page (designed in Canva from free photos). Optional: the 3D scene stays until the owner picks it. */
 export const readyBannerPicture = (page: BannerPage) => `/media/banners/pages/${page}.jpg`;
 
-const EMPTY_BANNER: BannerMedia = { image: "", mobileImage: "", video: "" };
+const EMPTY_BANNER: BannerMedia = { image: "", mobileImage: "", video: "", link: "" };
 
 export const EMPTY_SITE_MEDIA: SiteMedia = {
   heroMode: "video",
@@ -150,7 +153,7 @@ export function mergeSiteMedia(saved: unknown): SiteMedia {
     banners: Object.fromEntries(
       BANNER_PAGES.map((p) => {
         const b = isObj(banners[p]) ? (banners[p] as Record<string, unknown>) : {};
-        return [p, { image: imageStr(b.image), mobileImage: imageStr(b.mobileImage), video: videoStr(b.video) }];
+        return [p, { image: imageStr(b.image), mobileImage: imageStr(b.mobileImage), video: videoStr(b.video), link: typeof b.link === "string" && isPageLink(b.link) ? b.link : "" }];
       })
     ) as Record<BannerPage, BannerMedia>,
     journeyVideo: videoStr(saved.journeyVideo),

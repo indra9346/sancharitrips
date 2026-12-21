@@ -52,7 +52,7 @@ export function BlogCardVideo({ src, poster }: { src: string; poster?: string })
       tabIndex={-1}
       aria-hidden="true"
       disablePictureInPicture
-      className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+      className="absolute inset-0 h-full w-full object-cover"
     />
   );
 }

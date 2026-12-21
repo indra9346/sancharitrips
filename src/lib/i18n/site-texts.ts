@@ -11,7 +11,7 @@ export interface SiteText {
   where: string;
 }
 
-const SKIP_KEYS = /(^id$|Id$|^slug$|Slug$|url$|Url$|Urls$|^code$|Code$|status$|Status$|type$|Type$|^theme$|^mode$|At$|Date$|^date$|Paise$|Percent$|Count$|^order$|sortOrder|Number$|number$|^email|Email$|^phone|Phone$|^placements$|^mediaType$|^difficulty$|^region$|^icon$|^emotion|guideMedia|^tripSlugs$|Days$|Minutes$|^isActive$|^key$)/;
+const SKIP_KEYS = /(^id$|Id$|^slug$|Slug$|url$|Url$|Urls$|^code$|Code$|status$|Status$|type$|Type$|^theme$|^mode$|At$|Date$|^date$|Paise$|Percent$|Count$|^order$|sortOrder|Number$|number$|^email|Email$|^phone|Phone$|^placements$|^mediaType$|^difficulty$|^region$|^icon$|^emotion|guideMedia|^tripSlugs$|Days$|Minutes$|^isActive$|^key$|^enabled$|^cards$|^headings$|^falling$|^garland$|^place$|^whatsappMessage$|^tags$|^bannerLink$|^link$)/;
 const LOOKS_MACHINE = /^(https?:\/\/|\/|#|[a-z0-9_-]+$|[\w.+-]+@[\w-]+\.|\+?\d[\d\s-]{5,}$|\d{4}-\d{2}-\d{2})/;
 
 const normalise = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -47,8 +47,10 @@ export function collectSiteTexts(input: {
   promotions?: ({ title: string } & Record<string, unknown>)[];
 }): SiteText[] {
   const out = new Map<string, string>();
+  const extras = (input.settings.tripExtras ?? {}) as Record<string, unknown>;
   for (const t of input.trips) {
     const where = `Trip: ${t.trip.title}`;
+    walk(extras[String(t.trip.id)], `${where} (questions & cancellation)`, out);
     walk(t.trip, where, out);
     walk(t.itinerary ?? [], `${where} (itinerary)`, out);
     walk(t.pickupPoints ?? [], `${where} (pickup points)`, out);
@@ -62,6 +64,7 @@ export function collectSiteTexts(input: {
     ["legalDrafts", "Legal pages"],
     ["assistant", "Chat guide"],
     ["blogPosts", "Blog"],
+    ["festivalThemes", "Festival themes"],
   ];
   for (const [key, label] of sections) walk(s[key], label, out);
   for (const p of input.promotions ?? []) walk(p, `Offer: ${p.title}`, out);

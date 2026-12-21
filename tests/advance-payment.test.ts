@@ -7,7 +7,7 @@ const POLICY = { allowDepositCheckout: false, depositPercent: 30, balanceDueDays
 /** 26 Nov 2026, 5 pm in India. */
 const NOW = Date.parse("2026-11-26T17:00:00+05:30");
 
-describe("advance (deposit) and balance: one rule everywhere", () => {
+describe("full payment only: one rule everywhere", () => {
   it("30% of ₹4,999 is ₹1,500 now and ₹3,499 later (the audit's own example)", () => {
     const pricing = calculateBookingPricing({
       trip: { basePricePaise: 419_900, privateGroupPricePaise: 2_299_900, privateDiscountPercent: 10, depositPercent: 30, balanceDueDaysBefore: 7 },
@@ -52,65 +52,15 @@ describe("advance (deposit) and balance: one rule everywhere", () => {
     expect(pricing.depositApplied).toBe(false);
   });
 
-  it("is offered while the balance date is still ahead, with that date", () => {
-    // Trip on 18 Dec, balance 7 days before = 11 Dec.
-    expect(advanceTerms({ tripDepositPercent: 30, bookingPolicy: POLICY, startDate: "2026-12-18", now: NOW })).toEqual({
-      available: true,
-      percent: 30,
-      balanceDueDate: "2026-12-11",
-      balanceDueDaysBefore: 7,
-      reason: "ok",
-    });
-    // Trip on 4 Dec: the balance is due 27 Nov, tomorrow. Still offered today...
-    expect(advanceTerms({ tripDepositPercent: 30, bookingPolicy: POLICY, startDate: "2026-12-04", now: NOW }).available).toBe(true);
-    // ...and no longer from 27 Nov on: the balance would already be due.
-    const nextDay = Date.parse("2026-11-27T00:05:00+05:30");
-    expect(advanceTerms({ tripDepositPercent: 30, bookingPolicy: POLICY, startDate: "2026-12-04", now: nextDay })).toEqual({
-      available: false,
-      percent: 30,
-      balanceDueDate: null,
-      balanceDueDaysBefore: 7,
-      reason: "too_close",
-    });
-  });
-
-  it("uses India's date, not the server's (UTC is 5½ hours behind)", () => {
-    // 00:30 on 27 Nov in India is still 26 Nov in UTC.
-    const justAfterMidnightIst = Date.parse("2026-11-27T00:30:00+05:30");
-    expect(new Date(justAfterMidnightIst).toISOString().slice(0, 10)).toBe("2026-11-26");
-    expect(advanceTerms({ tripDepositPercent: 30, bookingPolicy: POLICY, startDate: "2026-12-04", now: justAfterMidnightIst }).available).toBe(false);
-  });
-
-  it("a trip with no advance takes the full amount; the site rule applies only when switched on", () => {
-    expect(advanceTerms({ tripDepositPercent: null, bookingPolicy: POLICY, startDate: "2026-12-18", now: NOW })).toEqual({
-      available: false,
-      percent: null,
-      balanceDueDate: null,
-      balanceDueDaysBefore: 7,
-      reason: "full_only",
-    });
-    expect(advanceTerms({ tripDepositPercent: null, bookingPolicy: { ...POLICY, allowDepositCheckout: true }, startDate: "2026-12-18", now: NOW }).percent).toBe(30);
-    // The trip's own percentage wins over the site rule.
-    expect(advanceTerms({ tripDepositPercent: 50, bookingPolicy: { ...POLICY, allowDepositCheckout: true }, startDate: "2026-12-18", now: NOW }).percent).toBe(50);
-  });
-
-  it("the trip's own 'balance due N days before' wins over the site rule, like its advance %", () => {
-    const own = advanceTerms({ tripDepositPercent: 30, tripBalanceDueDaysBefore: 3, bookingPolicy: POLICY, startDate: "2026-12-04", now: NOW });
-    expect(own).toMatchObject({ available: true, balanceDueDate: "2026-12-01", balanceDueDaysBefore: 3 });
-    // No own number on the trip: the site rule (7 days) applies.
-    expect(advanceTerms({ tripDepositPercent: 30, tripBalanceDueDaysBefore: null, bookingPolicy: POLICY, startDate: "2026-12-18", now: NOW }).balanceDueDate).toBe("2026-12-11");
-    // The longer the notice, the earlier the advance closes.
-    expect(advanceTerms({ tripDepositPercent: 30, tripBalanceDueDaysBefore: 14, bookingPolicy: POLICY, startDate: "2026-12-04", now: NOW }).reason).toBe("too_close");
-  });
-
-  it("asking for the advance where it is not offered is refused with a message, never charged as another amount", () => {
-    const closed = advanceTerms({ tripDepositPercent: 30, bookingPolicy: POLICY, startDate: "2026-11-28", now: NOW });
-    expect(() => assertAdvanceAvailable(true, closed)).toThrow(/^ADVANCE_CLOSED: This trip leaves too soon/);
-    const none = advanceTerms({ tripDepositPercent: null, bookingPolicy: POLICY, startDate: "2026-12-18", now: NOW });
-    expect(() => assertAdvanceAvailable(true, none)).toThrow(/^ADVANCE_CLOSED: This trip takes the full amount/);
-    // Paying in full is always fine.
-    expect(() => assertAdvanceAvailable(false, closed)).not.toThrow();
-    expect(() => assertAdvanceAvailable(false, none)).not.toThrow();
+  it("is never offered, whatever the trip or the site settings say", () => {
+    for (const allowDepositCheckout of [true, false]) {
+      for (const tripDepositPercent of [null, 30, 50]) {
+        const terms = advanceTerms({ tripDepositPercent, tripBalanceDueDaysBefore: 3, bookingPolicy: { ...POLICY, allowDepositCheckout }, startDate: "2027-03-18", now: NOW });
+        expect(terms).toMatchObject({ available: false, percent: null, balanceDueDate: null, reason: "full_only" });
+        expect(() => assertAdvanceAvailable(true, terms)).toThrow(/^ADVANCE_CLOSED: This trip takes the full amount/);
+        expect(() => assertAdvanceAvailable(false, terms)).not.toThrow();
+      }
+    }
   });
 });
 
@@ -155,25 +105,14 @@ describe("seat hold (preview store) follows the advance rule", () => {
     expect(booking.balanceDueAt).toBeNull();
   });
 
-  it("a trip with a 30% advance holds the seat for the rounded advance and dates the balance", () => {
+  it("a trip that still has an old 30% advance saved takes the full amount too", () => {
     const id = futureDeparture(40);
     const state = getDemoState();
     const dep = state.departures.find((d) => d.id === id)!;
     state.trips.find((t) => t.id === dep.tripId)!.depositPercent = 30;
-    dep.priceOverridePaise = 499_900;
-    const { booking } = hold(id, true);
-    expect(booking.totalPaise).toBe(499_900);
-    expect(booking.amountDuePaise).toBe(150_000);
-    // The balance is dated 7 days before the trip, the same day the booking box shows.
-    expect(booking.balanceDueAt).toBe(`${new Date(Date.parse(dep.startDate) - 7 * 86_400_000).toISOString().slice(0, 10)}T00:00:00.000Z`);
-  });
-
-  it("the same trip refuses the advance once it leaves within the balance window", () => {
-    const id = futureDeparture(3);
-    const state = getDemoState();
-    const dep = state.departures.find((d) => d.id === id)!;
-    state.trips.find((t) => t.id === dep.tripId)!.depositPercent = 30;
-    expect(() => hold(id, true)).toThrow(/^ADVANCE_CLOSED: This trip leaves too soon/);
-    expect(hold(id, false).booking.amountDuePaise).toBeGreaterThan(0);
+    state.settings.bookingPolicy.allowDepositCheckout = true;
+    expect(() => hold(id, true)).toThrow(/^ADVANCE_CLOSED/);
+    const { booking } = hold(id, false);
+    expect(booking.amountDuePaise).toBe(booking.totalPaise);
   });
 });

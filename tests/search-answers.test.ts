@@ -59,8 +59,8 @@ describe("public pages are readable without JavaScript", () => {
 
   it("the trip page shows the same answers it puts in its structured data", () => {
     const src = readFileSync(join(process.cwd(), "src/app/(store)/trips/[slug]/page.tsx"), "utf8");
-    expect(src).toContain("faqJsonLd(plainAnswers(answers))");
-    expect(src).toContain("answers.map(");
+    expect(src).toContain("faqJsonLd([...extras.faqs, ...plainAnswers(answers)])");
+    expect(src).toContain("faqs.map(");
   });
 });
 
@@ -68,7 +68,7 @@ describe("quick answers on a trip page", () => {
   it("come from the live price, dates and lists", () => {
     const t = trip();
     expect(get(t, "price")).toBe("From ₹6,599 per seat for 2 days / 1 night, by road from Bengaluru. At most 6 travellers share one car.");
-    expect(get(t, "dates")).toBe("The next open date is 14–15 Jan 2027, with 4 of 6 seats open.");
+    expect(get(t, "dates")).toBe("The next open date is 14–15 Jan 2027.");
     expect(get(t, "included")).toBe("Included: 1 night stay; Tolls and parking. Not included: Meals.");
     expect(get(t, "pickup")).toContain("Majestic, MG Road and Silk Board.");
     expect(get(t, "cancel")).toContain("14+ days before departure: Refund 100%.");

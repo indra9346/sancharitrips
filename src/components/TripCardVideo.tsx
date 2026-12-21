@@ -64,7 +64,7 @@ export function TripCardVideo({ src }: { src: string }) {
       aria-hidden="true"
       disablePictureInPicture
       onPlaying={() => setShown(true)}
-      className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale,transform] duration-700 group-hover:scale-[1.03] ${shown ? "opacity-100" : "opacity-0"}`}
+      className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale,transform] duration-700 ${shown ? "opacity-100" : "opacity-0"}`}
     />
   );
 }

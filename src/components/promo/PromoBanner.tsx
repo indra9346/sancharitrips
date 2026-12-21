@@ -61,6 +61,27 @@ export function OfferTerms({ promo, className = "" }: { promo: Pick<Promotion, "
   );
 }
 
+/** The offer's picture as a link to where its button goes (screen readers and keyboards use the button). */
+export function PromoPictureLink({ promo, onDone, children, className = "absolute inset-0 z-[4]" }: { promo: Promotion; onDone?: () => void; children?: React.ReactNode; className?: string }) {
+  if (!promo.ctaUrl) return children ?? null;
+  const href = promoHref(promo);
+  const onClick = (e: React.MouseEvent) => {
+    trackPromo(promo.id, "click");
+    onDone?.();
+    scrollIfSamePage(e, href);
+  };
+  const a11y = children ? {} : ({ "aria-hidden": true } as const);
+  return href.startsWith("/") ? (
+    <Link href={href} onClick={onClick} tabIndex={-1} className={className} {...a11y}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} target="_blank" rel="noopener noreferrer" onClick={onClick} tabIndex={-1} className={className} {...a11y}>
+      {children}
+    </a>
+  );
+}
+
 export function PromoCta({ promo, className, onDone }: { promo: Promotion; className: string; onDone?: () => void }) {
   if (!promo.ctaLabel || !promo.ctaUrl) return null;
   const href = promoHref(promo);
@@ -144,6 +165,7 @@ export function PromoBanner({ promotions: sent, className = "", preview = false 
       <div key={current.id} className="promo-enter grid md:grid-cols-[1.1fr_1fr]">
         <div className="relative aspect-[16/9] w-full md:aspect-auto md:min-h-[300px]">
           <PromoMedia promo={current} sizes="(min-width: 768px) 55vw, 100vw" sound />
+          {!preview && <PromoPictureLink promo={current} />}
         </div>
         <div className="flex flex-col justify-center gap-3 p-5 text-white sm:p-7 md:p-9" aria-live={paused ? "off" : "polite"}>
           {current.badge && (
@@ -151,7 +173,15 @@ export function PromoBanner({ promotions: sent, className = "", preview = false 
               {current.badge}
             </span>
           )}
-          <p className="font-display text-2xl leading-tight font-semibold sm:text-3xl">{current.title}</p>
+          <p className="font-display text-2xl leading-tight font-semibold sm:text-3xl">
+            {preview ? (
+              current.title
+            ) : (
+              <PromoPictureLink promo={current} className="">
+                {current.title}
+              </PromoPictureLink>
+            )}
+          </p>
           {current.message && <p className="text-sm leading-relaxed text-white/90 sm:text-base">{current.message}</p>}
           <OfferTerms promo={current} className="text-xs font-semibold text-white/85" />
           <PromoCta

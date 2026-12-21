@@ -3,7 +3,7 @@ import { shortenAtWord } from "@/lib/ad-ticker";
 import { calculateBookingPricing } from "@/lib/currency";
 import { couponCustomerMessage, paymentErrorMessage } from "@/lib/payments/upi";
 import { clockMinutes, duplicatePickupPlaces, formatPickupTime, pickupTimeConflicts } from "@/lib/pickup";
-import { clearDaysBetween, scheduleWarnings, summarizeDates, type ScheduleDate } from "@/lib/schedule-guard";
+import { scheduleWarnings, summarizeDates, type ScheduleDate } from "@/lib/schedule-guard";
 import { percentOff, seatPricePaise, strikePricePaise, tripPriceInfo } from "@/lib/trip-price";
 import { departureSaveSchema, tripSaveSchema } from "@/lib/admin/content-schemas";
 import type { PickupPoint, SiteSettings } from "@/lib/types";
@@ -133,16 +133,11 @@ describe("3 & 7. Dates & seats summary and schedule warnings", () => {
     expect(summarizeDates(rows, "2099-01-01")).toEqual({ total: 4, shown: 3, hidden: 1, full: 1, seatsOpen: 6 + 0 + 4 });
   });
 
-  it("warns on overlap and on fewer than 3 clear days, not on a good gap", () => {
+  it("never minds what other trips run on the same days (several cars)", () => {
     const others = [d({ departureId: "x", tripTitle: "Hampi", startDate: "2099-01-10", endDate: "2099-01-12" })];
-    const overlap = scheduleWarnings(d({ startDate: "2099-01-12", endDate: "2099-01-13" }), others, null);
-    expect(overlap.map((w) => w.kind)).toContain("overlap");
-    const tight = scheduleWarnings(d({ startDate: "2099-01-14", endDate: "2099-01-15" }), others, null);
-    expect(tight.map((w) => w.kind)).toEqual(["gap"]);
-    expect(clearDaysBetween("2099-01-12", "2099-01-14")).toBe(1);
-    expect(scheduleWarnings(d({ startDate: "2099-01-16", endDate: "2099-01-17" }), others, null)).toEqual([]);
-    // Hidden or cancelled dates don't block the car.
-    expect(scheduleWarnings(d({ startDate: "2099-01-11", endDate: "2099-01-11" }), [{ ...others[0], status: "cancelled" }], null)).toEqual([]);
+    for (const [startDate, endDate] of [["2099-01-10", "2099-01-12"], ["2099-01-12", "2099-01-13"], ["2099-01-13", "2099-01-14"]]) {
+      expect(scheduleWarnings(d({ startDate, endDate }), others, null)).toEqual([]);
+    }
   });
 
   it("warns when a date's price differs from the trip price and when minimums differ", () => {

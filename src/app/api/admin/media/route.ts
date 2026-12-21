@@ -73,6 +73,21 @@ async function usageIndex(): Promise<Map<string, string[]>> {
     if (post.videoUrl) add(String(post.videoUrl), `Blog “${String(post.title ?? "")}” (video)`);
     if (post.posterUrl) add(String(post.posterUrl), `Blog “${String(post.title ?? "")}” (cover)`);
   }
+  // Festival themes, and the site's own pictures and videos: every link inside them counts as used.
+  const { data: rows } = await admin.from("site_settings").select("key, value").in("key", ["festival_themes", "site_media"]);
+  for (const row of rows ?? []) {
+    const label = row.key === "festival_themes" ? "Festival theme" : "Site pictures & videos";
+    const walk = (v: unknown, name: string): void => {
+      if (typeof v === "string") {
+        if (v.startsWith("https://")) add(v, name);
+      } else if (Array.isArray(v)) v.forEach((x) => walk(x, name));
+      else if (v && typeof v === "object") {
+        const own = (v as { name?: unknown; decor?: unknown }).decor ? String((v as { name?: unknown }).name ?? "") : "";
+        Object.values(v).forEach((x) => walk(x, own ? `${label} “${own}”` : name));
+      }
+    };
+    walk(row.value, label);
+  }
   return index;
 }
 

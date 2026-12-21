@@ -1,3 +1,22 @@
+import { TRIP_TAGS } from "@/lib/trip-extras";
+import { isPageLink } from "@/lib/page-link";
+import {
+  AMOUNTS,
+  BANNER_LAYOUTS,
+  CARD_STYLES,
+  EMBLEMS,
+  FALLING,
+  GARLANDS,
+  HEADING_STYLES,
+  MAX_CHIPS,
+  MAX_THEMES,
+  PAGE_KEYS,
+  POPUP_REPEATS,
+  WATERMARK_PLACES,
+  WHERE,
+  isHexColor,
+  isMediaLink,
+} from "@/lib/festival-theme";
 import { GUIDE_EMOTIONS, type GuideEmotion } from "@/lib/assistant/types";
 import { isSafeMediaLink } from "@/lib/blog";
 import { DEFAULT_DEVELOPER_CREDIT, DEFAULT_DEVELOPER_CREDIT_URL, isHttpsUrl } from "@/lib/developer-credit";
@@ -48,6 +67,18 @@ export const videoLinkSchema = z.object({
     .refine((v) => /^https:\/\/[^\s]+$/i.test(v) || /^\/[^/]/.test(v), "Use an https:// link (Instagram, YouTube) or an uploaded video"),
 });
 
+export const tripExtrasSchema = z.object({
+  trekKm: z.number().min(0.1, "Trek distance: 0.1 km or more").max(200, "Trek distance: at most 200 km").nullable(),
+  altitudeM: z.number().int().min(1).max(9000, "Altitude: at most 9,000 m").nullable(),
+  tags: z.array(z.enum(TRIP_TAGS)).max(TRIP_TAGS.length).nullable(),
+  faqs: z
+    .array(z.object({ question: z.string().trim().min(3, "Each question needs at least 3 characters").max(200), answer: z.string().trim().min(2, "Each question needs an answer").max(1500) }))
+    .max(20, "At most 20 questions"),
+  cancellation: z
+    .array(z.object({ label: z.string().trim().min(2, "Each cancellation rule needs “When”").max(120), refundNote: z.string().trim().min(2, "Each cancellation rule needs “Refund”").max(300) }))
+    .max(10, "At most 10 cancellation rules"),
+});
+
 export const tripSaveSchema = z
   .object({
     id: z.string().guid().optional(),
@@ -65,15 +96,17 @@ export const tripSaveSchema = z
     summary: z.string().trim().min(10, "Summary needs at least 10 characters").max(2000),
     durationDays: z.number().int().min(1).max(14),
     durationNights: z.number().int().min(0).max(13),
-    difficulty: z.enum(["Easy", "Moderate", "Active"]),
+    difficulty: z.enum(["Easy", "Moderate", "Difficult"]),
     vibe: z.string().trim().min(2).max(80),
     basePricePaise: z.number().int().min(0).max(50_000_000, "Seat price must be at most ₹5,00,000"),
     privateGroupPricePaise: z.number().int().min(0).max(300_000_000).nullable(),
     privateDiscountPercent: z.number().int().min(0).max(40),
     /** Optional crossed-out "offer" price. Blank (null) = no crossed-out price. Never charged. */
     offerPricePaise: z.number().int().min(1).max(50_000_000).nullable().optional().default(null),
-    depositPercent: z.number().int().min(10).max(90).nullable(),
-    balanceDueDaysBefore: z.number().int().min(1).max(60),
+    /** Full payment only: always saved empty. Still accepted so an Admin tab opened earlier can save. */
+    depositPercent: z.number().nullable().optional().transform(() => null),
+    balanceDueDaysBefore: z.number().int().min(1).max(60).optional().default(7),
+    extras: tripExtrasSchema.optional(),
     pickupCity: z.string().trim().min(2).max(60),
     heroImageUrl: mediaUrl,
     galleryUrls: z.array(mediaUrl).max(12, "At most 12 gallery photos"),
@@ -155,6 +188,8 @@ export const departureSaveSchema = z.object({
   priceOverridePaise: z.number().int().min(0).max(50_000_000).nullable(),
   /** Optional crossed-out price for this date only (blank = the trip's own offer price). Never charged. */
   offerPricePaise: z.number().int().min(1).max(50_000_000).nullable().optional().default(null),
+  /** "Confirmed departure" on the website, set by hand. */
+  isConfirmed: z.boolean().optional(),
   isPublished: z.boolean(),
 }).superRefine((d, ctx) => {
   if (d.offerPricePaise != null && d.priceOverridePaise != null && d.offerPricePaise <= d.priceOverridePaise) {
@@ -187,7 +222,7 @@ export const bookingPolicySchema = z
     holdMinutes: z.number().int().min(5, "At least 5 minutes").max(60, "At most 60 minutes"),
     gstIncludedOrNote: z.string().trim().max(200),
     taxRatePercent: z.number().min(0).max(28),
-    allowDepositCheckout: z.boolean(),
+    allowDepositCheckout: z.boolean().transform(() => false),
     depositPercent: z.number().int().min(10).max(90),
     balanceDueDaysBefore: z.number().int().min(1).max(60),
     cancellationSlabs: z
@@ -402,6 +437,9 @@ const mediaLink = z
   .max(500)
   .refine((v) => v === "" || isSafeMediaLink(v), "Use a file from the Media library (or an https:// link).");
 
+/** Where a tap on a banner goes: a page of this site or an https:// link. Empty = the usual. */
+const bannerLink = z.string().trim().max(300, "Link is too long").refine((v) => v === "" || isPageLink(v), "Banner link: a page like /trips or an https:// link");
+
 /** Blog / trip stories: a video, a cover photo, or both (Admin → Website → Blog & videos). */
 export const blogPostsSchema = z
   .array(
@@ -414,6 +452,7 @@ export const blogPostsSchema = z
       videoUrl: mediaLink,
       posterUrl: mediaLink,
       tripSlug: z.string().trim().regex(/^[a-z0-9][a-z0-9-]{0,119}$/).nullable(),
+      bannerLink: bannerLink.optional().default(""),
       publishedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
       published: z.boolean(),
     })
@@ -432,7 +471,7 @@ const siteLink = z
   .refine((v) => v === "" || isSiteMediaLink(v), "Use a file uploaded to the Media library");
 const siteVideo = siteLink.refine((v) => v === "" || isVideoLink(v), "This needs a video (.mp4 or .webm)");
 const sitePicture = siteLink.refine((v) => v === "" || !isVideoLink(v), "This needs a picture, not a video");
-const bannerMediaSchema = z.object({ image: sitePicture, mobileImage: sitePicture, video: siteVideo });
+const bannerMediaSchema = z.object({ image: sitePicture, mobileImage: sitePicture, video: siteVideo, link: bannerLink.optional().default("") });
 
 export const siteMediaSchema = z.object({
   heroMode: z.enum(["video", "photo"]),
@@ -522,6 +561,112 @@ export const adTickerSchema = z.object({
     .max(MAX_TICKER_LINES, `At most ${MAX_TICKER_LINES} lines`),
 });
 
+const festivalMediaLink = z.string().trim().max(600).refine(isMediaLink, "Pictures and videos: pick a file from the media library, or use an https:// link");
+const festivalHref = z.string().trim().max(500).refine(isTickerLink, "Link: a page on this site (starts with /) or an https:// link");
+const festivalColor = z.string().refine(isHexColor, "Pick a colour");
+const festivalRatio = z.number().min(0.1).max(20).nullable().optional().default(null);
+const festivalMedia = z.object({
+  url: festivalMediaLink,
+  phoneUrl: festivalMediaLink,
+  posterUrl: festivalMediaLink,
+  alt: z.string().trim().max(160, "Picture description: at most 160 characters"),
+  ratio: festivalRatio,
+  phoneRatio: festivalRatio,
+});
+const festivalWhen = z.string().refine((v) => !Number.isNaN(Date.parse(v)), "Use a date and time").nullable();
+
+/** One festival or event theme (Admin → Festival themes). */
+export const festivalThemeSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+    name: z.string().trim().min(2, "Give the theme a name").max(60, "Theme name: at most 60 characters"),
+    enabled: z.boolean(),
+    startsAt: festivalWhen,
+    endsAt: festivalWhen,
+    colors: z.object({ from: festivalColor, to: festivalColor, accent: festivalColor }),
+    emblem: z.enum(EMBLEMS),
+    emblemUrl: festivalMediaLink,
+    pages: z.array(z.enum(PAGE_KEYS)).max(PAGE_KEYS.length),
+    style: z.object({
+      cards: z.enum(CARD_STYLES),
+      headings: z.enum(HEADING_STYLES),
+      headerLine: z.boolean(),
+      footerLine: z.boolean(),
+      pageTint: z.boolean(),
+      buttons: z.boolean(),
+      where: z.enum(WHERE),
+    }),
+    decor: z.object({
+      garland: z.enum(GARLANDS),
+      garlandUrl: festivalMediaLink,
+      falling: z.enum(FALLING),
+      fallingUrl: festivalMediaLink,
+      amount: z.enum(AMOUNTS),
+      seconds: z.number().int().min(0).max(600),
+      phones: z.boolean(),
+      where: z.enum(WHERE),
+    }),
+    banner: z.object({
+      show: z.boolean(),
+      layout: z.enum(BANNER_LAYOUTS),
+      media: festivalMedia,
+      badge: z.string().trim().max(40, "Banner tag: at most 40 characters"),
+      title: z.string().trim().max(90, "Banner heading: at most 90 characters"),
+      text: z.string().trim().max(260, "Banner text: at most 260 characters"),
+      buttonLabel: z.string().trim().max(30, "Banner button: at most 30 characters"),
+      buttonUrl: festivalHref,
+      where: z.enum(WHERE),
+    }),
+    popup: z.object({
+      show: z.boolean(),
+      media: festivalMedia,
+      badge: z.string().trim().max(40, "Pop-up tag: at most 40 characters"),
+      title: z.string().trim().max(90, "Pop-up heading: at most 90 characters"),
+      text: z.string().trim().max(260, "Pop-up text: at most 260 characters"),
+      form: z.boolean(),
+      chipsLabel: z.string().trim().max(60, "Question above the choices: at most 60 characters"),
+      chips: z.array(z.string().trim().min(1).max(40, "Each choice: at most 40 characters")).max(MAX_CHIPS, `At most ${MAX_CHIPS} choices`),
+      askPeople: z.boolean(),
+      askDates: z.boolean(),
+      buttonLabel: z.string().trim().min(2, "Write the pop-up button").max(30, "Pop-up button: at most 30 characters"),
+      buttonUrl: festivalHref,
+      thanksTitle: z.string().trim().min(2, "Write the thank-you heading").max(90),
+      thanksText: z.string().trim().max(200),
+      whatsapp: z.boolean(),
+      whatsappLabel: z.string().trim().max(50),
+      whatsappMessage: z.string().trim().max(200),
+      linkLabel: z.string().trim().max(40),
+      linkUrl: festivalHref,
+      laterLabel: z.string().trim().min(2, "Write the close button, for example “Not now”").max(30),
+      delaySeconds: z.number().int().min(1).max(120),
+      repeat: z.enum(POPUP_REPEATS),
+      where: z.enum(WHERE),
+    }),
+    watermark: z.object({
+      show: z.boolean(),
+      url: festivalMediaLink,
+      place: z.enum(WATERMARK_PLACES),
+      opacity: z.number().int().min(2).max(30),
+      size: z.number().int().min(10).max(90),
+      phones: z.boolean(),
+      where: z.enum(WHERE),
+    }),
+  })
+  .superRefine((t, ctx) => {
+    const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message: `${t.name}: ${message}` });
+    if (t.startsAt && t.endsAt && Date.parse(t.endsAt) <= Date.parse(t.startsAt)) issue(["endsAt"], "the end must be after the start.");
+    if (t.banner.show && !t.banner.title && !t.banner.media.url) issue(["banner", "title"], "the banner needs a heading or a picture.");
+    if (t.popup.show && !t.popup.title) issue(["popup", "title"], "the pop-up needs a heading.");
+  });
+
+export const festivalSettingsSchema = z.object({
+  enabled: z.boolean(),
+  themes: z
+    .array(festivalThemeSchema)
+    .max(MAX_THEMES, `At most ${MAX_THEMES} themes`)
+    .refine((all) => new Set(all.map((t) => t.id)).size === all.length, "Two themes share the same id. Remove one and add it again."),
+});
+
 export const customerAccountsSchema = z
   .object({
     enabled: z.boolean(),
@@ -551,6 +696,7 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("developer_credit"), value: developerCreditSchema }),
   z.object({ key: z.literal("analytics"), value: analyticsSettingsSchema }),
   z.object({ key: z.literal("ad_ticker"), value: adTickerSchema }),
+  z.object({ key: z.literal("festival_themes"), value: festivalSettingsSchema }),
   z.object({ key: z.literal("customer_accounts"), value: customerAccountsSchema }),
 ]);
 
@@ -579,6 +725,8 @@ export const contentActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("pickup.save"), data: pickupSaveSchema }),
   z.object({ action: z.literal("pickup.delete"), data: idOnly }),
   z.object({ action: z.literal("departure.save"), data: departureSaveSchema }),
+  z.object({ action: z.literal("departure.publish"), data: z.object({ ids: z.array(z.string().guid()).min(1).max(200), isPublished: z.boolean() }) }),
+  z.object({ action: z.literal("departure.confirm"), data: z.object({ id: z.string().guid(), isConfirmed: z.boolean() }) }),
   z.object({ action: z.literal("departure.status"), data: departureStatusSchema }),
   z.object({ action: z.literal("departure.delete"), data: idOnly }),
   z.object({ action: z.literal("settings.save"), data: settingsSaveSchema }),

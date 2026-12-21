@@ -6,7 +6,7 @@ export function Bone({ className = "" }: { className?: string }) {
 export function TripCardSkeleton() {
   return (
     <div className="card-soft overflow-hidden" aria-hidden="true">
-      <Bone className="aspect-[16/10] rounded-none" />
+      <Bone className="aspect-[16/9] rounded-none" />
       <div className="space-y-3 p-5">
         <Bone className="h-3 w-1/3" />
         <Bone className="h-6 w-3/4" />

@@ -1,3 +1,4 @@
+import { NO_EXTRAS, difficultyFromDb, mergeConfirmedDates, mergeTripExtras } from "@/lib/trip-extras";
 import { mergeAssistantSettings } from "@/lib/assistant/settings";
 import { mergeHomeContent } from "@/lib/home-content";
 import { mergeSiteMedia, type SiteMedia } from "@/lib/site-media";
@@ -38,6 +39,7 @@ import { mergeBlogPosts } from "@/lib/blog";
 import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
+import { mergeFestivalSettings } from "@/lib/festival-theme";
 import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
 import { cleanSettingsForVisitors, cleanTripForVisitors, cleanVisitorText } from "@/lib/display-text";
 import { expandTripSlugs } from "@/lib/trip-slugs";
@@ -115,7 +117,7 @@ export const getSiteSettings = cache(async (): Promise<{ settings: SiteSettings;
 });
 
 /** Site settings exactly as saved (the admin editor uses this, so saving never changes text silently). */
-export async function getRawSiteSettings(): Promise<{ settings: SiteSettings; isDemoFallback: boolean }> {
+export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean }> => {
   if (!isSupabaseConfigured()) {
     return { settings: getDemoState().settings, isDemoFallback: true };
   }
@@ -133,7 +135,8 @@ export async function getRawSiteSettings(): Promise<{ settings: SiteSettings; is
       isDemoFallback: false,
       settings: {
         brandIdentity: (map.get("brand_identity") as SiteSettings["brandIdentity"]) ?? fallback.brandIdentity,
-        bookingPolicy: (map.get("booking_policy") as SiteSettings["bookingPolicy"]) ?? fallback.bookingPolicy,
+        // Full payment only: an old saved "allow deposit" can never bring part payment back.
+        bookingPolicy: { ...((map.get("booking_policy") as SiteSettings["bookingPolicy"]) ?? fallback.bookingPolicy), allowDepositCheckout: false },
         faqs: (map.get("faqs") as SiteSettings["faqs"]) ?? fallback.faqs,
         legalDrafts: (map.get("legal_drafts") as SiteSettings["legalDrafts"]) ?? fallback.legalDrafts,
         socialLinks: {
@@ -148,13 +151,16 @@ export async function getRawSiteSettings(): Promise<{ settings: SiteSettings; is
         developerCredit: mergeDeveloperCredit(map.get("developer_credit")),
         analytics: mergeAnalyticsSettings(map.get("analytics")),
         adTicker: mergeAdTicker(map.get("ad_ticker")),
+        festivalThemes: mergeFestivalSettings(map.get("festival_themes")),
+        tripExtras: mergeTripExtras(map.get("trip_extras")),
+        confirmedDepartures: mergeConfirmedDates(map.get("confirmed_departures")),
         customerAccounts: mergeCustomerAccounts(map.get("customer_accounts")),
       },
     };
   } catch {
     return { settings: getDemoState().settings, isDemoFallback: true };
   }
-}
+});
 
 /** Owner's site pictures and videos (one read per page render, shared by every banner on it). */
 export const getSiteMedia = cache(async (): Promise<SiteMedia> => (await getRawSiteSettings()).settings.siteMedia);
@@ -170,9 +176,17 @@ export async function getPublishedTripsWithDetails(opts: { includeStarted?: bool
   trips: TripWithDetails[];
   isDemoFallback: boolean;
 }> {
-  const loaded = await loadPublishedTripsWithDetails();
+  const [loaded, { settings }] = await Promise.all([loadPublishedTripsWithDetails(), getRawSiteSettings()]);
+  const confirmed = new Set(settings.confirmedDepartures);
   // Visitors (pages, cards, chat guide) never see draft tags like "Sample:" or owner-only notes.
-  const res = { ...loaded, trips: loaded.trips.map(cleanTripForVisitors) };
+  const res = { ...loaded, trips: loaded.trips.map((t) =>
+      cleanTripForVisitors({
+        ...t,
+        trip: { ...t.trip, extras: settings.tripExtras[t.trip.id] ?? NO_EXTRAS },
+        departures: t.departures.map((d) => ({ ...d, isConfirmed: confirmed.has(d.departureId) })),
+      })
+    ),
+  };
   return opts.includeStarted ? res : { ...res, trips: withoutStartedDepartures(res.trips) };
 }
 
@@ -218,13 +232,13 @@ const loadPublishedTripsWithDetails = cache(async (): Promise<{
         summary: row.summary,
         durationDays: row.duration_days,
         durationNights: row.duration_nights,
-        difficulty: row.difficulty,
+        difficulty: difficultyFromDb(row.difficulty),
         vibe: row.vibe,
         basePricePaise: row.base_price_paise,
         privateGroupPricePaise: row.private_group_price_paise,
         privateDiscountPercent: row.private_discount_percent,
         offerPricePaise: row.offer_price_paise == null ? null : Number(row.offer_price_paise),
-        depositPercent: row.deposit_percent,
+        depositPercent: null, // full payment only
         balanceDueDaysBefore: row.balance_due_days_before,
         pickupCity: row.pickup_city,
         heroImageUrl: row.hero_image_url,
@@ -453,7 +467,8 @@ export async function createAtomicBookingHold(
     p_hold_minutes: settings.bookingPolicy.holdMinutes,
     p_terms_snapshot: {
       policyVersion: settings.bookingPolicy.policyVersion,
-      cancellationSlabs: settings.bookingPolicy.cancellationSlabs,
+      // The rules the trip page showed: the trip's own, or the site's.
+      cancellationSlabs: settings.tripExtras[tripRow.id]?.cancellation.length ? settings.tripExtras[tripRow.id].cancellation : settings.bookingPolicy.cancellationSlabs,
       roomPolicySummary: settings.bookingPolicy.roomPolicySummary,
     },
     p_pricing_snapshot: pricing,
@@ -988,12 +1003,12 @@ export async function getAdminOperationsData(includeComfortPrefs: boolean): Prom
     summary: row.summary,
     durationDays: row.duration_days,
     durationNights: row.duration_nights,
-    difficulty: row.difficulty,
+    difficulty: difficultyFromDb(row.difficulty),
     vibe: row.vibe,
     basePricePaise: row.base_price_paise,
     privateGroupPricePaise: row.private_group_price_paise,
     privateDiscountPercent: row.private_discount_percent,
-    depositPercent: row.deposit_percent,
+    depositPercent: null, // full payment only
     balanceDueDaysBefore: row.balance_due_days_before,
     pickupCity: row.pickup_city,
     heroImageUrl: row.hero_image_url,
