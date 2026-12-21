@@ -47,7 +47,7 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
   const cardVideo = trip.videoLinks.find((v) => classifyVideoLink(v.url).kind === "file")?.url ?? null;
 
   return (
-    <article className={`card-theme ${themeClass(trip.slug, trip.destination, trip.region)} card-tap group flex flex-col transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]`}>
+    <article data-card="trip" className={`card-theme ${themeClass(trip.slug, trip.destination, trip.region)} card-tap group flex flex-col transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]`}>
       {/* 16:9, the shape of the trip banners, so their words are never cut. Tapping it opens the dates. */}
       <Link href={bookHref} aria-label={`${trip.title}: see dates and seats`} className="relative block aspect-[16/9] w-full overflow-hidden bg-stone-200">
         <LivingPhoto

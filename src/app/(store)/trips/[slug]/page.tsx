@@ -381,7 +381,7 @@ export default async function TripDetailPage({
                     >
                       {day.dayNumber}
                     </span>
-                    <div className="card-theme min-w-0 flex-1 space-y-2.5 p-4 sm:p-5">
+                    <div data-card="day" data-in="" className="card-theme min-w-0 flex-1 space-y-2.5 p-4 sm:p-5">
                       <p className="text-[11px] font-bold tracking-wider text-copper-700 uppercase">Day {day.dayNumber}</p>
                       <h3 className="th-text font-display text-lg leading-snug font-semibold sm:text-xl">{day.title}</h3>
                       {day.description && <p className="text-sm leading-relaxed text-ink-900/80">{day.description}</p>}

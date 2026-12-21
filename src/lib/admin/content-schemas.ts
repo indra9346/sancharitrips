@@ -1,3 +1,4 @@
+import { CARD_COMBOS, CARD_DESIGNS, CARD_ENTERS, CARD_HOVERS, CARD_MODES, CARD_PATTERNS, CARD_STRENGTHS, CARD_WORDS, MAX_MIX, MAX_OWN_COMBOS, isComboId } from "@/lib/card-looks";
 import { TRIP_TAGS } from "@/lib/trip-extras";
 import { isPageLink } from "@/lib/page-link";
 import {
@@ -569,6 +570,40 @@ export const adTickerSchema = z.object({
     .max(MAX_TICKER_LINES, `At most ${MAX_TICKER_LINES} lines`),
 });
 
+const cardComboId = z.string().refine(isComboId, "Pick a colour pair from the list");
+const cardLookSchema = z.object({
+  mode: z.enum(CARD_MODES),
+  colours: z.array(cardComboId).min(1, "Pick at least one colour pair").max(MAX_MIX),
+  one: cardComboId,
+  design: z.enum(["mix", ...CARD_DESIGNS]),
+  pattern: z.enum(["own", "none", ...CARD_PATTERNS]),
+  words: z.enum(CARD_WORDS),
+  hover: z.enum(CARD_HOVERS),
+  enter: z.enum(CARD_ENTERS),
+});
+export const cardLooksSchema = z
+  .object({
+    enabled: z.boolean(),
+    strength: z.enum(CARD_STRENGTHS),
+    festival: z.enum(["keep", "theme"]),
+    own: z
+      .array(
+        z.object({
+          id: cardComboId,
+          name: z.string().trim().min(2, "Give your colour pair a name").max(40),
+          a: z.string().refine(isHexColor, "Pick a colour"),
+          b: z.string().refine(isHexColor, "Pick a colour"),
+          pattern: z.enum(CARD_PATTERNS),
+        })
+      )
+      .max(MAX_OWN_COMBOS, `At most ${MAX_OWN_COMBOS} colour pairs of your own`),
+    types: z.object({ trip: cardLookSchema, date: cardLookSchema, category: cardLookSchema, info: cardLookSchema, place: cardLookSchema, story: cardLookSchema, day: cardLookSchema, review: cardLookSchema }),
+  })
+  .superRefine((v, ctx) => {
+    const known = new Set([...CARD_COMBOS, ...v.own].map((c) => c.id));
+    if (Object.values(v.types).some((t) => !known.has(t.one) || t.colours.some((c) => !known.has(c)))) ctx.addIssue({ code: "custom", message: "A colour pair in use was removed. Pick another one.", path: ["types"] });
+  });
+
 const festivalMediaLink = z.string().trim().max(600).refine(isMediaLink, "Pictures and videos: pick a file from the media library, or use an https:// link");
 const festivalHref = z.string().trim().max(500).refine(isTickerLink, "Link: a page on this site (starts with /) or an https:// link");
 const festivalColor = z.string().refine(isHexColor, "Pick a colour");
@@ -729,6 +764,7 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("analytics"), value: analyticsSettingsSchema }),
   z.object({ key: z.literal("ad_ticker"), value: adTickerSchema }),
   z.object({ key: z.literal("festival_themes"), value: festivalSettingsSchema }),
+  z.object({ key: z.literal("card_looks"), value: cardLooksSchema }),
   z.object({ key: z.literal("customer_accounts"), value: customerAccountsSchema }),
 ]);
 

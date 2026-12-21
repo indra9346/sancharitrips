@@ -342,6 +342,8 @@ export interface SiteSettings {
   adTicker: import("@/lib/ad-ticker").AdTickerSettings;
   /** Festival and event themes: decorations, banner, pop-up, watermark (Admin → Festival themes). */
   festivalThemes: import("@/lib/festival-theme").FestivalSettings;
+  /** Colours, patterns, shapes and movement of the cards (Admin → Card designs). */
+  cardLooks: import("@/lib/card-looks").CardLooks;
   /** Trip id → trek distance, altitude, filter groups, FAQs, cancellation (Admin → Trips). */
   tripExtras: Record<string, import("@/lib/trip-extras").TripExtras>;
   /** Dates the owner marked as confirmed departures. */

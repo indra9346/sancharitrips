@@ -573,9 +573,9 @@ html[data-lang="kn"] {
 }
 
 
-/* While the offer pop-up is open the header stays on top of its dimmed background, so the
-   logo (→ home), menu and language switch keep working. */
-html[data-promo-open] .site-header {
+/* While the offer pop-up is open the offers strip, the header and the festive words stay on top of
+   its dimmed background: all sharp to read, and the logo, menu and language switch keep working. */
+html[data-promo-open] :is(.ad-ticker, .site-header, .fest-line) {
   z-index: 95;
 }
 

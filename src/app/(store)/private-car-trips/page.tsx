@@ -69,7 +69,7 @@ export default async function PrivateCarTripsPage() {
             {openCars.length > 0 ? (
               <ul className="grid gap-3 md:grid-cols-2">
                 {openCars.map(({ trip, departure }) => (
-                  <li key={departure.departureId} className="card-tap rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
+                  <li key={departure.departureId} data-card="place" className="card-tap rounded-2xl border border-white/70 bg-white/90 p-4 shadow-[var(--shadow-soft)]">
                     <h3 className="font-display text-lg font-semibold text-forest-900">
                       <Link href={`/trips/${trip.slug}?date=${departure.departureId}#book`} className="card-tap-link hover:text-copper-700">
                         {trip.title}

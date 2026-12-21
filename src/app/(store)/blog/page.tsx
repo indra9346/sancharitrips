@@ -81,7 +81,7 @@ export default async function BlogPage() {
               <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {rest.map((p) => (
                   <li key={p.id} className="min-w-0">
-                    <article className="group card-theme theme-brand block h-full overflow-hidden rounded-3xl shadow-[var(--shadow-soft)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+                    <article data-card="story" data-in="" className="group card-theme theme-brand block h-full overflow-hidden rounded-3xl shadow-[var(--shadow-soft)] transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
                       <Link href={coverHref(p)} aria-label={p.title} className="block">
                         <BlogCardImage posterUrl={p.posterUrl} hasVideo={Boolean(p.videoUrl)} videoUrl={p.videoUrl} title={p.title} />
                       </Link>

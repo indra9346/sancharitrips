@@ -187,6 +187,11 @@ describe("no “6 of 6 seats” for visitors", () => {
 });
 
 describe("festival top bar, cards and patterns", () => {
+  it("an open offer pop-up never blurs or covers the texts at the top", () => {
+    expect(readFileSync("src/app/globals.css", "utf8")).toContain("html[data-promo-open] :is(.ad-ticker, .site-header, .fest-line)");
+    expect(readFileSync("src/components/promo/PromoPopup.tsx", "utf8")).not.toMatch(/promo-backdrop[^"]*backdrop-blur/);
+  });
+
   it("every ready-made film has all its files, light enough for phones", () => {
     for (const id of STRIP_IDS) {
       const f = stripFiles({ strip: id, url: "", phoneUrl: "", posterUrl: "" });

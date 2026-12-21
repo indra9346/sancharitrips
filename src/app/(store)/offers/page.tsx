@@ -48,7 +48,7 @@ export default async function OffersPage() {
             {offers.length > 0 ? (
               <ul className="grid gap-4 md:grid-cols-2">
                 {offers.map((offer) => (
-                  <li key={offer.id} className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
+                  <li key={offer.id} data-card="place" className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
                     {offer.badge && <p className="eyebrow text-copper-700">{offer.badge}</p>}
                     <h3 className="font-display text-xl font-semibold text-forest-900">{offer.title}</h3>
                     {offer.message && <p className="mt-2 text-sm leading-relaxed text-ink-900/85">{offer.message}</p>}

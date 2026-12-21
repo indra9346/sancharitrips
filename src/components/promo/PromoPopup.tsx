@@ -170,18 +170,18 @@ export function PromoPopup({ promotions: sent, picked: sentPicked = null }: { pr
   const ratio = shape && shape.id === promo.id ? shape.ratio : 16 / 9;
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4 sm:pt-28" role="presentation">
-      <button type="button" aria-label="Close offer" className="promo-backdrop absolute inset-0 bg-[#0B5683]/45 backdrop-blur-[2px]" onClick={() => setPromo(null)} />
+    <div className="fixed inset-0 z-[90] flex items-end justify-center sm:items-center sm:p-4 sm:pt-40" role="presentation">
+      <button type="button" aria-label="Close offer" className="promo-backdrop absolute inset-0 bg-[#0B5683]/45" onClick={() => setPromo(null)} />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="promo-popup-title"
-        className="promo-sheet relative max-h-[calc(100svh-0.5rem)] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-3xl bg-forest-900 shadow-2xl sm:max-h-[calc(100svh-8rem)] sm:rounded-3xl"
+        className="promo-sheet relative max-h-[calc(100svh-10rem)] w-full max-w-md overflow-x-hidden overflow-y-auto rounded-t-3xl bg-forest-900 shadow-2xl sm:max-h-[calc(100svh-11rem)] sm:rounded-3xl"
       >
         {immersive ? (
           // Video offers: the film fills the card (muted, looping, "Tap for sound"); the offer's
           // words sit on a see-through shade at the bottom so the film stays visible behind them.
-          <div className="relative h-[min(80svh,660px)] w-full sm:h-[min(620px,calc(100svh-9rem))]">
+          <div className="relative h-[min(calc(100svh-10rem),660px)] w-full sm:h-[min(620px,calc(100svh-11rem))]">
             <PromoMedia promo={promo} sizes={POPUP_SIZES} cover sound />
             <div
               aria-hidden="true"

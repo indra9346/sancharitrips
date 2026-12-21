@@ -16,6 +16,7 @@ import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { displayPhone, mergeAssistantSettings } from "@/lib/assistant/settings";
 import { forPlacement, getLivePromotions, getPopupChoice } from "@/lib/data/promotions";
 import { getSiteSettings } from "@/lib/data/repository";
+import { cardLooksCss } from "@/lib/card-looks";
 import { festivalForPage } from "@/lib/festival-theme";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 
@@ -72,11 +73,15 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       }
     : null;
 
+  // Card designs (Admin → Card designs): plain CSS made from the saved choices.
+  const cardCss = cardLooksCss(settings.cardLooks);
+
   return (
     <LanguageProvider>
     <div className="store-shell flex min-h-screen flex-col">
       {/* Kannada visitors: mark the page before it paints, so English never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY_LANG_SCRIPT }} />
+      {cardCss && <style dangerouslySetInnerHTML={{ __html: cardCss }} />}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-forest-900 focus:px-4 focus:py-2 focus:text-cream-50"

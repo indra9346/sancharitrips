@@ -1,3 +1,4 @@
+import { defaultCardLooks } from "@/lib/card-looks";
 import { defaultFestivalSettings } from "@/lib/festival-theme";
 import { DEFAULT_ASSISTANT_SETTINGS } from "@/lib/assistant/settings";
 import { DEFAULT_BLOG_POSTS } from "@/lib/blog";
@@ -733,6 +734,7 @@ function createInitialDemoState(): DemoDatabaseState {
     tripExtras: {},
     confirmedDepartures: [],
     festivalThemes: defaultFestivalSettings(),
+    cardLooks: defaultCardLooks(),
     customerAccounts: { ...DEFAULT_CUSTOMER_ACCOUNTS },
     legalDrafts: {
       ownerReviewRequired: true,

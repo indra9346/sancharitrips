@@ -39,6 +39,7 @@ import { mergeBlogPosts } from "@/lib/blog";
 import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
+import { mergeCardLooks } from "@/lib/card-looks";
 import { mergeFestivalSettings } from "@/lib/festival-theme";
 import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
 import { cleanSettingsForVisitors, cleanTripForVisitors, cleanVisitorText } from "@/lib/display-text";
@@ -152,6 +153,7 @@ export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettin
         analytics: mergeAnalyticsSettings(map.get("analytics")),
         adTicker: mergeAdTicker(map.get("ad_ticker")),
         festivalThemes: mergeFestivalSettings(map.get("festival_themes")),
+        cardLooks: mergeCardLooks(map.get("card_looks")),
         tripExtras: mergeTripExtras(map.get("trip_extras")),
         confirmedDepartures: mergeConfirmedDates(map.get("confirmed_departures")),
         customerAccounts: mergeCustomerAccounts(map.get("customer_accounts")),

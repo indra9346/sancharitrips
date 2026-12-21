@@ -54,7 +54,7 @@ export default async function KarnatakaGuideHubPage() {
             </h2>
             <div className="grid gap-4 md:grid-cols-2">
               {regions.map((region) => (
-                <article key={region.slug} className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
+                <article key={region.slug} data-card="place" className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
                   <h3 className="font-display text-xl font-semibold text-forest-900">
                     <Link href={region.path} className="card-tap-link hover:text-copper-700">
                       {region.name}

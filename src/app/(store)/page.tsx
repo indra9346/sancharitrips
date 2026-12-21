@@ -139,11 +139,13 @@ export default async function HomePage() {
     return (
       <li key={dep.departureId}>
         <Link
+          data-card="date"
+          data-in=""
           href={`/trips/${trip.slug}?date=${dep.departureId}#book`}
           className={`card-theme card-lift ${themeClass(trip.slug, trip.destination, trip.region)} flex h-full items-center justify-between gap-3 p-4 pt-5`}
         >
           <span className="min-w-0">
-            <span className="block font-display text-lg leading-tight font-semibold text-ink-900">{formatTripDates(dep.startDate, dep.endDate, { weekday: true })}</span>
+            <span className="card-title block font-display text-lg leading-tight font-semibold text-ink-900">{formatTripDates(dep.startDate, dep.endDate, { weekday: true })}</span>
             <span className="th-text mt-0.5 block text-sm leading-snug font-semibold">{trip.title}</span>
             <span className="mt-2 flex flex-wrap items-center gap-1.5">
               <DateStatus dep={dep} />
@@ -370,6 +372,7 @@ export default async function HomePage() {
               {categoryViews.map((v) => (
                 <Link
                   key={v.category.id}
+                  data-card="category"
                   href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`}
                   className={`card-theme card-lift theme-${v.category.theme} group flex h-full flex-col`}
                 >
@@ -445,7 +448,7 @@ export default async function HomePage() {
                   );
                   const cls = `tile tile-${c.colour} card-lift flex flex-col items-start gap-2 p-4 sm:flex-row sm:gap-3`;
                   return c.href ? (
-                    <Link key={c.title} href={c.href} className={cls}>
+                    <Link key={c.title} data-card="info" href={c.href} className={cls}>
                       {inner}
                     </Link>
                   ) : (
@@ -468,7 +471,7 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4">
             {home.howCards.map((item, i) => (
-              <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-3 p-6 ${item.href ? "card-tap card-lift" : ""}`}>
+              <div key={`${item.title}-${i}`} data-card="info" className={`tile tile-${item.colour} space-y-3 p-6 ${item.href ? "card-tap card-lift" : ""}`}>
                 <span className="tile-num inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/85 shadow-sm">
                   <HomeIcon name={item.icon} className="h-5 w-5" />
                 </span>
@@ -511,7 +514,7 @@ export default async function HomePage() {
             {home.beyondCards.length > 0 && (
               <div className="grid gap-4 sm:grid-cols-2">
                 {home.beyondCards.map((item, i) => (
-                  <div key={`${item.title}-${i}`} className={`tile tile-${item.colour} space-y-2.5 p-5 ${item.href ? "card-tap card-lift" : ""}`}>
+                  <div key={`${item.title}-${i}`} data-card="info" className={`tile tile-${item.colour} space-y-2.5 p-5 ${item.href ? "card-tap card-lift" : ""}`}>
                     <span className="tile-num inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-white/85 shadow-sm">
                       <HomeIcon name={item.icon} className="h-5 w-5" />
                     </span>
@@ -623,7 +626,7 @@ export default async function HomePage() {
           </div>
           <div className="grid gap-5 md:grid-cols-3">
             {reviews.map((rev, i) => (
-              <blockquote key={rev.id} className={`tile ${["tile-lagoon", "tile-sunset", "tile-leaf"][i % 3]} space-y-3 p-5`}>
+              <blockquote key={rev.id} data-card="review" className={`tile ${["tile-lagoon", "tile-sunset", "tile-leaf"][i % 3]} space-y-3 p-5`}>
                 <p className="text-sm leading-relaxed text-ink-900">“{rev.quote}”</p>
                 <footer className="text-xs text-stone-600">
                   <strong className="text-forest-900">{rev.authorName}</strong>

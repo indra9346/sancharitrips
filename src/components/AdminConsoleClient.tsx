@@ -31,6 +31,7 @@ import {
   UserCog,
   Users,
   X,
+  Palette,
   PartyPopper,
 } from "lucide-react";
 import Image from "next/image";
@@ -47,6 +48,7 @@ import { PasswordField } from "@/components/admin/PasswordField";
 import { PromotionsManager } from "@/components/admin/PromotionsManager";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
+import { CardLooksManager } from "@/components/admin/CardLooksManager";
 import { FestivalManager } from "@/components/admin/FestivalManager";
 import { SiteMediaManager } from "@/components/admin/SiteMediaManager";
 import { MyPasswordForm, StaffManager } from "@/components/admin/StaffManager";
@@ -105,6 +107,7 @@ type SectionKey =
   | "trips"
   | "offers"
   | "festivals"
+  | "cards"
   | "creators"
   | "website"
   | "blog"
@@ -140,6 +143,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
     items: [
       { key: "offers", label: "Offers & ads", icon: Megaphone },
       { key: "festivals", label: "Festival themes", icon: PartyPopper },
+      { key: "cards", label: "Card designs", icon: Palette },
       { key: "creators", label: "Creators & coupons", icon: Ticket },
       { key: "trips", label: "Trips", icon: Map },
       { key: "website", label: "Text & policies", icon: FileText },
@@ -584,6 +588,7 @@ function Workspace({
           {section === "reviews" && <ReviewsManager editor={editor} />}
           {section === "media" && <MediaLibrary canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
+          {section === "cards" && <CardLooksManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "upi" && canMutate && (
             <AdminUpiSettings

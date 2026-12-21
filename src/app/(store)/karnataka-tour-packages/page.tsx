@@ -125,7 +125,7 @@ export default async function KarnatakaTourPackagesPage() {
                   const place = searchName(trip.destination) || trip.destination;
                   const facts = PLACE_FACTS[place.toLowerCase()];
                   return (
-                    <article key={trip.id} className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
+                    <article key={trip.id} data-card="place" className="card-tap rounded-2xl border border-white/70 bg-white/90 p-5 shadow-[var(--shadow-soft)]">
                       <h3 className="font-display text-xl font-semibold text-forest-900">
                         <Link href={`/trips/${trip.slug}`} className="card-tap-link hover:text-copper-700">
                           {place} trip from Bangalore

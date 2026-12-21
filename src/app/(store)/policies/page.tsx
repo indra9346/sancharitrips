@@ -35,7 +35,7 @@ export default async function PoliciesPage() {
           </div>
         )}
 
-        <section id="terms" className="tile tile-lagoon p-6 space-y-2">
+        <section id="terms" data-card="info" className="tile tile-lagoon p-6 space-y-2">
           <h2 className="font-display text-xl font-semibold text-forest-900">
             1. Terms of Service{d}
           </h2>
@@ -47,7 +47,7 @@ export default async function PoliciesPage() {
           </p>
         </section>
 
-        <section id="privacy" className="tile tile-leaf p-6 space-y-2">
+        <section id="privacy" data-card="info" className="tile tile-leaf p-6 space-y-2">
           <h2 className="font-display text-xl font-semibold text-forest-900">
             2. Privacy Notice{d}
           </h2>
@@ -68,7 +68,7 @@ export default async function PoliciesPage() {
           )}
         </section>
 
-        <section id="refunds" className="tile tile-sunset p-6 space-y-3">
+        <section id="refunds" data-card="info" className="tile tile-sunset p-6 space-y-3">
           <h2 className="font-display text-xl font-semibold text-forest-900">
             3. Cancellation &amp; Refund Policy{d}
           </h2>

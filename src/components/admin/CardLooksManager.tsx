@@ -1,0 +1,243 @@
+"use client";
+
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { Copy, MapPin, Plus, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { MediaNotice } from "@/components/admin/SiteMediaManager";
+import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
+import {
+  CARD_COMBOS,
+  CARD_DESIGNS,
+  CARD_DESIGN_LABELS,
+  CARD_PATTERNS,
+  CARD_PATTERN_LABELS,
+  CARD_SETS,
+  CARD_TYPES,
+  CARD_TYPE_LABELS,
+  MAX_MIX,
+  MAX_OWN_COMBOS,
+  cardLooksCss,
+  mergeCardLooks,
+  type CardCombo,
+  type CardLook,
+  type CardLooks,
+  type CardType,
+} from "@/lib/card-looks";
+
+type Editor = ReturnType<typeof useAdminContent>;
+const SAVE = "Save card designs";
+const opts = <T extends string>(o: Record<T, string>) => (Object.entries(o) as [T, string][]).map(([value, label]) => ({ value, label }));
+
+export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit: boolean }) {
+  const { content } = editor;
+  const saved = useMemo(() => (content ? mergeCardLooks((content.settings as { cardLooks?: unknown }).cardLooks) : null), [content]);
+  const [draft, setDraft] = useState<CardLooks | null>(null);
+  const [type, setType] = useState<CardType>("trip");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<MediaNotice>(null);
+  const dirty = draft !== null;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  if (!saved) return <p className="text-sm text-stone-600">Loading…</p>;
+  const s = draft ?? saved;
+  const x = s.types[type];
+  const off = !canEdit || !s.enabled;
+  const change = (patch: Partial<CardLooks>) => {
+    setNotice(null);
+    setDraft({ ...s, ...patch });
+  };
+  const edit = (patch: Partial<CardLook>) => change({ types: { ...s.types, [type]: { ...x, ...patch } } });
+  const combos = [...CARD_COMBOS, ...s.own];
+
+  function toggle(id: string) {
+    if (x.mode === "same") return edit({ one: id });
+    const has = x.colours.includes(id);
+    if (has && x.colours.length === 1) return setNotice({ kind: "error", text: "Keep at least one colour pair." });
+    edit({ colours: has ? x.colours.filter((c) => c !== id) : [...x.colours, id].slice(0, MAX_MIX) });
+  }
+  function addOwn() {
+    let n = 1;
+    while (s.own.some((c) => c.id === `own-${n}`)) n++;
+    const c: CardCombo = { id: `own-${n}`, name: `My colours ${n}`, a: "#0f8fa3", b: "#f5a524", pattern: "dots" };
+    change({ own: [...s.own, c], types: { ...s.types, [type]: x.mode === "same" ? { ...x, one: c.id } : { ...x, colours: [...x.colours, c.id].slice(-MAX_MIX) } } });
+  }
+  function removeOwn(id: string) {
+    const types = Object.fromEntries(
+      CARD_TYPES.map((t) => {
+        const l = s.types[t];
+        const colours = l.colours.filter((c) => c !== id);
+        return [t, { ...l, colours: colours.length ? colours : ["lagoon"], one: l.one === id ? "lagoon" : l.one }];
+      })
+    ) as CardLooks["types"];
+    change({ own: s.own.filter((c) => c.id !== id), types });
+  }
+  const setOwn = (id: string, patch: Partial<CardCombo>) => change({ own: s.own.map((c) => (c.id === id ? { ...c, ...patch } : c)) });
+
+  async function save() {
+    setBusy(true);
+    setNotice(null);
+    const r = await editor.save("settings.save", { key: "card_looks", value: s });
+    setBusy(false);
+    if (r.ok) {
+      setDraft(null);
+      setNotice({ kind: "ok", text: "Saved. The website shows it within a minute." });
+    } else setNotice({ kind: "error", text: r.error });
+  }
+
+  return (
+    <Panel title="Card designs" description="Colours, patterns, shapes and movement for every kind of card on the website, all year round. Cards beside each other can all look different, or you can make them all the same. Nothing changes on the website until you press Save.">
+      <Switch label="Card designs on the website" description="Off brings back the plain cards. Your choices stay saved." value={s.enabled} isDisabled={!canEdit} onChange={(enabled) => change({ enabled })} />
+
+      <fieldset disabled={off} className="space-y-2 disabled:opacity-60">
+        <legend className="text-sm font-semibold text-ink-900">Set all cards in one tap</legend>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          {Object.entries(CARD_SETS).map(([key, set]) => (
+            <button key={key} type="button" onClick={() => change({ types: set.make() })} className="min-h-14 rounded-xl border border-stone-300 bg-white p-3 text-left hover:border-forest-900">
+              <span className="block text-sm font-semibold text-ink-900">{set.name}</span>
+              <span className="block text-xs text-stone-600">{set.note}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Selector label="Pattern strength" value={s.strength} isDisabled={off} onChange={(v) => change({ strength: v as CardLooks["strength"] })} options={opts({ light: "Light", medium: "Medium", strong: "Strong" })} />
+        <Selector
+          label="While a festival theme is on"
+          value={s.festival}
+          isDisabled={off}
+          onChange={(v) => change({ festival: v as CardLooks["festival"] })}
+          options={opts({ keep: "Cards keep these colours, the festival adds its ribbon", theme: "Card text and movement follow the festival" })}
+        />
+      </div>
+
+      <div role="group" aria-label="Kind of card" className="flex flex-wrap gap-2 border-t border-stone-200 pt-5">
+        {CARD_TYPES.map((t) => (
+          <button key={t} type="button" aria-pressed={t === type} onClick={() => setType(t)} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${t === type ? "bg-forest-900 text-white" : "border border-stone-300 bg-white text-forest-900 hover:border-forest-900"}`}>
+            {CARD_TYPE_LABELS[t].name}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <div className="min-w-0 space-y-5">
+          <p className="text-sm text-stone-600">Shown on: {CARD_TYPE_LABELS[type].where}.</p>
+          <Selector
+            label="Colours"
+            value={x.mode}
+            isDisabled={off}
+            onChange={(v) => edit({ mode: v as CardLook["mode"] })}
+            options={opts({ mix: "Different on each card", same: "The same on all these cards", old: "Keep the plain look for this kind" })}
+          />
+          {x.mode !== "old" && (
+            <>
+              <fieldset disabled={off}>
+                <legend className="text-sm font-semibold text-ink-900">{x.mode === "mix" ? "Colour pairs that take turns" : "Colour pair for all of them"}</legend>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {combos.map((c) => {
+                    const on = x.mode === "same" ? x.one === c.id : x.colours.includes(c.id);
+                    return (
+                      <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle(c.id)} className={`flex min-h-12 items-center gap-2 rounded-xl border-2 bg-white p-2 text-left text-xs font-semibold text-ink-900 ${on ? "border-forest-900" : "border-stone-200 opacity-70 hover:opacity-100"}`}>
+                        <span aria-hidden="true" className="h-8 w-8 shrink-0 rounded-lg" style={{ background: `linear-gradient(135deg, ${c.a} 50%, ${c.b} 50%)` }} />
+                        <span className="min-w-0">{c.name || "My colours"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {s.own.map((c) => (
+                <div key={c.id} className="space-y-3 rounded-2xl border border-stone-200 bg-[#f7fbf9] p-4">
+                  <TextInput label="Name of your colour pair" value={c.name} isDisabled={off} onChange={(name) => setOwn(c.id, { name: name.slice(0, 40) })} />
+                  <div className="flex flex-wrap items-end gap-4">
+                    {(["a", "b"] as const).map((k) => (
+                      <label key={k} className="text-xs font-semibold text-ink-900">
+                        {k === "a" ? "Main colour" : "Second colour"}
+                        <input type="color" value={c[k]} disabled={off} onChange={(e) => setOwn(c.id, { [k]: e.target.value })} className="mt-1 block h-11 w-16 cursor-pointer rounded-lg border border-stone-300 bg-white p-1" />
+                      </label>
+                    ))}
+                    <Selector label="Its pattern" value={c.pattern} isDisabled={off} onChange={(v) => setOwn(c.id, { pattern: v as CardCombo["pattern"] })} options={CARD_PATTERNS.map((value) => ({ value, label: CARD_PATTERN_LABELS[value] }))} />
+                    <Button variant="secondary" label="Remove" icon={<Trash2 className="h-4 w-4" />} isDisabled={off} onClick={() => removeOwn(c.id)} />
+                  </div>
+                </div>
+              ))}
+              {s.own.length < MAX_OWN_COMBOS && <Button variant="secondary" label="Add my own colour pair" icon={<Plus className="h-4 w-4" />} isDisabled={off} onClick={addOwn} />}
+              <p className="text-xs text-stone-600">Titles and prices are darkened by themselves when a colour is too light to read.</p>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Selector label="Design" value={x.design} isDisabled={off} onChange={(v) => edit({ design: v as CardLook["design"] })} options={(["mix", ...CARD_DESIGNS] as const).map((value) => ({ value, label: CARD_DESIGN_LABELS[value] }))} />
+                <Selector label="Pattern" value={x.pattern} isDisabled={off} onChange={(v) => edit({ pattern: v as CardLook["pattern"] })} options={(["own", "none", ...CARD_PATTERNS] as const).map((value) => ({ value, label: CARD_PATTERN_LABELS[value] }))} />
+                <Selector label="Titles and prices" value={x.words} isDisabled={off} onChange={(v) => edit({ words: v as CardLook["words"] })} options={opts({ own: "In the card's colour", gradient: "Two colours blended", dark: "Dark, plain" })} />
+                <Selector label="When the mouse is on it" value={x.hover} isDisabled={off} onChange={(v) => edit({ hover: v as CardLook["hover"] })} options={opts({ none: "Stays still", rise: "Rises", tilt: "Tilts in 3D", shine: "A light passes over", glow: "Glows" })} />
+                <Selector label="When it comes on screen (computers only)" value={x.enter} isDisabled={off} onChange={(v) => edit({ enter: v as CardLook["enter"] })} options={opts({ none: "Just shows", rise: "Slides up", zoom: "Grows", turn: "Turns up in 3D" })} />
+              </div>
+            </>
+          )}
+          <Button
+            variant="secondary"
+            label={`Use this for all kinds of cards`}
+            icon={<Copy className="h-4 w-4" />}
+            isDisabled={off}
+            onClick={() => change({ types: Object.fromEntries(CARD_TYPES.map((t) => [t, { ...x, colours: [...x.colours] }])) as CardLooks["types"] })}
+          />
+        </div>
+
+        <aside aria-label="Preview" className="min-w-0 space-y-2 xl:sticky xl:top-4 xl:self-start">
+          <p className="text-sm font-semibold text-ink-900">Preview</p>
+          <style>{cardLooksCss(s, ".card-sample")}</style>
+          <div data-testid="card-preview" className="card-sample grid grid-cols-1 gap-5 rounded-2xl border border-stone-300 bg-[#fffefc] p-5 sm:grid-cols-2">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <SampleCard key={`${type}-${i}`} type={type} i={i} />
+            ))}
+          </div>
+          <p className="text-xs text-stone-600">Shows your changes before you save. The sample words are only for this preview.</p>
+        </aside>
+      </div>
+
+      {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" label={busy ? "Saving…" : SAVE} isDisabled={!canEdit || !dirty || busy} onClick={() => void save()} />
+        {dirty && (
+          <Button
+            variant="secondary"
+            label="Undo changes"
+            isDisabled={busy}
+            onClick={() => {
+              setDraft(null);
+              setNotice(null);
+            }}
+          />
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+const PLACES = ["Coorg", "Gokarna", "Chikmagalur", "Hampi", "Udupi", "Agumbe"];
+function SampleCard({ type, i }: { type: CardType; i: number }) {
+  const themed = type === "trip" || type === "date" || type === "category" || type === "story" || type === "day";
+  const photo = type === "trip" || type === "category" || type === "story";
+  return (
+    <div data-card={type} className={`${themed ? "card-theme" : "tile tile-lagoon"} ${photo ? "" : "p-4 pt-5"}`}>
+      {photo && <div aria-hidden="true" className="aspect-[16/9] bg-gradient-to-br from-stone-300 to-stone-500" />}
+      <div className={photo ? "p-4" : ""}>
+        {!photo && (
+          <span className="tile-num mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/85 shadow-sm">
+            <MapPin className="h-5 w-5" aria-hidden="true" />
+          </span>
+        )}
+        <h3 className="font-display text-lg font-semibold">{PLACES[i]} sample card</h3>
+        <p className="mt-1 text-sm text-stone-600">A short line about this card.</p>
+        {(type === "trip" || type === "date") && <p className="card-price mt-2 font-display text-lg font-semibold">₹4,999</p>}
+        {type === "trip" && <span className="btn-sunset mt-3 inline-flex min-h-10 px-4 text-sm">View itinerary</span>}
+      </div>
+    </div>
+  );
+}
