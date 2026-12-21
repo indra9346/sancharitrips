@@ -4,13 +4,17 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { FestivalBannerCard } from "@/components/festival/FestivalBanner";
+import { FestivalLineView, FestivalStripView } from "@/components/festival/FestivalStrip";
 import { FestivalPopupCard } from "@/components/festival/FestivalPopup";
 import { festivalSettingsSchema, settingsSaveSchema } from "@/lib/admin/content-schemas";
-import { emblemUrl, fallingPieces, garlandArt } from "@/lib/festival-art";
+import { stripGeometry } from "@/lib/admin/strip-maker";
+import { emblemUrl, fallingPieces, garlandArt, patternArt } from "@/lib/festival-art";
 import {
   FALLING,
   GARLANDS,
+  PATTERNS,
   PRESETS,
+  STRIP_IDS,
   blankTheme,
   defaultFestivalSettings,
   isMediaLink,
@@ -21,12 +25,15 @@ import {
   popupDue,
   popupEnquiryMessage,
   showsOn,
+  stripFiles,
+  stripScene,
   themeFromPreset,
   themeStatus,
   themesForPage,
   whiteContrast,
 } from "@/lib/festival-theme";
 import kn from "@/lib/i18n/kn.json";
+import { collectSiteTexts } from "@/lib/i18n/site-texts";
 import { translateText } from "@/lib/i18n/dom-translator";
 import { enquirySchema } from "@/lib/validation";
 
@@ -110,7 +117,7 @@ describe("festival themes: saved data is always safe", () => {
     const t = themeFromPreset("holi", "holi", NOW);
     const say = (x: unknown) => festivalSettingsSchema.safeParse({ enabled: true, themes: [x] }).error?.issues[0]?.message ?? "";
     expect(say({ ...t, startsAt: "2027-03-20T00:00:00Z", endsAt: "2027-03-19T00:00:00Z" })).toContain("the end must be after the start");
-    expect(say({ ...t, banner: { ...t.banner, title: "" } })).toContain("needs a heading or a picture");
+    expect(say({ ...t, banner: { ...t.banner, title: "", media: blankTheme().banner.media } })).toContain("needs a heading or a picture");
     expect(say({ ...t, popup: { ...t.popup, title: "" } })).toContain("needs a heading");
   });
 
@@ -156,7 +163,7 @@ describe("festival themes: looks", () => {
     const dict = new Map(Object.entries(kn as Record<string, string>));
     for (const k of Object.keys(PRESETS)) {
       const t = themeFromPreset(k, k, NOW);
-      for (const text of [t.popup.badge, t.popup.title, t.popup.text, t.popup.chipsLabel, ...t.popup.chips, t.popup.buttonLabel, t.popup.thanksTitle, t.popup.thanksText, t.popup.whatsappLabel, t.popup.linkLabel, t.popup.laterLabel, t.banner.buttonLabel, "Your name", "Mobile number", "How many people?", "Which dates?", "Close"]) {
+      for (const text of [t.popup.badge, t.popup.title, t.popup.text, t.popup.chipsLabel, ...t.popup.chips, t.popup.buttonLabel, t.popup.thanksTitle, t.popup.thanksText, t.popup.whatsappLabel, t.popup.linkLabel, t.popup.laterLabel, t.banner.buttonLabel, t.topbar.text, "Your name", "Mobile number", "How many people?", "Which dates?", "Close"]) {
         expect(translateText(text, dict), `${k}: ${text}`).toMatch(/[\u0C80-\u0CFF]/);
       }
     }
@@ -176,5 +183,75 @@ describe("no “6 of 6 seats” for visitors", () => {
     };
     walk("src");
     for (const f of files) expect(readFileSync(f, "utf8"), f).not.toMatch(/of \$\{[^}]*(maxCapacity|cap|safeCap)\} seats/);
+  });
+});
+
+describe("festival top bar, cards and patterns", () => {
+  it("every ready-made film has all its files, light enough for phones", () => {
+    for (const id of STRIP_IDS) {
+      const f = stripFiles({ strip: id, url: "", phoneUrl: "", posterUrl: "" });
+      const kb = (url: string) => statSync(`public${url}`).size / 1024;
+      expect(kb(f.still), `${id} still`).toBeLessThan(25);
+      expect(kb(f.phoneVideo), `${id} phone`).toBeLessThan(300);
+      expect(kb(f.video), `${id} wide`).toBeLessThan(700);
+      expect(kb(stripScene(id).video), `${id} scene`).toBeLessThan(1000);
+      expect(kb(stripScene(id).still), `${id} scene still`).toBeLessThan(150);
+    }
+  });
+
+  it("themes saved before this part existed still open, without a surprise on the website", () => {
+    const old = JSON.parse(JSON.stringify(themeFromPreset("holi", "holi", NOW)));
+    delete old.topbar;
+    for (const k of ["cardText", "cardMotion", "pattern", "patternStrength"]) delete old.style[k];
+    const [t] = mergeFestivalSettings({ enabled: true, themes: [old] }).themes;
+    expect(t.topbar.show).toBe(false);
+    expect(t.style).toMatchObject({ cardText: "none", cardMotion: "none", pattern: "none" });
+    expect(festivalSettingsSchema.safeParse({ enabled: true, themes: [old] }).success).toBe(true);
+  });
+
+  it("own film: phone file, still picture, or a picture that glides", () => {
+    const base = { strip: "custom" as const, phoneUrl: "", posterUrl: "" };
+    expect(stripFiles({ ...base, url: "https://x.co/a.mp4" })).toEqual({ video: "https://x.co/a.mp4", phoneVideo: "https://x.co/a.mp4", still: "" });
+    expect(stripFiles({ ...base, url: "https://x.co/a.webp" })).toEqual({ video: "", phoneVideo: "", still: "https://x.co/a.webp" });
+    const t = themeFromPreset("holi", "holi", NOW);
+    const r = festivalSettingsSchema.safeParse({ enabled: true, themes: [{ ...t, topbar: { ...t.topbar, strip: "custom", url: "" } }] });
+    expect(r.error?.issues[0]?.message).toContain("the top bar needs a video or picture");
+  });
+
+  it("the server sends the still picture and the words, never the film itself", () => {
+    const t = themeFromPreset("deepavali", "d", NOW);
+    const html = renderToStaticMarkup(createElement(FestivalStripView, { theme: t })) + renderToStaticMarkup(createElement(FestivalLineView, { theme: t }));
+    expect(html).toContain("deepavali-strip.webp");
+    expect(html).toContain("Happy Deepavali");
+    expect(html).not.toContain(".mp4");
+  });
+
+  it("scrolling words are read once by screen readers", () => {
+    const t = themeFromPreset("holi", "h", NOW);
+    const html = renderToStaticMarkup(createElement(FestivalLineView, { theme: { ...t, topbar: { ...t.topbar, textMoves: true } } }));
+    expect(html.match(/Happy Holi/g)).toHaveLength(8);
+    expect(html.match(/aria-hidden="true"/g)!.length).toBeGreaterThanOrEqual(7);
+  });
+
+  it("the cut always stays inside the picture and repeats side by side", () => {
+    for (const [w, h] of [[1280, 720], [720, 1280], [4000, 200], [100, 100]]) {
+      for (const cut of [{ position: 0, height: 10 }, { position: 100, height: 28 }, { position: 50, height: 100 }]) {
+        const g = stripGeometry(w, h, cut);
+        expect(g.y).toBeGreaterThanOrEqual(0);
+        expect(g.y + g.h).toBeLessThanOrEqual(h + 0.001);
+        expect(g.tile).toBeGreaterThan(0);
+        expect(g.tile + g.overlap).toBe(g.full);
+      }
+    }
+  });
+
+  it("every page pattern draws and stays tiny", () => {
+    for (const p of PATTERNS) if (p !== "none") expect(patternArt(p, PRESETS.christmas.colors)!.tile.length, p).toBeLessThan(16_000);
+  });
+
+  it("Kannada list gets the festive words, not the settings' code words", () => {
+    const texts = collectSiteTexts({ settings: { festivalThemes: { enabled: true, themes: [themeFromPreset("holi", "holi", NOW)] } }, trips: [] }).map((x) => x.en);
+    expect(texts).toContain("Happy Holi");
+    for (const code of ["holi", "normal", "gold", "medium", "ribbon", "theme", "tilt", "flowers", "all", "cover"]) expect(texts, code).not.toContain(code);
   });
 });

@@ -5,14 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 import { cssUrl, emblemUrl, garlandArt } from "@/lib/festival-art";
-import { showsOn, type FestivalTheme } from "@/lib/festival-theme";
+import { showsOn, stripFiles, type FestivalTheme } from "@/lib/festival-theme";
 import { FestivalPicture } from "./FestivalPicture";
 import { useLiveTheme } from "./useLiveTheme";
 
 /** The theme's colours for the festival styles in globals.css. */
-export function festivalVars(t: Pick<FestivalTheme, "colors" | "emblem" | "emblemUrl">): CSSProperties {
+export function festivalVars(t: Pick<FestivalTheme, "colors" | "emblem" | "emblemUrl" | "topbar">): CSSProperties {
   const emblem = emblemUrl(t, 128);
-  return { "--fest-from": t.colors.from, "--fest-to": t.colors.to, "--fest-accent": t.colors.accent, ...(emblem ? { "--fest-emblem": cssUrl(emblem) } : {}) } as CSSProperties;
+  const still = stripFiles(t.topbar).still;
+  return { "--fest-from": t.colors.from, "--fest-to": t.colors.to, "--fest-accent": t.colors.accent, ...(emblem ? { "--fest-emblem": cssUrl(emblem) } : {}), ...(still ? { "--fest-still": cssUrl(still) } : {}) } as CSSProperties;
 }
 
 function Go({ href, className, children }: { href: string; className: string; children: React.ReactNode }) {

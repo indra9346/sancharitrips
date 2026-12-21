@@ -5,7 +5,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { FestivalStrip } from "@/components/festival/FestivalStrip";
 import { LanguageToggle } from "@/components/i18n/LanguageToggle";
+import type { FestivalTheme } from "@/lib/festival-theme";
 
 const NAV_LINKS = [
   { href: "/trips", label: "Explore Trips" },
@@ -17,7 +19,8 @@ const NAV_LINKS = [
   { href: "/faqs", label: "FAQs" },
 ];
 
-export function SiteHeader({ isDemoMode }: { isDemoMode: boolean }) {
+/** `festival`: its film moves behind the bar (Admin → Festival themes → Top bar). */
+export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; festival: { themes: FestivalTheme[]; builtAt: number } }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -35,6 +38,7 @@ export function SiteHeader({ isDemoMode }: { isDemoMode: boolean }) {
       )}
 
       {/* Fits a 320 px phone without sideways scrolling (tighter gaps and padding below 640 px). */}
+      <FestivalStrip {...festival}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 xl:max-w-7xl xl:gap-3">
         {/* The logo always goes to the home page; on the home page itself it glides back to the top. */}
         <Link
@@ -47,7 +51,7 @@ export function SiteHeader({ isDemoMode }: { isDemoMode: boolean }) {
               window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
             }
           }}
-          className="group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
+          className="fest-plate group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
           aria-label="Sanchari Micro Trips — home"
         >
           <Image
@@ -70,7 +74,7 @@ export function SiteHeader({ isDemoMode }: { isDemoMode: boolean }) {
           />
         </Link>
 
-        <nav aria-label="Primary navigation" className="hidden shrink-0 items-center gap-0.5 xl:flex 2xl:gap-1">
+        <nav aria-label="Primary navigation" className="fest-plate hidden shrink-0 items-center gap-0.5 xl:flex 2xl:gap-1">
           {NAV_LINKS.map((item, i) => {
             const active = pathname === item.href.split("?")[0] && !item.href.includes("?");
             return (
@@ -110,6 +114,7 @@ export function SiteHeader({ isDemoMode }: { isDemoMode: boolean }) {
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
+      </FestivalStrip>
 
       {menuOpen && (
         <nav aria-label="Mobile navigation" className="border-t border-stone-200 bg-white px-4 py-4 xl:hidden">

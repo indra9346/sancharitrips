@@ -3,6 +3,7 @@ import { GoogleAnalytics } from "@/components/analytics/GoogleAnalytics";
 import { cleanVerificationCode, mergeAnalyticsSettings } from "@/lib/analytics";
 import { LazyChatAssistant } from "@/components/assistant/LazyChatAssistant";
 import { FestivalBanner } from "@/components/festival/FestivalBanner";
+import { FestivalLine } from "@/components/festival/FestivalStrip";
 import { LazyFestival } from "@/components/festival/LazyFestival";
 import { MobileBar } from "@/components/MobileBar";
 import { EARLY_LANG_SCRIPT, LanguageProvider } from "@/components/i18n/LanguageProvider";
@@ -83,7 +84,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         Skip to main content
       </a>
       <PromoTopBar promotions={forPlacement(promotions, "top_bar")} ticker={settings.adTicker} />
-      <SiteHeader isDemoMode={isDemoFallback} />
+      <SiteHeader isDemoMode={isDemoFallback} festival={festival} />
+      {festival.themes.length > 0 && <FestivalLine {...festival} />}
       {/* Festival lights and garlands hang here; takes no room of its own. */}
       <div id="festival-garland" className="relative z-30 h-0" />
       <main id="main-content" className="flex-1">

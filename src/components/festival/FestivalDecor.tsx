@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { cssUrl, emblemUrl, fallingPieces, garlandArt, smallCopy } from "@/lib/festival-art";
+import { cssUrl, emblemUrl, fallingPieces, garlandArt, patternArt, smallCopy } from "@/lib/festival-art";
 import type { Amount, FestivalTheme } from "@/lib/festival-theme";
 
 /** The string of lights, flowers or flags hanging under the menu. Scrolls away with the page. */
@@ -14,6 +14,19 @@ export function FestivalGarland({ theme }: { theme: FestivalTheme }) {
       <span style={{ backgroundImage: cssUrl(g.tile), backgroundSize: size }} />
       {g.glow && <span className="fest-glow" style={{ backgroundImage: cssUrl(g.glow), backgroundSize: size }} />}
     </div>
+  );
+}
+
+/** A faint pattern behind the page's words and cards. Drawn once and never moved. */
+export function FestivalPattern({ theme, preview = false }: { theme: FestivalTheme; preview?: boolean }) {
+  const p = patternArt(theme.style.pattern, theme.colors);
+  if (!p) return null;
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none inset-0 ${preview ? "absolute" : "fest-pattern fixed"}`}
+      style={{ backgroundImage: cssUrl(p.tile), backgroundSize: `${p.size}px auto`, opacity: theme.style.patternStrength / 100 }}
+    />
   );
 }
 

@@ -100,7 +100,7 @@ export function TripCard({ item, weather = null }: { item: TripWithDetails; weat
           </div>
           <div className="border-l border-dashed border-stone-300 p-3">
             <dt className="text-[11px] font-semibold text-stone-600">Starting price</dt>
-            <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-forest-900">
+            <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-forest-900 card-price">
               <OfferPrice currentPaise={fromPaise} strikePaise={strikePaise} strikeClassName="font-sans text-xs text-stone-500" badgeClassName="font-sans">
                 <span>{formatINR(fromPaise)}</span>
               </OfferPrice>

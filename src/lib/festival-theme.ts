@@ -35,10 +35,48 @@ export const PAGE_LABELS: Record<PageKey, string> = {
   creators: "Creators",
   info: "About, FAQs, safety, policies, contact",
 };
-export const CARD_STYLES = ["none", "edge", "corner", "glow"] as const;
+export const CARD_STYLES = ["none", "edge", "corner", "glow", "ribbon", "royal"] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 export const HEADING_STYLES = ["none", "underline", "wavy", "gradient"] as const;
 export type HeadingStyle = (typeof HEADING_STYLES)[number];
+/** Titles and prices on the cards. */
+export const CARD_TEXTS = ["none", "theme", "gradient", "gold"] as const;
+export type CardText = (typeof CARD_TEXTS)[number];
+/** How cards move when pointed at or tapped. */
+export const CARD_MOTIONS = ["none", "rise", "tilt", "shine"] as const;
+export type CardMotion = (typeof CARD_MOTIONS)[number];
+/** A faint pattern behind the pages. */
+export const PATTERNS = ["none", "rangoli", "stars", "diamonds", "paisley", "waves", "flowers"] as const;
+export type Pattern = (typeof PATTERNS)[number];
+
+/**
+ * Ready-made festival films (made in Google Flow, files in /public/media/festival). Each has a long
+ * thin strip that scrolls to the left without an end, for the top bar, and a full scene for banners.
+ */
+export const STRIPS = {
+  christmas: "Christmas: pine, bells and red baubles",
+  newyear: "New Year: gold and blue balloons",
+  sankranti: "Sankranti: kites in the sky",
+  national: "Saffron, white and green flowers",
+  holi: "Holi: clouds of colour",
+  ugadi: "Ugadi: mango leaves and marigolds",
+  ganesha: "Ganesha Chaturthi: modaks and lamps",
+  dasara: "Mysuru Dasara: royal elephants",
+  deepavali: "Deepavali: a row of diyas",
+  rajyotsava: "Rajyotsava: yellow and red silk",
+} as const;
+export type StripId = keyof typeof STRIPS;
+export const STRIP_IDS = Object.keys(STRIPS) as StripId[];
+const film = (id: string, part: string) => `/media/festival/${id}-${part}`;
+export const stripScene = (id: StripId) => ({ video: film(id, "scene.mp4"), still: film(id, "scene.webp") });
+/** Width / height of the long strips; a chosen film is cut to this shape in Admin. */
+export const STRIP_RATIO = 30;
+export const STRIP_SPEEDS = ["still", "slow", "normal", "fast"] as const;
+export type StripSpeed = (typeof STRIP_SPEEDS)[number];
+export const LINE_STYLES = ["gold", "white", "glow", "festive", "plain"] as const;
+export type LineStyle = (typeof LINE_STYLES)[number];
+export const LINE_SIZES = ["small", "medium", "large"] as const;
+export type LineSize = (typeof LINE_SIZES)[number];
 export const BANNER_LAYOUTS = ["beside", "cover", "poster"] as const;
 export type BannerLayout = (typeof BANNER_LAYOUTS)[number];
 export const WATERMARK_PLACES = ["center", "top-left", "top-right", "bottom-left", "bottom-right", "tile"] as const;
@@ -72,9 +110,37 @@ export interface FestivalTheme {
   emblemUrl: string;
   /** Pages for every part set to "Only the pages I choose". */
   pages: PageKey[];
+  /** The long moving strip behind the logo and menu, and the festive line of words under it. */
+  topbar: {
+    show: boolean;
+    /** A ready-made film, or "custom" for the owner's own. */
+    strip: StripId | "custom";
+    /** Own video or picture, already cut into a long strip in Admin. */
+    url: string;
+    phoneUrl: string;
+    posterUrl: string;
+    speed: StripSpeed;
+    /** Darkness over the film, 0–70 %. */
+    dim: number;
+    /** White behind the logo and menu words, 60–100 %. */
+    plate: number;
+    /** The festive words. Empty = no line under the bar. */
+    text: string;
+    textStyle: LineStyle;
+    textSize: LineSize;
+    textMoves: boolean;
+    textUrl: string;
+    phones: boolean;
+    where: Where;
+  };
   /** Trip cards, info cards, headings and page colours. */
   style: {
     cards: CardStyle;
+    cardText: CardText;
+    cardMotion: CardMotion;
+    pattern: Pattern;
+    /** 3–30 % */
+    patternStrength: number;
     headings: HeadingStyle;
     headerLine: boolean;
     footerLine: boolean;
@@ -169,7 +235,8 @@ export function blankTheme(id = "custom"): FestivalTheme {
     emblem: "star",
     emblemUrl: "",
     pages: ["home", "trips"],
-    style: { cards: "none", headings: "none", headerLine: true, footerLine: true, pageTint: false, buttons: false, where: "all" },
+    topbar: { show: false, strip: "newyear", url: "", phoneUrl: "", posterUrl: "", speed: "normal", dim: 10, plate: 92, text: "", textStyle: "gold", textSize: "medium", textMoves: false, textUrl: "", phones: true, where: "all" },
+    style: { cards: "none", cardText: "none", cardMotion: "none", pattern: "none", patternStrength: 10, headings: "none", headerLine: true, footerLine: true, pageTint: false, buttons: false, where: "all" },
     decor: { garland: "bunting", garlandUrl: "", falling: "sparkles", fallingUrl: "", amount: "light", seconds: 0, phones: true, where: "home" },
     banner: {
       show: false,
@@ -216,6 +283,10 @@ type Patch = {
   emblem: Emblem;
   garland: Garland;
   falling: Falling;
+  strip: StripId;
+  pattern: Pattern;
+  /** The festive words under the top bar. */
+  greeting: string;
   badge: string;
   title: string;
   text: string;
@@ -231,10 +302,27 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "tree",
     garland: "lights",
     falling: "snow",
+    strip: "christmas",
+    pattern: "stars",
+    greeting: "Merry Christmas and a happy New Year",
     badge: "Christmas & New Year",
     title: "End the year on the road",
     text: "Six seats, one car, and Karnataka's coast and hills. Tell us what you feel like and we call you with dates and prices.",
     days: ["2026-12-21", "2027-01-03"],
+  },
+  newyear: {
+    name: "New Year",
+    colors: { from: "#16264F", to: "#7A4E05", accent: "#FFD166" },
+    emblem: "star",
+    garland: "lights",
+    falling: "confetti",
+    strip: "newyear",
+    pattern: "stars",
+    greeting: "Happy New Year",
+    badge: "New Year",
+    title: "Start the year with a road trip",
+    text: "Pick a date from Bengaluru, or ask for a car on your own dates.",
+    days: ["2026-12-30", "2027-01-05"],
   },
   sankranti: {
     name: "Makara Sankranti",
@@ -242,6 +330,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "kite",
     garland: "marigold",
     falling: "kites",
+    strip: "sankranti",
+    pattern: "diamonds",
+    greeting: "Happy Makara Sankranti",
     badge: "Makara Sankranti",
     title: "Take the long Sankranti weekend outdoors",
     text: "Leave Bengaluru by road in a small group, or book the whole car for your family.",
@@ -253,6 +344,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "flag",
     garland: "bunting",
     falling: "confetti",
+    strip: "national",
+    pattern: "waves",
+    greeting: "Happy Republic Day",
     badge: "Republic Day",
     title: "A holiday made for a road trip",
     text: "Pick a date from Bengaluru, or ask for a car on your own dates.",
@@ -264,6 +358,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "splash",
     garland: "bunting",
     falling: "colours",
+    strip: "holi",
+    pattern: "flowers",
+    greeting: "Happy Holi",
     badge: "Holi",
     title: "Add colour to your weekend",
     text: "Small groups, one car, new places. Tell us where you want to go.",
@@ -275,6 +372,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "marigold",
     garland: "marigold",
     falling: "leaves",
+    strip: "ugadi",
+    pattern: "rangoli",
+    greeting: "Happy Ugadi",
     badge: "Ugadi",
     title: "Begin the new year with a new road",
     text: "Family trips from Bengaluru in a private six-seat car, on your dates.",
@@ -286,6 +386,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "flag",
     garland: "bunting",
     falling: "confetti",
+    strip: "national",
+    pattern: "waves",
+    greeting: "Happy Independence Day",
     badge: "Independence Day",
     title: "Spend the holiday on the road",
     text: "Monsoon hills and open roads from Bengaluru, at most six travellers in a car.",
@@ -297,6 +400,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "lotus",
     garland: "marigold",
     falling: "petals",
+    strip: "ganesha",
+    pattern: "flowers",
+    greeting: "Happy Ganesha Chaturthi",
     badge: "Ganesha Chaturthi",
     title: "Festival days, family roads",
     text: "Book the whole car for your family, with pick-up in Bengaluru.",
@@ -308,6 +414,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "lotus",
     garland: "lights",
     falling: "petals",
+    strip: "dasara",
+    pattern: "paisley",
+    greeting: "Happy Dasara",
     badge: "Dasara",
     title: "Dasara holidays, sorted",
     text: "Join a small group from Bengaluru or ask for your own dates.",
@@ -319,6 +428,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "diya",
     garland: "diyas",
     falling: "sparkles",
+    strip: "deepavali",
+    pattern: "rangoli",
+    greeting: "Happy Deepavali",
     badge: "Deepavali",
     title: "Light up the long weekend",
     text: "Bring the family. One private car, one plan, and all of you together.",
@@ -330,6 +442,9 @@ export const PRESETS: Record<string, Patch> = {
     emblem: "flag",
     garland: "bunting",
     falling: "confetti",
+    strip: "rajyotsava",
+    pattern: "diamonds",
+    greeting: "Happy Kannada Rajyotsava",
     badge: "Kannada Rajyotsava",
     title: "See more of our Karnataka",
     text: "Coast, forts, forests and coffee hills, by road from Bengaluru.",
@@ -354,10 +469,11 @@ export function themeFromPreset(preset: string, id: string, now: number = Date.n
     emblem: p.emblem,
     startsAt: days ? istStart(days[0]) : null,
     endsAt: days ? istEnd(days[1]) : null,
-    style: { ...t.style, cards: "corner", headings: "underline" },
+    topbar: { ...t.topbar, show: true, strip: p.strip, text: p.greeting },
+    style: { ...t.style, cards: "ribbon", cardText: "theme", cardMotion: "tilt", pattern: p.pattern, headings: "underline" },
     decor: { ...t.decor, garland: p.garland, falling: p.falling },
-    banner: { ...t.banner, show: true, badge: p.badge, title: p.title, text: p.text },
-    popup: { ...t.popup, show: true, badge: p.badge, title: p.title, text: p.text, whatsappMessage: `Hi Sanchari team, I would like to plan a ${p.name} trip.` },
+    banner: { ...t.banner, show: true, layout: "cover", media: { ...media(stripScene(p.strip).video), posterUrl: stripScene(p.strip).still, ratio: 1.778 }, badge: p.badge, title: p.title, text: p.text },
+    popup: { ...t.popup, show: true, media: { ...media(stripScene(p.strip).still), ratio: 1.778 }, badge: p.badge, title: p.title, text: p.text, whatsappMessage: `Hi Sanchari team, I would like to plan a ${p.name} trip.` },
   };
 }
 
@@ -398,7 +514,7 @@ function mergeMedia(v: unknown): FestivalMedia {
 export function mergeTheme(raw: unknown, fallbackId: string): FestivalTheme {
   const r = obj(raw);
   const d = blankTheme(fallbackId);
-  const c = obj(r.colors), de = obj(r.decor), b = obj(r.banner), p = obj(r.popup), w = obj(r.watermark), s = obj(r.style);
+  const c = obj(r.colors), de = obj(r.decor), b = obj(r.banner), p = obj(r.popup), w = obj(r.watermark), s = obj(r.style), tb = obj(r.topbar);
   const id = str(r.id, 40, "");
   return {
     id: /^[a-z0-9-]{1,40}$/.test(id) ? id : fallbackId,
@@ -410,8 +526,29 @@ export function mergeTheme(raw: unknown, fallbackId: string): FestivalTheme {
     emblem: pick(r.emblem, EMBLEMS, d.emblem),
     emblemUrl: link(r.emblemUrl),
     pages: PAGE_KEYS.filter((k) => Array.isArray(r.pages) && r.pages.includes(k)),
+    topbar: {
+      show: bool(tb.show, false),
+      strip: pick(tb.strip, [...STRIP_IDS, "custom"] as const, d.topbar.strip),
+      url: link(tb.url),
+      phoneUrl: link(tb.phoneUrl),
+      posterUrl: link(tb.posterUrl),
+      speed: pick(tb.speed, STRIP_SPEEDS, "normal"),
+      dim: num(tb.dim, 0, 70, d.topbar.dim),
+      plate: num(tb.plate, 60, 100, d.topbar.plate),
+      text: str(tb.text, 120, ""),
+      textStyle: pick(tb.textStyle, LINE_STYLES, "gold"),
+      textSize: pick(tb.textSize, LINE_SIZES, "medium"),
+      textMoves: bool(tb.textMoves, false),
+      textUrl: href(tb.textUrl, ""),
+      phones: bool(tb.phones, true),
+      where: pick(tb.where, WHERE, "all"),
+    },
     style: {
       cards: pick(s.cards, CARD_STYLES, "none"),
+      cardText: pick(s.cardText, CARD_TEXTS, "none"),
+      cardMotion: pick(s.cardMotion, CARD_MOTIONS, "none"),
+      pattern: pick(s.pattern, PATTERNS, "none"),
+      patternStrength: num(s.patternStrength, 3, 30, 10),
       headings: pick(s.headings, HEADING_STYLES, "none"),
       headerLine: bool(s.headerLine, false),
       footerLine: bool(s.footerLine, false),
@@ -574,6 +711,14 @@ export function popupDue(repeat: PopupRepeat, seen: string | null, now: number):
 /** The enquiry text the team reads in Admin → Enquiries. */
 export function popupEnquiryMessage(themeName: string, choices: readonly string[]): string {
   return `[${themeName} pop-up]${choices.length ? ` Interested in: ${choices.join(", ")}` : ""}`;
+}
+
+/** The files of a theme's top strip. Empty addresses = nothing to show. */
+export function stripFiles(b: Pick<FestivalTheme["topbar"], "strip" | "url" | "phoneUrl" | "posterUrl">): { video: string; phoneVideo: string; still: string } {
+  if (b.strip !== "custom") return { video: film(b.strip, "strip.mp4"), phoneVideo: film(b.strip, "strip-sm.mp4"), still: film(b.strip, "strip.webp") };
+  const moving = mediaKind(b.url) === "video";
+  const phoneMoving = mediaKind(b.phoneUrl) === "video";
+  return { video: moving ? b.url : "", phoneVideo: phoneMoving ? b.phoneUrl : moving ? b.url : "", still: b.posterUrl || (moving ? "" : b.url) };
 }
 
 export type FestivalMediaKind = "none" | "image" | "gif" | "video" | "youtube";

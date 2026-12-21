@@ -1,5 +1,5 @@
 import { isOptimizableImage } from "@/lib/media";
-import type { Emblem, Falling, FestivalTheme, Garland } from "@/lib/festival-theme";
+import type { Emblem, Falling, FestivalTheme, Garland, Pattern } from "@/lib/festival-theme";
 
 /**
  * The festival drawings: tiny SVGs written in code and coloured with the theme's own colours.
@@ -126,6 +126,38 @@ export function fallingPieces(kind: Falling, c: Colors, customUrl: string): stri
       return customUrl ? [smallCopy(customUrl, 128)] : [];
     default:
       return [];
+  }
+}
+
+/** One tile of the faint pattern behind the pages, in the theme's colours. */
+export function patternArt(kind: Pattern, c: Colors): { tile: string; size: number } | null {
+  const line = (d: string, color: string, w = 1.6) => `<path d='${d}' fill='none' stroke='${color}' stroke-width='${w}' stroke-linecap='round'/>`;
+  const petals = (n: number, d: string, color: string, cx: number, cy: number) =>
+    Array.from({ length: n }, (_, i) => `<path transform='translate(${cx} ${cy}) rotate(${(i * 360) / n})' d='${d}' fill='none' stroke='${color}' stroke-width='1.600'/>`).join("");
+  switch (kind) {
+    case "rangoli": {
+      const one = (x: number, y: number) =>
+        petals(8, "M0 -10c9-10 7-24 0-32-7 8-9 22 0 32z", c.from, x, y) + petals(8, "M0 -34a7 7 0 1 0 .1 0", c.accent, x, y) + ring(16, 50, 1.8, c.to, x, y) + `<circle cx='${x}' cy='${y}' r='6' fill='${c.accent}'/>`;
+      return { tile: svgUrl(box(220, 220, one(110, 110) + ring(4, 6, 2, c.from, 12, 12) + ring(4, 6, 2, c.from, 208, 208))), size: 220 };
+    }
+    case "stars":
+      return {
+        tile: svgUrl(box(160, 160, [[22, 26, 0.55, c.from], [104, 14, 0.3, c.accent], [66, 78, 0.38, c.to], [126, 98, 0.6, c.accent], [20, 122, 0.3, c.from], [84, 134, 0.42, c.from]].map(([x, y, s, f]) => `<path transform='translate(${x} ${y}) scale(${s})' d='${STAR5}' fill='${f}'/>`).join(""))),
+        size: 160,
+      };
+    case "diamonds":
+      return { tile: svgUrl(box(96, 96, line("M48 4L92 48 48 92 4 48z", c.from) + line("M48 22L74 48 48 74 22 48z", c.accent) + `<path d='M48 40l8 8-8 8-8-8z' fill='${c.to}'/>` + ring(4, 0, 3, c.to, 0, 0) + ring(4, 0, 3, c.to, 96, 96))), size: 96 };
+    case "paisley": {
+      const drop = "M0 30C-26 30-30 0-12-14 0-24 14-20 16-34 34-10 28 30 0 30z";
+      const one = (x: number, y: number, r: number, a: string, b: string) => `<g transform='translate(${x} ${y}) rotate(${r})'>${line(drop, a)}<g transform='translate(0 5) scale(.6)'>${line(drop, b, 2)}</g><circle cy='10' r='4' fill='${b}'/></g>`;
+      return { tile: svgUrl(box(180, 180, one(50, 54, -12, c.from, c.accent) + one(134, 134, 168, c.to, c.accent))), size: 180 };
+    }
+    case "waves":
+      return { tile: svgUrl(box(120, 54, line("M0 12q30-18 60 0t60 0", c.from, 3) + line("M0 30q30-18 60 0t60 0", c.accent, 3) + line("M0 48q30-18 60 0t60 0", c.to, 3))), size: 120 };
+    case "flowers":
+      return { tile: svgUrl(box(150, 150, petals(6, "M0 0c10-8 10-20 0-26-10 6-10 18 0 26z", c.from, 40, 42) + `<circle cx='40' cy='42' r='4' fill='${c.accent}'/>` + petals(6, "M0 0c8-6 8-16 0-20-8 4-8 14 0 20z", c.to, 112, 108) + `<circle cx='112' cy='108' r='3.500' fill='${c.accent}'/>` + ring(5, 5, 1.6, c.accent, 114, 34) + ring(5, 5, 1.6, c.from, 34, 116))), size: 150 };
+    default:
+      return null;
   }
 }
 

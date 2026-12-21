@@ -1024,16 +1024,16 @@ html:has([data-festival-popup]) .fest-falling > i { animation-play-state: paused
 html[data-fest-line] .site-header { border-image: linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to)) 1; box-shadow: 0 2px 0 0 var(--fest-accent); }
 html[data-fest-foot] .store-shell footer { box-shadow: inset 0 4px 0 0 var(--fest-accent); }
 html[data-fest-tint] .store-shell { background-image: linear-gradient(180deg, color-mix(in srgb, var(--fest-from) 9%, transparent), color-mix(in srgb, var(--fest-accent) 12%, transparent) 50%, color-mix(in srgb, var(--fest-to) 9%, transparent)); }
-html[data-fest-buttons] .store-shell .btn-sunset { background-image: linear-gradient(100deg, var(--fest-from), color-mix(in srgb, var(--fest-from) 60%, var(--fest-to))); color: #fff; }
+[data-fest-buttons] :is(.store-shell, .fest-sample) .btn-sunset { background-image: linear-gradient(100deg, var(--fest-from), color-mix(in srgb, var(--fest-from) 60%, var(--fest-to))); color: #fff; }
 
 /* Trip cards, info cards and small tiles. */
-html[data-fest-cards="edge"] .store-shell main :is(.card-theme, .card-soft, .tile) { border-color: color-mix(in srgb, var(--fest-from) 45%, white); }
-html[data-fest-cards="edge"] .store-shell main .card-theme::before { background: repeating-linear-gradient(90deg, var(--fest-from) 0 22px, var(--fest-accent) 22px 44px, var(--fest-to) 44px 66px); height: 6px; }
-html[data-fest-cards="edge"] .store-shell main :is(.card-soft, .tile) { box-shadow: inset 0 5px 0 -1px var(--fest-accent), var(--shadow-soft); }
-html[data-fest-cards="glow"] .store-shell main :is(.card-theme, .card-soft, .tile) { border-color: var(--fest-accent); box-shadow: 0 0 0 1px var(--fest-accent), 0 12px 30px -14px color-mix(in srgb, var(--fest-from) 60%, transparent); }
-html[data-fest-cards="corner"] .store-shell main :where(.card-soft, .tile) { position: relative; }
-html[data-fest-cards="corner"] .store-shell main .card-theme::before { background: linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to)); }
-html[data-fest-cards="corner"] .store-shell main :is(.card-theme, .card-soft, .tile)::after {
+[data-fest-cards="edge"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) { border-color: color-mix(in srgb, var(--fest-from) 45%, white); }
+[data-fest-cards="edge"] :is(.store-shell main, .fest-sample) .card-theme::before { background: repeating-linear-gradient(90deg, var(--fest-from) 0 22px, var(--fest-accent) 22px 44px, var(--fest-to) 44px 66px); height: 6px; }
+[data-fest-cards="edge"] :is(.store-shell main, .fest-sample) :is(.card-soft, .tile:not(.p-0), .card-tap:not(.card-theme, .ticket-stub)) { box-shadow: inset 0 5px 0 -1px var(--fest-accent), var(--shadow-soft); }
+[data-fest-cards="glow"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) { border-color: var(--fest-accent); box-shadow: 0 0 0 1px var(--fest-accent), 0 12px 30px -14px color-mix(in srgb, var(--fest-from) 60%, transparent); }
+[data-fest-cards="corner"] :is(.store-shell main, .fest-sample) :where(.card-soft, .tile:not(.p-0)):not(.absolute, .fixed, .sticky) { position: relative; }
+[data-fest-cards="corner"] :is(.store-shell main, .fest-sample) .card-theme::before { background: linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to)); }
+[data-fest-cards="corner"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub))::after {
   content: "";
   position: absolute;
   right: 0.35rem;
@@ -1046,23 +1046,127 @@ html[data-fest-cards="corner"] .store-shell main :is(.card-theme, .card-soft, .t
 }
 
 /* Headings of the page's sections and cards. */
-html[data-fest-headings="underline"] .store-shell main h2,
-html[data-fest-headings="wavy"] .store-shell main h2 {
+[data-fest-headings="underline"] :is(.store-shell main, .fest-sample) h2,
+[data-fest-headings="wavy"] :is(.store-shell main, .fest-sample) h2 {
   text-decoration-line: underline;
   text-decoration-color: color-mix(in srgb, var(--fest-accent) 82%, var(--fest-from));
   text-decoration-thickness: 3px;
   text-underline-offset: 0.22em;
   text-decoration-skip-ink: auto;
 }
-html[data-fest-headings="wavy"] .store-shell main h2 { text-decoration-style: wavy; text-decoration-thickness: 2px; }
-html[data-fest-headings="gradient"] .store-shell main :is(h2, h3):is(.text-forest-900, .text-ink-900, .th-text) {
+[data-fest-headings="wavy"] :is(.store-shell main, .fest-sample) h2 { text-decoration-style: wavy; text-decoration-thickness: 2px; }
+[data-fest-headings="gradient"] :is(.store-shell main, .fest-sample) :is(h2, h3):is(.text-forest-900, .text-ink-900, .th-text) {
   background: linear-gradient(95deg, var(--fest-from), var(--fest-to));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-html[data-fest-headings] .store-shell main :is(.fest-banner, .fest-frame) h2 { text-decoration: none; }
+[data-fest-headings] :is(.store-shell main, .fest-sample) :is(.fest-banner, .fest-frame) h2 { text-decoration: none; }
+
+/* A real picture of the festival (the top strip's still) as a ribbon along the card's top. */
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) :where(.card-soft, .tile:not(.p-0)):not(.absolute, .fixed, .sticky) { position: relative; }
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) { border-color: color-mix(in srgb, var(--fest-accent) 70%, var(--fest-from)); }
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub))::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 3;
+  height: 10px;
+  border-radius: 1.2rem 1.2rem 0 0;
+  border-bottom: 1px solid var(--fest-accent);
+  background: var(--fest-still, none) 0 50% / auto 34px repeat-x, linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to));
+  pointer-events: none;
+}
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) .card-theme::before { height: 20px; background-size: auto 40px, auto; }
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) :is(.card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) :is(.card-soft, .tile:not(.p-0))::before { display: none; }
+/* A double royal frame: gold outside, the festival's colour inside. */
+[data-fest-cards="royal"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--fest-accent) 80%, #8a5a00), 0 0 0 4px #fffefc, 0 0 0 5.5px var(--fest-from), 0 16px 34px -18px var(--fest-from);
+}
+
+/* Titles and prices on the cards. The gold is dark enough to read on white. */
+[data-fest-text] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) :is(h3, h3 > a, .card-price, .tile-num):not(.text-white) { color: var(--fest-from); }
+[data-fest-text]:is([data-fest-text="gradient"], [data-fest-text="gold"]) :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) h3:not(.text-white) {
+  background: linear-gradient(95deg, var(--fest-from), var(--fest-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-fest-text="gold"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) h3:not(.text-white) { background-image: linear-gradient(100deg, #6e4300, #9c6200 28%, #7a4b00 46%, #a86a00 64%, #6e4300); }
+[data-fest-text="gold"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) :is(.card-price, .tile-num) { color: #7a4b00; }
+[data-fest-text]:is([data-fest-text="gradient"], [data-fest-text="gold"]) :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) h3:not(.text-white) > a { color: inherit; }
+
+/* Cards that move. Only transforms and shadows, so nothing around them shifts. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-fest-motion] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-tap, .card-lift) { transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 320ms ease; }
+  [data-fest-motion] :is(.store-shell main, .fest-sample) .card-tap:active { transform: scale(0.985); }
+  @media (hover: hover) {
+    [data-fest-motion="rise"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-tap, .card-lift):hover { transform: translateY(-6px); box-shadow: 0 22px 40px -20px var(--fest-from), 0 0 0 1.5px var(--fest-accent); }
+    [data-fest-motion="tilt"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-tap, .card-lift):hover { transform: perspective(1000px) rotateX(2.4deg) rotateY(-3.2deg) translateY(-5px); box-shadow: 14px 24px 40px -22px var(--fest-from), 0 0 0 1.5px var(--fest-accent); }
+    [data-fest-motion="shine"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-tap, .card-lift):hover { box-shadow: 0 0 0 2px var(--fest-accent), 0 18px 36px -18px var(--fest-accent); }
+    [data-fest-motion="shine"]:not([data-fest-cards="corner"]) :is(.store-shell main, .fest-sample) .card-theme::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.65) 50%, transparent 58%);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+    [data-fest-motion="shine"]:not([data-fest-cards="corner"]) :is(.store-shell main, .fest-sample) .card-theme:hover::after { transform: translateX(100%); transition: transform 800ms ease; }
+  }
+}
+/* The body paints its own background: as its own layer, the pattern shows above it and below the words. */
+body:has(.fest-pattern) { isolation: isolate; }
+.fest-pattern { z-index: -1; }
+
+/* The long film behind the logo and menu. */
+.fest-strip { position: absolute; inset: 0; z-index: -1; overflow: hidden; container-type: size; pointer-events: none; background: linear-gradient(90deg, var(--fest-from), var(--fest-to)); }
+.fest-strip-still { position: absolute; inset: 0; background: 0 0 / auto 100% repeat-x; }
+.fest-strip-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; transition: opacity 500ms ease; }
+/* An own picture (cut to at most 30 : 1) glides by one full picture and starts again. */
+.fest-strip-glide { right: auto; width: calc(100% + var(--tile) * 100cqh); will-change: transform; animation: fest-glide calc(var(--tile) * var(--pace, 2.2s)) linear infinite; }
+@keyframes fest-glide { to { transform: translate3d(calc(var(--tile) * -100cqh), 0, 0); } }
+.site-header:has(.fest-strip) { backdrop-filter: none; -webkit-backdrop-filter: none; background-color: #fffefc; }
+/* White behind the words, drawn as a shadow so the bar keeps its exact size. */
+.fest-strip ~ * .fest-plate { border-radius: 0.8rem; background-color: rgb(255 254 252 / var(--fest-plate, 0.92)); box-shadow: 0 0 0 5px rgb(255 254 252 / var(--fest-plate, 0.92)); }
+.fest-strip ~ * .nav-link { color: #12302f; font-weight: 600; }
+@media (max-width: 767px) { .fest-strip.max-md\:hidden ~ * .fest-plate { background: none; box-shadow: none; } }
+
+/* The festive words under the bar. */
+.fest-line {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0.5rem 1rem;
+  text-align: center;
+  background: linear-gradient(rgb(0 0 0 / 0.66), rgb(0 0 0 / 0.66)), var(--fest-still) 0 50% / auto 180% repeat-x, var(--fest-from);
+  border-bottom: 2px solid var(--fest-accent);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: #fff;
+}
+.fest-line[data-size="small"] { font-size: 0.9rem; padding-block: 0.35rem; }
+.fest-line[data-size="large"] { font-size: clamp(1.2rem, 3.2vw, 1.7rem); padding-block: 0.65rem; }
+.fest-line[data-moves] { justify-content: flex-start; padding-inline: 0; white-space: nowrap; }
+.fest-line-track { display: flex; width: max-content; animation: fest-line-move 36s linear infinite; }
+.fest-line:hover .fest-line-track { animation-play-state: paused; }
+.fest-line-half { display: flex; }
+.fest-line-half > span { padding-inline: 2.5rem; min-width: 25vw; }
+@keyframes fest-line-move { to { transform: translateX(-50%); } }
+.fest-line-words { text-wrap: balance; }
+.fest-line-words[data-look="gold"] { background: linear-gradient(100deg, #ffe9a8 0%, #ffcf4d 22%, #fff6d8 38%, #ffc531 55%, #ffeeb5 72%, #ffcf4d 100%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fest-gold 6s linear infinite; }
+@keyframes fest-gold { to { background-position: -200% 0; } }
+.fest-line-words[data-look="glow"] { color: #fff; text-shadow: 0 0 6px var(--fest-accent), 0 0 18px var(--fest-accent); }
+.fest-line-words[data-look="festive"] { color: color-mix(in srgb, var(--fest-accent) 75%, white); -webkit-text-stroke: 0; text-shadow: 0 2px 0 var(--fest-from), 0 3px 8px rgb(0 0 0 / 0.6); letter-spacing: 0.01em; }
+.fest-line-words[data-look="plain"] { font-family: var(--font-sans); font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) {
-  .fest-glow, .fest-garland, .fest-falling { animation: none; }
+  .fest-glow, .fest-garland, .fest-falling, .fest-line-words, .fest-strip-still { animation: none !important; }
+  .fest-line-track { animation: none; width: auto; margin-inline: auto; }
+  .fest-line[data-moves] { white-space: normal; }
+  .fest-line-half[aria-hidden], .fest-line-half > [aria-hidden] { display: none; }
 }

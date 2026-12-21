@@ -23,7 +23,7 @@ export function SiteFooter({
   return (
     <footer className="bg-ocean text-white">
       <div className="road-divider mx-auto max-w-6xl opacity-80" aria-hidden="true" />
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-4">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4 md:col-span-2">
           {/* The official logo (mark + its own lettering) on a light card so its colours stay true. */}
           <div className="flex flex-wrap items-center gap-3">
@@ -98,7 +98,7 @@ export function SiteFooter({
             <li><Link href="/contact" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Contact &amp; WhatsApp</Link></li>
             {looksSet(brand.supportEmail) && (
               <li>
-                <a href={`mailto:${brand.supportEmail}`} className="inline-flex items-center gap-1.5 hover:text-white">
+                <a href={`mailto:${brand.supportEmail}`} className="inline-flex max-w-full items-center break-all gap-1.5 hover:text-white">
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" /> {brand.supportEmail}
                 </a>
               </li>

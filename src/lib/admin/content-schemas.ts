@@ -3,17 +3,25 @@ import { isPageLink } from "@/lib/page-link";
 import {
   AMOUNTS,
   BANNER_LAYOUTS,
+  CARD_MOTIONS,
   CARD_STYLES,
+  CARD_TEXTS,
   EMBLEMS,
   FALLING,
   GARLANDS,
   HEADING_STYLES,
+  LINE_SIZES,
+  LINE_STYLES,
   MAX_CHIPS,
   MAX_THEMES,
   PAGE_KEYS,
+  PATTERNS,
   POPUP_REPEATS,
+  STRIP_IDS,
+  STRIP_SPEEDS,
   WATERMARK_PLACES,
   WHERE,
+  blankTheme,
   isHexColor,
   isMediaLink,
 } from "@/lib/festival-theme";
@@ -587,8 +595,31 @@ export const festivalThemeSchema = z
     emblem: z.enum(EMBLEMS),
     emblemUrl: festivalMediaLink,
     pages: z.array(z.enum(PAGE_KEYS)).max(PAGE_KEYS.length),
+    topbar: z
+      .object({
+        show: z.boolean(),
+        strip: z.enum([...STRIP_IDS, "custom"]),
+        url: festivalMediaLink,
+        phoneUrl: festivalMediaLink,
+        posterUrl: festivalMediaLink,
+        speed: z.enum(STRIP_SPEEDS),
+        dim: z.number().int().min(0).max(70),
+        plate: z.number().int().min(60).max(100),
+        text: z.string().trim().max(120, "Top bar words: at most 120 characters"),
+        textStyle: z.enum(LINE_STYLES),
+        textSize: z.enum(LINE_SIZES),
+        textMoves: z.boolean(),
+        textUrl: festivalHref,
+        phones: z.boolean(),
+        where: z.enum(WHERE),
+      })
+      .default(blankTheme().topbar),
     style: z.object({
       cards: z.enum(CARD_STYLES),
+      cardText: z.enum(CARD_TEXTS).default("none"),
+      cardMotion: z.enum(CARD_MOTIONS).default("none"),
+      pattern: z.enum(PATTERNS).default("none"),
+      patternStrength: z.number().int().min(3).max(30).default(10),
       headings: z.enum(HEADING_STYLES),
       headerLine: z.boolean(),
       footerLine: z.boolean(),
@@ -655,6 +686,7 @@ export const festivalThemeSchema = z
   .superRefine((t, ctx) => {
     const issue = (path: string[], message: string) => ctx.addIssue({ code: "custom", path, message: `${t.name}: ${message}` });
     if (t.startsAt && t.endsAt && Date.parse(t.endsAt) <= Date.parse(t.startsAt)) issue(["endsAt"], "the end must be after the start.");
+    if (t.topbar.show && t.topbar.strip === "custom" && !t.topbar.url) issue(["topbar", "url"], "the top bar needs a video or picture, or pick a ready-made one.");
     if (t.banner.show && !t.banner.title && !t.banner.media.url) issue(["banner", "title"], "the banner needs a heading or a picture.");
     if (t.popup.show && !t.popup.title) issue(["popup", "title"], "the pop-up needs a heading.");
   });

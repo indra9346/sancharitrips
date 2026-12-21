@@ -10,9 +10,11 @@ import { ArrowUp, Copy, Monitor, Plus, Smartphone, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MediaSlot, type MediaNotice } from "@/components/admin/SiteMediaManager";
 import { DateTimeField, LinesField, Notice, Panel, useAdminContent } from "@/components/admin/kit";
+import { StripMaker } from "@/components/admin/StripMaker";
 import { LinkField } from "@/components/admin/LinkField";
 import { FestivalBannerCard, festivalVars } from "@/components/festival/FestivalBanner";
-import { FestivalFalling, FestivalGarland, FestivalWatermark } from "@/components/festival/FestivalDecor";
+import { FestivalFalling, FestivalGarland, FestivalPattern, FestivalWatermark } from "@/components/festival/FestivalDecor";
+import { FestivalLineView, FestivalStripView, plate } from "@/components/festival/FestivalStrip";
 import { FestivalPopupCard } from "@/components/festival/FestivalPopup";
 import { emblemUrl } from "@/lib/festival-art";
 import {
@@ -22,16 +24,21 @@ import {
   PAGE_KEYS,
   PAGE_LABELS,
   PRESETS,
+  STRIPS,
+  STRIP_IDS,
   blankTheme,
   liveTheme,
   mediaKind,
   mergeFestivalSettings,
+  stripFiles,
+  stripScene,
   themeFromPreset,
   themeStatus,
   whiteContrast,
   type FestivalMedia,
   type FestivalSettings,
   type FestivalTheme,
+  type StripId,
   type ThemeStatus,
   type Where,
 } from "@/lib/festival-theme";
@@ -53,6 +60,7 @@ const WHERE_OPTIONS = [
 ];
 const TABS = [
   ["basics", "Dates & colours"],
+  ["topbar", "Top bar"],
   ["decor", "Decorations"],
   ["style", "Cards & text"],
   ["banner", "Banner"],
@@ -89,6 +97,28 @@ function measure(url: string): Promise<number | null> {
       img.src = url;
     }
   });
+}
+
+/** The ready-made festival films, as pictures to tap. */
+function FilmPicker({ value, isDisabled, onPick, wide = false }: { value: string; isDisabled: boolean; onPick: (id: StripId) => void; wide?: boolean }) {
+  return (
+    <div className={`grid gap-2 ${wide ? "sm:grid-cols-2" : "grid-cols-2 sm:grid-cols-3"}`}>
+      {STRIP_IDS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          disabled={isDisabled}
+          aria-pressed={value === id}
+          onClick={() => onPick(id)}
+          className={`overflow-hidden rounded-xl border bg-white text-left ${value === id ? "border-forest-900 ring-2 ring-forest-900" : "border-stone-200 hover:border-forest-900"}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={wide ? stripFiles({ strip: id, url: "", phoneUrl: "", posterUrl: "" }).still : stripScene(id).still} alt="" loading="lazy" className={`w-full object-cover ${wide ? "h-12" : "aspect-video"}`} />
+          <span className="block px-2.5 py-1.5 text-xs font-semibold text-ink-900">{STRIPS[id]}</span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function MediaBoxes({ media, onChange, canEdit, onNotice, what }: { media: FestivalMedia; onChange: (m: FestivalMedia) => void; canEdit: boolean; onNotice: (n: MediaNotice) => void; what: string }) {
@@ -128,6 +158,18 @@ function MediaBoxes({ media, onChange, canEdit, onNotice, what }: { media: Festi
           onChange={(url) => setFile("phoneUrl", url)}
         />
       </div>
+      {canEdit && (
+        <details className="rounded-2xl border border-stone-200 bg-white p-3">
+          <summary className="cursor-pointer text-sm font-semibold text-forest-900">Ready-made festival films</summary>
+          <div className="mt-3">
+            <FilmPicker
+              value={STRIP_IDS.find((id) => stripScene(id).video === media.url || stripScene(id).still === media.url) ?? ""}
+              isDisabled={!canEdit}
+              onPick={(id) => onChange({ ...media, url: stripScene(id).video, phoneUrl: "", posterUrl: stripScene(id).still, ratio: 1.778, phoneRatio: null })}
+            />
+          </div>
+        </details>
+      )}
       <TextInput
         label="Or paste a link"
         description="A YouTube link, or any https:// picture, GIF or MP4 link."
@@ -215,7 +257,7 @@ export function FestivalManager({ editor, canEdit }: { editor: Editor; canEdit: 
   return (
     <Panel
       title="Festival themes"
-      description="Dress the website for a festival or an event: decorations, cards and headings, a banner, a pop-up that collects enquiries, and a watermark. Each theme starts and ends by itself on the dates you set. Nothing changes on the website until you press Save."
+      description="Dress the website for a festival or an event: a moving film behind the top bar, festive words, decorations, cards and headings, a banner, a pop-up that collects enquiries, and a watermark. Each theme starts and ends by itself on the dates you set. Nothing changes on the website until you press Save."
       actions={canEdit && s.themes.length < MAX_THEMES && <Button variant="primary" label="Add a theme" icon={<Plus className="h-4 w-4" />} onClick={() => setAdding((a) => !a)} />}
     >
       <Switch label="Festival themes on the website" description="Off hides every festive thing at once. Your themes stay saved." value={s.enabled} isDisabled={!canEdit} onChange={(enabled) => change((x) => ({ ...x, enabled }))} />
@@ -391,6 +433,74 @@ function ThemeForm({ editor, t, tab, canEdit, onChange, onNotice }: { editor: Ed
     </div>
   );
   const two = "grid gap-4 sm:grid-cols-2";
+  const topbar = (p: Partial<FestivalTheme["topbar"]>) => onChange({ topbar: { ...t.topbar, ...p } });
+
+  if (tab === "topbar") {
+    const x = t.topbar;
+    return (
+      <div className="space-y-4">
+        <Switch label="Festive film behind the logo and menu" description="It fills the whole top bar and scrolls to the left without an end." value={x.show} isDisabled={off} onChange={(show) => topbar({ show })} />
+        <div className="space-y-2">
+          <p className="text-sm font-semibold text-ink-900">Pick a ready-made film</p>
+          <FilmPicker wide value={x.strip} isDisabled={off} onPick={(strip) => topbar({ strip })} />
+        </div>
+        <StripMaker value={x} canEdit={canEdit} onNotice={onNotice} saveLabel={SAVE} onDone={(files) => topbar({ ...files, strip: "custom", show: true })} />
+        {x.url && x.strip !== "custom" && <Button size="sm" label="Use my own film again" isDisabled={off} onClick={() => topbar({ strip: "custom" })} />}
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Selector
+            label="Movement"
+            value={x.speed}
+            isDisabled={off}
+            onChange={(v) => topbar({ speed: v as typeof x.speed })}
+            options={[
+              { value: "slow", label: "Slow" },
+              { value: "normal", label: "Normal" },
+              { value: "fast", label: "Fast" },
+              { value: "still", label: "Still picture" },
+            ]}
+          />
+          <NumberInput label="Darker (0 to 70 %)" value={x.dim} isDisabled={off} onChange={(v) => topbar({ dim: Math.max(0, Math.min(70, Math.round(Number(v) || 0))) })} />
+          <NumberInput label="White behind the menu (60 to 100 %)" description="Keeps the logo and menu easy to read." value={x.plate} isDisabled={off} onChange={(v) => topbar({ plate: Math.max(60, Math.min(100, Math.round(Number(v) || 92))) })} />
+        </div>
+        <TextInput label="Festive words under the bar" description="For example “Happy Deepavali”. Empty = no line. Your own words: add the Kannada in Text & policies → Kannada." value={x.text} isDisabled={off} onChange={(text) => topbar({ text: text.slice(0, 120) })} />
+        {x.text && (
+          <>
+            <div className={two}>
+              <Selector
+                label="Look of the words"
+                value={x.textStyle}
+                isDisabled={off}
+                onChange={(v) => topbar({ textStyle: v as typeof x.textStyle })}
+                options={[
+                  { value: "gold", label: "Shining gold" },
+                  { value: "glow", label: "Glowing" },
+                  { value: "festive", label: "Shine colour with depth" },
+                  { value: "white", label: "White" },
+                  { value: "plain", label: "White, simple letters" },
+                ]}
+              />
+              <Selector
+                label="Size"
+                value={x.textSize}
+                isDisabled={off}
+                onChange={(v) => topbar({ textSize: v as typeof x.textSize })}
+                options={[
+                  { value: "small", label: "Small" },
+                  { value: "medium", label: "Medium" },
+                  { value: "large", label: "Large" },
+                ]}
+              />
+            </div>
+            <Switch label="Words scroll to the left" description="Off = the words stay in the middle." value={x.textMoves} isDisabled={off} onChange={(textMoves) => topbar({ textMoves })} />
+            <LinkField editor={editor} label="The words open (optional)" value={x.textUrl} isDisabled={off} onChange={(textUrl) => topbar({ textUrl })} />
+          </>
+        )}
+        <Switch label="Show on phones" value={x.phones} isDisabled={off} onChange={(phones) => topbar({ phones })} />
+        {where(x.where, (w) => topbar({ where: w }))}
+        <p className="text-xs text-stone-600">The film loads after the page, so pages stay fast. Visitors who save data or switched off motion see the still picture. It never shows on My booking and My Trips.</p>
+      </div>
+    );
+  }
 
   if (tab === "basics") {
     return (
@@ -501,6 +611,8 @@ function ThemeForm({ editor, t, tab, canEdit, onChange, onNotice }: { editor: Ed
             onChange={(v) => style({ cards: v as typeof x.cards })}
             options={[
               { value: "none", label: "As usual" },
+              { value: "ribbon", label: "Real festival picture as a ribbon" },
+              { value: "royal", label: "Double gold frame" },
               { value: "corner", label: "Festival drawing in the corner" },
               { value: "edge", label: "Striped festive edge" },
               { value: "glow", label: "Glowing border" },
@@ -518,6 +630,49 @@ function ThemeForm({ editor, t, tab, canEdit, onChange, onNotice }: { editor: Ed
               { value: "gradient", label: "Theme colours in the letters" },
             ]}
           />
+        </div>
+        <div className={two}>
+          <Selector
+            label="Titles and prices on cards"
+            value={x.cardText}
+            isDisabled={off}
+            onChange={(v) => style({ cardText: v as typeof x.cardText })}
+            options={[
+              { value: "none", label: "As usual" },
+              { value: "theme", label: "The theme's main colour" },
+              { value: "gradient", label: "Both theme colours" },
+              { value: "gold", label: "Dark gold" },
+            ]}
+          />
+          <Selector
+            label="How cards move"
+            description="When pointed at with a mouse. On phones a card presses in when tapped."
+            value={x.cardMotion}
+            isDisabled={off}
+            onChange={(v) => style({ cardMotion: v as typeof x.cardMotion })}
+            options={[
+              { value: "none", label: "As usual" },
+              { value: "rise", label: "Rise up" },
+              { value: "tilt", label: "3D tilt" },
+              { value: "shine", label: "Light runs over the card" },
+            ]}
+          />
+          <Selector
+            label="Pattern behind the pages"
+            value={x.pattern}
+            isDisabled={off}
+            onChange={(v) => style({ pattern: v as typeof x.pattern })}
+            options={[
+              { value: "none", label: "None" },
+              { value: "rangoli", label: "Rangoli" },
+              { value: "stars", label: "Stars" },
+              { value: "diamonds", label: "Diamonds" },
+              { value: "paisley", label: "Paisley (mango)" },
+              { value: "waves", label: "Waves" },
+              { value: "flowers", label: "Flowers" },
+            ]}
+          />
+          {x.pattern !== "none" && <NumberInput label="Pattern strength (3 to 30 %)" description="10 or less keeps words easy to read." value={x.patternStrength} isDisabled={off} onChange={(v) => style({ patternStrength: Math.max(3, Math.min(30, Math.round(Number(v) || 10))) })} />}
         </div>
         <Switch label="Festive line under the menu" value={x.headerLine} isDisabled={off} onChange={(headerLine) => style({ headerLine })} />
         <Switch label="Festive line above the footer" value={x.footerLine} isDisabled={off} onChange={(footerLine) => style({ footerLine })} />
@@ -687,14 +842,21 @@ function Preview({ t, tab, phone, setPhone }: { t: FestivalTheme; tab: Tab; phon
           )
         ) : (
           <div className="relative min-h-[22rem]">
-            <div className="flex items-center justify-between border-b-4 px-4 py-3" style={{ borderColor: t.style.headerLine ? t.colors.accent : "transparent" }}>
-              <span className="font-display text-base font-semibold text-forest-900">Sanchari Trips</span>
-              <span className="text-xs text-stone-600">Menu</span>
+            <div className="relative isolate border-b-4" style={{ borderColor: t.style.headerLine ? t.colors.accent : "transparent", ...plate(t) }}>
+              {t.topbar.show && <FestivalStripView key={phone ? "phone" : "wide"} theme={t} preview={phone ? "phone" : "wide"} />}
+              <div className="flex h-16 items-center justify-between px-4">
+                <span className="fest-plate font-display text-base font-semibold text-forest-900">Sanchari Trips</span>
+                <span className="fest-plate text-xs text-stone-600">Menu</span>
+              </div>
             </div>
+            {t.topbar.show && <FestivalLineView theme={t} preview={phone ? "phone" : "wide"} />}
             <div className="relative h-0">
               <FestivalGarland theme={t} />
             </div>
-            <div className="space-y-4 px-4 pt-16 pb-6" style={t.style.pageTint ? { background: `linear-gradient(180deg, ${t.colors.from}17, ${t.colors.accent}1f, ${t.colors.to}17)` } : undefined}>
+            <div className="relative isolate space-y-4 px-4 pt-16 pb-6" style={t.style.pageTint ? { background: `linear-gradient(180deg, ${t.colors.from}17, ${t.colors.accent}1f, ${t.colors.to}17)` } : undefined}>
+              <div className="absolute inset-0 -z-10">
+                <FestivalPattern theme={t} preview />
+              </div>
               {(showBanner || b.show) && (b.title || b.media.url) && <FestivalBannerCard theme={t} phone />}
               {!showBanner && <SampleCard t={t} />}
             </div>
@@ -708,38 +870,24 @@ function Preview({ t, tab, phone, setPhone }: { t: FestivalTheme; tab: Tab; phon
   );
 }
 
+/** Real card and heading classes: the switches here are the same ones the website sets on its pages. */
 function SampleCard({ t }: { t: FestivalTheme }) {
-  const c = t.style.cards;
-  const url = emblemUrl(t, 128);
-  const h = t.style.headings;
-  const heading =
-    h === "underline" || h === "wavy"
-      ? { textDecoration: `underline ${h === "wavy" ? "wavy 2px" : "3px"} ${t.colors.accent}`, textUnderlineOffset: "0.22em" }
-      : h === "gradient"
-        ? { background: `linear-gradient(95deg, ${t.colors.from}, ${t.colors.to})`, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }
-        : undefined;
+  const x = t.style;
+  const on = (v: string) => (v === "none" ? undefined : v);
   return (
-    <div className="space-y-3">
-      <h2 className="font-display text-2xl font-semibold text-forest-900" style={heading}>
-        A section heading
-      </h2>
-      <div className="card-soft relative overflow-hidden p-4" style={c === "glow" ? { borderColor: t.colors.accent, boxShadow: `0 0 0 1px ${t.colors.accent}, 0 12px 30px -14px ${t.colors.from}` } : c === "edge" ? { borderColor: t.colors.from } : undefined}>
-        {(c === "edge" || c === "corner") && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 top-0 h-1.5"
-            style={{ background: c === "edge" ? `repeating-linear-gradient(90deg, ${t.colors.from} 0 22px, ${t.colors.accent} 22px 44px, ${t.colors.to} 44px 66px)` : `linear-gradient(90deg, ${t.colors.from}, ${t.colors.accent}, ${t.colors.to})` }}
-          />
-        )}
-        <p className="font-display text-lg font-semibold text-ink-900">A trip card</p>
-        <p className="mt-1 text-sm text-stone-600">Dates, price and a short line.</p>
-        <span className="btn-sunset mt-3 inline-flex min-h-10 px-4 text-sm" style={t.style.buttons ? { backgroundImage: `linear-gradient(100deg, ${t.colors.from}, ${t.colors.to})` } : undefined}>
-          View itinerary &amp; book
-        </span>
-        {c === "corner" && url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt="" aria-hidden="true" className="pointer-events-none absolute right-1.5 bottom-1.5 h-13 w-13 object-contain opacity-20" />
-        )}
+    <div data-fest-cards={on(x.cards)} data-fest-text={on(x.cardText)} data-fest-motion={on(x.cardMotion)} data-fest-headings={on(x.headings)} data-fest-buttons={x.buttons || undefined}>
+      <div className="fest-sample space-y-3">
+        <h2 className="font-display text-2xl font-semibold text-forest-900">A section heading</h2>
+        <div className="card-theme theme-coorg card-tap p-4 pt-8">
+          <h3 className="th-text font-display text-lg font-semibold">A trip card</h3>
+          <p className="mt-1 text-sm text-stone-600">Dates and a short line.</p>
+          <p className="card-price mt-2 font-display text-lg font-semibold text-forest-900">₹4,999</p>
+          <span className="btn-sunset mt-3 inline-flex min-h-10 px-4 text-sm">View itinerary &amp; book</span>
+        </div>
+        <div className="tile tile-lagoon p-4 pt-5">
+          <h3 className="font-display text-base font-semibold">An info card</h3>
+          <p className="mt-1 text-sm text-stone-600">A short fact about the trip.</p>
+        </div>
       </div>
     </div>
   );

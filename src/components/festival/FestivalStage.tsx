@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { showsOn, type FestivalTheme } from "@/lib/festival-theme";
 import { festivalVars } from "./FestivalBanner";
-import { FestivalFalling, FestivalGarland, FestivalWatermark } from "./FestivalDecor";
+import { FestivalFalling, FestivalGarland, FestivalPattern, FestivalWatermark } from "./FestivalDecor";
 import { FestivalPopup } from "./FestivalPopup";
 import { useLiveTheme } from "./useLiveTheme";
 
@@ -16,7 +16,7 @@ export interface FestivalStageProps {
   whatsapp: Record<string, string | null>;
 }
 
-const FLAGS = ["festCards", "festHeadings", "festLine", "festFoot", "festTint", "festButtons"] as const;
+const FLAGS = ["festCards", "festText", "festMotion", "festHeadings", "festLine", "festFoot", "festTint", "festButtons"] as const;
 
 /** Everything festive except the banner. Loaded after the page is ready (LazyFestival). */
 export function FestivalStage({ themes, builtAt, whatsapp }: FestivalStageProps) {
@@ -32,6 +32,8 @@ export function FestivalStage({ themes, builtAt, whatsapp }: FestivalStageProps)
     const vars = festivalVars(theme) as Record<string, string>;
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
     if (s.cards !== "none") root.dataset.festCards = s.cards;
+    if (s.cardText !== "none") root.dataset.festText = s.cardText;
+    if (s.cardMotion !== "none") root.dataset.festMotion = s.cardMotion;
     if (s.headings !== "none") root.dataset.festHeadings = s.headings;
     if (s.headerLine) root.dataset.festLine = "true";
     if (s.footerLine) root.dataset.festFoot = "true";
@@ -49,6 +51,7 @@ export function FestivalStage({ themes, builtAt, whatsapp }: FestivalStageProps)
   const decor = on(theme.decor.where);
   return (
     <>
+      {on(theme.style.where) && <FestivalPattern theme={theme} />}
       {decor && slot && createPortal(<FestivalGarland theme={theme} />, slot)}
       {decor && theme.decor.falling !== "none" && <FestivalFalling key={theme.id} theme={theme} />}
       {theme.watermark.show && on(theme.watermark.where) && <FestivalWatermark theme={theme} />}
