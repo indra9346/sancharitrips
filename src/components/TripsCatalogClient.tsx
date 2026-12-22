@@ -4,7 +4,7 @@ import { Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CardSection } from "@/components/CardSection";
 import { SoonRow } from "@/components/SoonRow";
-import { layout as defaultLayout, type CardLayout } from "@/lib/card-looks";
+import { layout as defaultLayout, type CardLayout, type RowTiming } from "@/lib/card-looks";
 import { TripCard } from "@/components/TripCard";
 import { splitByDate } from "@/lib/trip-facts";
 import { NoTripForPlace, PlaceFilterBanner, TripSearch, type TripSearchFilter } from "@/components/TripSearch";
@@ -37,7 +37,7 @@ const quickGroup = (f: QuickFilter) => (["one-day", "2d1n", "3d2n"].includes(f) 
 const placeOf = (destination: string) => destination.split(",")[0].trim();
 const SELECT = "h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-ink-900 sm:text-sm";
 
-export function TripsCatalogClient({ trips, categories = [], rowSpeed = 0, layout, soonLayout }: { trips: TripWithDetails[]; categories?: HomeCategory[]; rowSpeed?: number; layout?: CardLayout; soonLayout?: CardLayout }) {
+export function TripsCatalogClient({ trips, categories = [], timing = null, layout, soonLayout }: { trips: TripWithDetails[]; categories?: HomeCategory[]; timing?: RowTiming | null; layout?: CardLayout; soonLayout?: CardLayout }) {
   // Smart search (places + free text). Changing the key clears the box.
   const [search, setSearch] = useState<TripSearchFilter>({ kind: "none" });
   const [searchKey, setSearchKey] = useState(0);
@@ -447,13 +447,13 @@ export function TripsCatalogClient({ trips, categories = [], rowSpeed = 0, layou
       ) : (
         <div className="space-y-10">
           {split.open.length > 0 && (
-            <CardSection layout={layout ?? defaultLayout({ format: "grid", desktopCols: 4 })} label="Trip results" speed={rowSpeed}>
+            <CardSection layout={layout ?? defaultLayout({ format: "grid", desktopCols: 4 })} label="Trip results" timing={timing}>
               {split.open.map((item) => (
                 <TripCard key={item.trip.id} item={item} compact />
               ))}
             </CardSection>
           )}
-          {split.later.length > 0 && <SoonRow trips={split.later} speed={rowSpeed} layout={soonLayout} />}
+          {split.later.length > 0 && <SoonRow trips={split.later} timing={timing} layout={soonLayout} />}
         </div>
       )}
       </div>

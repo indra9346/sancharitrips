@@ -1,5 +1,5 @@
 import { TripRow } from "@/components/TripRow";
-import type { CardLayout } from "@/lib/card-looks";
+import type { CardLayout, RowTiming } from "@/lib/card-looks";
 
 /**
  * A section's cards, laid out the way Admin → Card designs → Layouts says: a moving row, a grid,
@@ -9,7 +9,7 @@ import type { CardLayout } from "@/lib/card-looks";
 /** These slide in a moving row; the others are laid out on the page. */
 const MOVING = new Set(["row", "postcard", "polaroid", "ticket"]);
 
-export function CardSection({ layout, label, speed = 0, children }: { layout: CardLayout; label: string; speed?: number; children: React.ReactNode }) {
+export function CardSection({ layout, label, timing = null, children }: { layout: CardLayout; label: string; timing?: RowTiming | null; children: React.ReactNode }) {
   const l = layout;
   return (
     <div
@@ -26,7 +26,7 @@ export function CardSection({ layout, label, speed = 0, children }: { layout: Ca
       style={{ "--pc": l.phoneCols, "--dc": l.desktopCols } as React.CSSProperties}
     >
       {MOVING.has(l.format) ? (
-        <TripRow label={label} speed={speed}>
+        <TripRow label={label} timing={timing && l.pause ? { ...timing, pause: l.pause * 1000 } : timing}>
           {children}
         </TripRow>
       ) : (

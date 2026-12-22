@@ -29,8 +29,10 @@ import {
   LAYOUT_SECTION_KEYS,
   PHOTO_FOCUS,
   PHOTO_SHAPE_LABELS,
+  PAUSE_CHOICES,
   cardLooksCss,
   mergeCardLooks,
+  rowTiming,
   type CardLayout,
   type LayoutSection,
   type CardCombo,
@@ -169,11 +171,18 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
           onChange={(auto) => change({ rows: { ...s.rows, auto } })}
         />
         <Selector
-          label="Speed of the moving rows"
-          value={s.rows.speed}
+          label="Each card stays for"
+          value={String(s.rows.pause)}
           isDisabled={off || !s.rows.auto}
-          onChange={(v) => change({ rows: { ...s.rows, speed: v as CardLooks["rows"]["speed"] } })}
-          options={opts({ slow: "Slow (about 5 s per card)", normal: "Normal (about 3 s per card)", fast: "Fast (about 2 s per card)" })}
+          onChange={(v) => change({ rows: { ...s.rows, pause: Number(v) } })}
+          options={PAUSE_CHOICES.map((n) => ({ value: String(n), label: `${n} seconds, then the next card slides in` }))}
+        />
+        <Selector
+          label="The slide itself"
+          value={s.rows.glide}
+          isDisabled={off || !s.rows.auto}
+          onChange={(v) => change({ rows: { ...s.rows, glide: v as CardLooks["rows"]["glide"] } })}
+          options={opts({ quick: "Quick (0.45 s)", smooth: "Smooth (0.7 s)", gentle: "Gentle (1 s)" })}
         />
       </div>
 
@@ -362,7 +371,13 @@ function LayoutsPart({ s, section, setSection, off, change }: { s: CardLooks; se
             <Switch label="Photo zooms in a little under the mouse" value={l.zoom} isDisabled={off} onChange={(zoom) => edit({ zoom })} />
             <Switch label="Trip photos change by themselves" description="Trips with more photos (Admin → Trips → Photos) fade from one photo to the next." value={l.slides} isDisabled={off} onChange={(slides) => edit({ slides })} />
             <Switch label="Trip films play inside the cards" description="Only the trips that have a film. Off: the photo stays." value={l.video} isDisabled={off} onChange={(video) => edit({ video })} />
-            <Switch label="Button at the bottom of trip cards" description="Off: the whole card still opens the trip when tapped." value={l.button} isDisabled={off} onChange={(button) => edit({ button })} />
+            <Selector
+              label="How long each card stays in this section"
+              value={String(l.pause)}
+              isDisabled={off || !s.rows.auto || !["row", "postcard", "polaroid", "ticket"].includes(l.format)}
+              onChange={(v) => edit({ pause: Number(v) })}
+              options={[{ value: "0", label: `Same as the whole site (${s.rows.pause} s)` }, ...PAUSE_CHOICES.map((n) => ({ value: String(n), label: `${n} seconds` }))]}
+            />
           </div>
           <Button
             variant="secondary"
@@ -376,7 +391,7 @@ function LayoutsPart({ s, section, setSection, off, change }: { s: CardLooks; se
           <p className="text-sm font-semibold text-ink-900">Preview</p>
           <style>{cardLooksCss(s, ".card-sample")}</style>
           <div className="card-sample overflow-hidden rounded-2xl border border-stone-300 bg-[#fffefc] p-5">
-            <CardSection layout={l} label="Preview" speed={0}>
+            <CardSection layout={l} label="Preview" timing={rowTiming(s, section)}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <SampleCard key={`${section}-${i}`} type={sample} i={i} />
               ))}

@@ -17,7 +17,7 @@ import { festivalForPage } from "@/lib/festival-theme";
 import { RoadTripMinimap } from "@/components/three/RoadTripMinimap";
 import { CardSection } from "@/components/CardSection";
 import { TripRows } from "@/components/TripRows";
-import { ROW_SPEEDS } from "@/lib/card-looks";
+import { rowTiming } from "@/lib/card-looks";
 import { formatINR } from "@/lib/currency";
 import { DateStatus } from "@/components/DateStatus";
 import { OfferPrice } from "@/components/OfferPrice";
@@ -180,7 +180,7 @@ export default async function HomePage() {
     : buildClickToWhatsAppUrl(chatText);
 
   const headline = settings.brandIdentity.headline;
-  const rowSpeed = settings.cardLooks.rows.auto ? ROW_SPEEDS[settings.cardLooks.rows.speed] : 0;
+  const timing = rowTiming(settings.cardLooks);
 
   return (
     <div>
@@ -301,7 +301,7 @@ export default async function HomePage() {
             <div className="mb-6">
               <SectionHead text={home.categoriesSection} id="pick-trip" />
             </div>
-            <CardSection layout={settings.cardLooks.layouts.homeKinds} label="Kinds of trips" speed={rowSpeed}>
+            <CardSection layout={settings.cardLooks.layouts.homeKinds} label="Kinds of trips" timing={timing}>
               {categoryViews.map((v) => (
                 <Link
                   key={v.category.id}
@@ -437,7 +437,7 @@ export default async function HomePage() {
             <div className="mb-6">
               <SectionHead text={home.departuresSection} id="all-dates" />
             </div>
-            <CardSection layout={settings.cardLooks.layouts.homeDates} label="Upcoming departures" speed={rowSpeed}>
+            <CardSection layout={settings.cardLooks.layouts.homeDates} label="Upcoming departures" timing={timing}>
               {openDates.map(dateCard)}
             </CardSection>
           </div>

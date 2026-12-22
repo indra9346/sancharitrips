@@ -1,11 +1,11 @@
 import { Sparkles } from "lucide-react";
 import { TripCard } from "@/components/TripCard";
 import { CardSection } from "@/components/CardSection";
-import { layout as defaultLayout, type CardLayout } from "@/lib/card-looks";
+import { layout as defaultLayout, type CardLayout, type RowTiming } from "@/lib/card-looks";
 import type { TripWithDetails } from "@/lib/types";
 
 /** Trips with no date open right now, in their own moving row: "Re-opening soon". */
-export function SoonRow({ trips, speed, layout = defaultLayout() }: { trips: TripWithDetails[]; speed: number; layout?: CardLayout }) {
+export function SoonRow({ trips, timing = null, layout = defaultLayout() }: { trips: TripWithDetails[]; timing?: RowTiming | null; layout?: CardLayout }) {
   return (
     <section aria-label="Trips re-opening soon" className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -15,7 +15,7 @@ export function SoonRow({ trips, speed, layout = defaultLayout() }: { trips: Tri
         </h3>
         <p className="text-sm text-stone-600">New dates are being planned. Tap “Notify me” and we message you first on WhatsApp.</p>
       </div>
-      <CardSection layout={layout} label="Trips re-opening soon" speed={speed}>
+      <CardSection layout={layout} label="Trips re-opening soon" timing={timing}>
         {trips.map((item) => (
           <TripCard key={item.trip.id} item={item} compact />
         ))}

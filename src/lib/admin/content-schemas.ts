@@ -1,4 +1,4 @@
-import { CARD_SIZES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
+import { CARD_SIZES, PAUSE_CHOICES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
 import { CARD_COMBOS, CARD_DESIGNS, CARD_ENTERS, CARD_HOVERS, CARD_MODES, CARD_PATTERNS, CARD_STRENGTHS, CARD_WORDS, MAX_MIX, MAX_OWN_COMBOS, isComboId } from "@/lib/card-looks";
 import { TRIP_TAGS } from "@/lib/trip-extras";
 import { isPageLink } from "@/lib/page-link";
@@ -587,7 +587,7 @@ export const cardLooksSchema = z
     enabled: z.boolean(),
     strength: z.enum(CARD_STRENGTHS),
     festival: z.enum(["keep", "theme"]),
-    rows: z.object({ auto: z.boolean(), speed: z.enum(["slow", "normal", "fast"]) }),
+    rows: z.object({ auto: z.boolean(), speed: z.enum(["slow", "normal", "fast"]), pause: z.number().refine((v) => (PAUSE_CHOICES as readonly number[]).includes(v), "Pick a time from the list"), glide: z.enum(["quick", "smooth", "gentle"]) }),
     layouts: z.record(
       z.enum(LAYOUT_SECTION_KEYS as [LayoutSection, ...LayoutSection[]]),
       z.object({
@@ -602,6 +602,7 @@ export const cardLooksSchema = z
         video: z.boolean(),
         button: z.boolean(),
         slides: z.boolean(),
+        pause: z.number().refine((v) => v === 0 || (PAUSE_CHOICES as readonly number[]).includes(v), "Pick a time from the list"),
       })
     ),
     tags: z.object({ show: z.boolean(), swing: z.boolean() }),

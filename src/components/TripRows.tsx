@@ -2,7 +2,7 @@ import { CardSection } from "@/components/CardSection";
 import { SoonRow } from "@/components/SoonRow";
 import { TripCard } from "@/components/TripCard";
 import type { LiveWeather } from "@/components/living/weather";
-import { ROW_SPEEDS, type LayoutSection } from "@/lib/card-looks";
+import { rowTiming, type LayoutSection } from "@/lib/card-looks";
 import { getSiteSettings } from "@/lib/data/repository";
 import { splitByDate } from "@/lib/trip-facts";
 import type { TripWithDetails } from "@/lib/types";
@@ -30,19 +30,19 @@ export async function TripRows({
 }) {
   const { settings } = await getSiteSettings();
   const looks = settings.cardLooks;
-  const speed = looks.rows.auto ? ROW_SPEEDS[looks.rows.speed] : 0;
+  const timing = rowTiming(looks);
   const { open, later } = splitByDate(trips);
   const shown = limit ? open.slice(0, limit) : open;
   return (
     <div className="space-y-8">
       {shown.length > 0 && (
-        <CardSection layout={looks.layouts[section]} label={label} speed={speed}>
+        <CardSection layout={looks.layouts[section]} label={label} timing={timing}>
           {shown.map((item) => (
             <TripCard key={item.trip.id} item={item} weather={weather?.get(item.trip.slug) ?? null} compact />
           ))}
         </CardSection>
       )}
-      {soon && later.length > 0 && <SoonRow trips={later} speed={speed} layout={looks.layouts.soon} />}
+      {soon && later.length > 0 && <SoonRow trips={later} timing={timing} layout={looks.layouts.soon} />}
     </div>
   );
 }

@@ -100,6 +100,14 @@ export interface CardLook {
 }
 export const ROW_SPEEDS = { slow: 14, normal: 24, fast: 38 } as const;
 export type RowSpeed = keyof typeof ROW_SPEEDS;
+/** How long each card stays before the row slides on, in seconds (Admin → Card designs). */
+export const PAUSE_CHOICES = [1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8] as const;
+export const DEFAULT_PAUSE = 2.5;
+/** How long the slide itself takes, in milliseconds. */
+export const GLIDES = { quick: 450, smooth: 700, gentle: 1000 } as const;
+export type Glide = keyof typeof GLIDES;
+/** Timing of one moving row: 0 pause = the row does not move by itself. */
+export interface RowTiming { pause: number; glide: number }
 
 export interface CardLooks {
   enabled: boolean;
@@ -108,7 +116,7 @@ export interface CardLooks {
   festival: "keep" | "theme";
   own: CardCombo[];
   /** Rows of trip cards that glide sideways by themselves. */
-  rows: { auto: boolean; speed: RowSpeed };
+  rows: { auto: boolean; speed: RowSpeed; pause: number; glide: Glide };
   /** How the cards of each section are laid out, sized and how their photos sit. */
   layouts: Record<LayoutSection, CardLayout>;
   /** The owner's pictures and films behind page titles. */
@@ -193,7 +201,7 @@ function each(fn: (t: CardType) => CardLook): CardLooks["types"] {
 }
 
 export function defaultCardLooks(): CardLooks {
-  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, tags: { show: true, swing: true }, types: CARD_SETS.colourful.make() };
+  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal", pause: DEFAULT_PAUSE, glide: "smooth" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, tags: { show: true, swing: true }, types: CARD_SETS.colourful.make() };
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -216,7 +224,12 @@ export function mergeCardLooks(raw: unknown): CardLooks {
     strength: pick(r.strength, CARD_STRENGTHS, d.strength),
     festival: pick(r.festival, ["keep", "theme"] as const, d.festival),
     own,
-    rows: { auto: typeof obj(r.rows).auto === "boolean" ? (obj(r.rows).auto as boolean) : d.rows.auto, speed: pick(obj(r.rows).speed, Object.keys(ROW_SPEEDS) as RowSpeed[], d.rows.speed) },
+    rows: {
+      auto: typeof obj(r.rows).auto === "boolean" ? (obj(r.rows).auto as boolean) : d.rows.auto,
+      speed: pick(obj(r.rows).speed, Object.keys(ROW_SPEEDS) as RowSpeed[], d.rows.speed),
+      pause: (PAUSE_CHOICES as readonly number[]).includes(obj(r.rows).pause as number) ? (obj(r.rows).pause as number) : d.rows.pause,
+      glide: pick(obj(r.rows).glide, Object.keys(GLIDES) as Glide[], d.rows.glide),
+    },
     layouts: mergeLayouts(r.layouts),
     banners: mergeBannerLook(r.banners),
     tags: { show: typeof obj(r.tags).show === "boolean" ? (obj(r.tags).show as boolean) : true, swing: typeof obj(r.tags).swing === "boolean" ? (obj(r.tags).swing as boolean) : true },
@@ -346,7 +359,7 @@ export function cardLooksCss(s: CardLooks, root = "main"): string {
     else css.push(`${all(types)}{${designRule(d as CardDesign)}}`);
   }
 
-  css.push(`${all(on)}{position:relative;overflow:hidden;background:var(--cpf,var(--cp,none)),var(--cd);border:2px solid var(--cl)${imp};box-shadow:var(--cs)${imp};transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}`);
+  css.push(`${all(on)}{position:relative;overflow:hidden;background:var(--cpf,var(--cp,none)),var(--cd);border:1px solid var(--cl)${imp};box-shadow:var(--cs)${imp};transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s}`);
   css.push(`${all(on, "::before")}{background:linear-gradient(90deg,var(--ca),var(--cb))}`);
   css.push(`${all(on)} .tile-num{color:var(--th)${imp}}`);
   for (const [w, types] of group((t) => s.types[t].words)) {
@@ -405,7 +418,7 @@ export const LAYOUT_FORMAT_LABELS: Record<(typeof LAYOUT_FORMATS)[number], strin
   mosaic: "Mosaic: tall and wide cards mixed",
   timeline: "Journey timeline: a road with stops left and right",
   stack: "Card deck: cards overlap, the one you point at comes forward",
-  postcard: "Postcards (moving row): white border and stitch line",
+  postcard: "Postcards (moving row): clean white border",
   polaroid: "Photo prints (moving row): white frames, slightly tilted",
   ticket: "Boarding passes (moving row): torn ticket edge between photo and words",
 };
@@ -431,6 +444,8 @@ export interface CardLayout {
   button: boolean;
   /** The trip's other photos fade one into the next on the card. */
   slides: boolean;
+  /** Seconds each card stays in this section's moving row; 0 = the whole site's setting. */
+  pause: number;
 }
 export interface BannerLook {
   fit: (typeof PHOTO_FITS)[number];
@@ -440,7 +455,7 @@ export interface BannerLook {
   /** Darkening under the words, 0–70 %. */
   dim: number;
 }
-export const layout = (p: Partial<CardLayout> = {}): CardLayout => ({ format: "row", phoneCols: 1, desktopCols: 3, size: "medium", shape: "wide", fit: "fill", focus: "center", zoom: true, video: true, button: true, slides: true, ...p });
+export const layout = (p: Partial<CardLayout> = {}): CardLayout => ({ format: "row", phoneCols: 1, desktopCols: 3, size: "medium", shape: "wide", fit: "fill", focus: "center", zoom: true, video: true, button: true, slides: true, pause: 0, ...p });
 /** Whole-site layout sets: one tap sets every section (Admin → Card designs → Layouts). */
 export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () => Record<LayoutSection, CardLayout> }> = {
   rows: { name: "Moving rows", note: "Every section swipes sideways", make: () => defaultLayouts() },
@@ -451,7 +466,7 @@ export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () 
   },
   postcards: {
     name: "Travel postcards",
-    note: "White-bordered cards with a stitch line",
+    note: "Clean white-bordered cards",
     make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "postcard", shape: "photo", button: false }), homeKinds: layout({ format: "postcard", size: "small", shape: "square" }), tripsPage: layout({ format: "postcard", desktopCols: 3, shape: "photo", button: false }) }),
   },
   wall: {
@@ -528,6 +543,7 @@ export function mergeLayouts(raw: unknown): Record<LayoutSection, CardLayout> {
           video: bool(x.video, b.video),
           button: bool(x.button, b.button),
           slides: bool(x.slides, b.slides),
+          pause: typeof x.pause === "number" && (x.pause === 0 || (PAUSE_CHOICES as readonly number[]).includes(x.pause)) ? x.pause : b.pause,
         },
       ];
     })
@@ -547,4 +563,11 @@ export function mergeBannerLook(raw: unknown): BannerLook {
 export function bannerCss(b: BannerLook): string {
   const media = [b.fit === "whole" ? "object-fit:contain!important" : "", b.focus === "center" ? "" : `object-position:${PHOTO_FOCUS[b.focus]}!important`, b.motion ? "" : "animation:none!important;transform:none!important"].filter(Boolean);
   return `${media.length ? `.banner-media{${media.join(";")}}` : ""}${b.dim ? `.banner-dim{opacity:${(b.dim / 100).toFixed(2)}}` : ""}`;
+}
+
+/** The moving-row timing of one section: its own pause, or the whole site's; nothing when rows are still. */
+export function rowTiming(s: Pick<CardLooks, "rows" | "layouts">, section?: LayoutSection): RowTiming | null {
+  if (!s.rows.auto) return null;
+  const own = section ? s.layouts[section].pause : 0;
+  return { pause: (own || s.rows.pause) * 1000, glide: GLIDES[s.rows.glide] };
 }

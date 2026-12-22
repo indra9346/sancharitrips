@@ -1075,7 +1075,7 @@ html[data-fest-tint] .store-shell { background-image: linear-gradient(180deg, co
   background: var(--fest-still, none) 0 50% / auto 34px repeat-x, linear-gradient(90deg, var(--fest-from), var(--fest-accent), var(--fest-to));
   pointer-events: none;
 }
-[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) .card-theme::before { height: 20px; background-size: auto 40px, auto; }
+[data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) .card-theme::before { height: 8px; background-size: auto 20px, auto; }
 [data-fest-cards="ribbon"] :is(.store-shell main, .fest-sample) :is(.card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) :is(.card-soft, .tile:not(.p-0))::before { display: none; }
 /* A double royal frame: gold outside, the festival's colour inside. */
 [data-fest-cards="royal"] :is(.store-shell main, .fest-sample) :is(.card-theme, .card-soft, .tile:not(.p-0), .card-tap:not(.ticket-stub)) {
@@ -1179,7 +1179,6 @@ body:has(.fest-pattern) { isolation: isolate; }
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
   scroll-padding-inline: 1rem;
   scrollbar-width: none;
   margin-inline: -1rem;
@@ -1187,6 +1186,7 @@ body:has(.fest-pattern) { isolation: isolate; }
   outline: none;
 }
 .trip-row::-webkit-scrollbar { display: none; }
+.trip-row[data-gliding] { scroll-snap-type: none; }
 .trip-row:focus-visible { box-shadow: inset 0 0 0 3px var(--color-lagoon-500, #0c7a8c); border-radius: 1rem; }
 .trip-row > * { flex: none; width: 84%; scroll-snap-align: start; }
 @media (min-width: 640px) {
@@ -1282,7 +1282,6 @@ body:has(.fest-pattern) { isolation: isolate; }
   .card-section[data-zoom] [data-card]:hover > .aspect-\[16\/9\] :is(img, video) { scale: 1.07; }
 }
 .card-section[data-novideo] [data-card] video { display: none; }
-.card-section[data-nobutton] [data-card] :is(a.btn-sunset, a.btn-ocean) { display: none; }
 
 /* The booking box never tilts or lifts (festival or card movement), and its total + Continue bar
    can stay in view while the form scrolls (overflow: clip keeps sticky working). */
@@ -1328,15 +1327,13 @@ body:has(.fest-pattern) { isolation: isolate; }
 .card-section[data-format="stack"] .card-grid > :is(:hover, :focus-within) { z-index: 3; transform: translateY(-10px) scale(1.03) !important; }
 @media (min-width: 640px) { .card-section[data-format="stack"] .card-grid > * { width: 40%; } }
 @media (min-width: 1024px) { .card-section[data-format="stack"] .card-grid > * { width: 27%; } .card-section[data-format="stack"] .card-grid > * + * { margin-left: -5%; } }
-/* Postcards: a white card with a thick border and a dashed stitch line. The words stay under the
-   photo (trip banners carry their own big words). */
+/* Postcards: a clean white card with a thin white border. The words stay under the photo (trip
+   banners carry their own big words). */
 .card-section[data-format="postcard"] [data-card] {
   background: #fffefc !important;
-  border: 9px solid #fff !important;
-  border-radius: 0.6rem !important;
-  outline: 1.5px dashed color-mix(in srgb, var(--ca, #0d5f6b) 45%, white);
-  outline-offset: -5px;
-  box-shadow: 0 2px 4px rgb(0 0 0 / 0.06), 0 16px 30px -16px rgb(16 48 47 / 0.45) !important;
+  border: 6px solid #fff !important;
+  border-radius: 0.9rem !important;
+  box-shadow: 0 0 0 1px rgb(16 48 47 / 0.08), 0 12px 26px -16px rgb(16 48 47 / 0.4) !important;
 }
 .card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\] { border-radius: 0.3rem; }
 /* Photo wall: thick white prints, tilted a little, straightened when pointed at. */
@@ -1440,5 +1437,4 @@ html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size:
 
 /* No empty space in cards: with the button switched off nothing is left where it was, and in a
    row of equal-height cards the price box grows instead of leaving a bare gap under it. */
-.card-section[data-nobutton] .trip-compact .mt-auto:not(:has(button)) { display: none; }
 .trip-compact dl { flex-grow: 1; align-content: center; }

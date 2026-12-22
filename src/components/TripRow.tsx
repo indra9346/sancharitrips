@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { RowTiming } from "@/lib/card-looks";
 
 /**
  * A row of cards that scrolls sideways. On phones it is swiped (cards snap, the next one peeks in);
@@ -12,16 +13,32 @@ import { useEffect, useRef } from "react";
  * The cards are the row's own children (no wrapper), so each card keeps its place for the
  * colours of Admin → Card designs.
  */
-export function TripRow({ children, label, speed = 0 }: { children: React.ReactNode; label: string; speed?: number }) {
+export function TripRow({ children, label, timing = null }: { children: React.ReactNode; label: string; timing?: RowTiming | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || speed <= 0) return;
+    if (!el || !timing || timing.pause <= 0) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     // One card at a time: an eased slide to the next card, then a pause (like a shop carousel).
-    // The browser animates the scroll itself, so it stays smooth even on slow phones.
-    const pause = Math.min(6000, Math.max(1800, 76000 / speed));
+    // Both times come from Admin → Card designs (whole site, or this section).
+    const { pause, glide } = timing;
+    let anim = 0;
+    const slideTo = (to: number) => {
+      const from = el.scrollLeft;
+      const start = performance.now();
+      el.dataset.gliding = "";
+      cancelAnimationFrame(anim);
+      const frame = (t: number) => {
+        const p = Math.min(1, (t - start) / glide);
+        // Ease in and out: starts softly, glides, settles softly.
+        const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+        el.scrollLeft = from + (to - from) * e;
+        if (p < 1) anim = requestAnimationFrame(frame);
+        else delete el.dataset.gliding;
+      };
+      anim = requestAnimationFrame(frame);
+    };
     let timer = 0;
     let visible = false;
     let pointing = false;
@@ -38,7 +55,7 @@ export function TripRow({ children, label, speed = 0 }: { children: React.ReactN
       const next = stops.find((x) => x > el.scrollLeft + 4);
       // At the end it glides back to the first card.
       const to = el.scrollLeft >= max - 4 || next === undefined ? 0 : Math.min(max, next);
-      el.scrollTo({ left: to, behavior: "smooth" });
+      slideTo(to);
     };
     const seen = new IntersectionObserver(
       ([e]) => {
@@ -57,6 +74,9 @@ export function TripRow({ children, label, speed = 0 }: { children: React.ReactN
     };
     const touched = () => {
       waitUntil = performance.now() + 6000;
+      // A visitor's own swipe always wins over a slide in progress.
+      cancelAnimationFrame(anim);
+      delete el.dataset.gliding;
     };
     el.addEventListener("pointerenter", enter);
     el.addEventListener("pointerleave", leave);
@@ -65,6 +85,7 @@ export function TripRow({ children, label, speed = 0 }: { children: React.ReactN
     el.addEventListener("wheel", touched, { passive: true });
     return () => {
       window.clearTimeout(timer);
+      cancelAnimationFrame(anim);
       seen.disconnect();
       el.removeEventListener("pointerenter", enter);
       el.removeEventListener("pointerleave", leave);
@@ -72,7 +93,7 @@ export function TripRow({ children, label, speed = 0 }: { children: React.ReactN
       el.removeEventListener("touchstart", touched);
       el.removeEventListener("wheel", touched);
     };
-  }, [speed]);
+  }, [timing?.pause, timing?.glide]);
 
   return (
     <div className="trip-row-wrap relative">

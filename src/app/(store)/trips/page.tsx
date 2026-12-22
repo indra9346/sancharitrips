@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
-import { ROW_SPEEDS } from "@/lib/card-looks";
+import { rowTiming } from "@/lib/card-looks";
 import { TripsCatalogClient } from "@/components/TripsCatalogClient";
 import { PromoBanner } from "@/components/promo/PromoBanner";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
@@ -46,7 +46,7 @@ export default async function TripsPage() {
       />
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 space-y-8">
         <h2 className="sr-only">Upcoming trips</h2>
-        <TripsCatalogClient trips={trips} categories={settings.homePage.categories} rowSpeed={settings.cardLooks.rows.auto ? ROW_SPEEDS[settings.cardLooks.rows.speed] : 0} layout={settings.cardLooks.layouts.tripsPage} soonLayout={settings.cardLooks.layouts.soon} />
+        <TripsCatalogClient trips={trips} categories={settings.homePage.categories} timing={rowTiming(settings.cardLooks)} layout={settings.cardLooks.layouts.tripsPage} soonLayout={settings.cardLooks.layouts.soon} />
 
         {offers.length > 0 && <PromoBanner promotions={offers} />}
 
