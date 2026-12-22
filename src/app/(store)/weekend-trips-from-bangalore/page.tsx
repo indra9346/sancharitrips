@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, Car, MapPin, MessageCircle, Users } from "luc
 import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { GuideLinks, guideH2 } from "@/components/guide/GuideParts";
-import { TripCard } from "@/components/TripCard";
+import { TripRows } from "@/components/TripRows";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
 import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
 import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata, tripListJsonLd } from "@/lib/seo";
@@ -67,11 +67,7 @@ export default async function WeekendTripsPage() {
               Trips with open dates
             </h2>
             {trips.length > 0 ? (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {trips.map((item) => (
-                  <TripCard key={item.trip.id} item={item} />
-                ))}
-              </div>
+              <TripRows trips={trips} section="guides" label="Trips" />
             ) : (
               <p className="rounded-2xl bg-white/85 p-5 text-stone-600">New trips are being planned. Ask us about your dates below.</p>
             )}

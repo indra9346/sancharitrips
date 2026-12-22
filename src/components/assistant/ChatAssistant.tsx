@@ -268,7 +268,7 @@ export function ChatAssistant({ config }: { config: ChatAssistantConfig }) {
     <>
       <div
         data-float-button=""
-        className={`fixed right-4 z-[60] flex flex-col items-end sm:right-6 ${
+        className={`fixed right-3 z-[60] flex origin-bottom-right flex-col items-end max-lg:scale-[0.84] sm:right-6 ${
           stacked
             ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))] sm:bottom-[5.5rem]"
             : "bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-6"
@@ -276,7 +276,7 @@ export function ChatAssistant({ config }: { config: ChatAssistantConfig }) {
       >
         {teaser && closed && (
           <div
-            className={`${styles.teaser} relative mb-3 w-[min(17rem,calc(100vw-2rem))] rounded-2xl border border-stone-200 bg-cream-50 shadow-[var(--shadow-lift)]`}
+            className={`${styles.teaser} relative mb-3 hidden w-[min(17rem,calc(100vw-2rem))] lg:block rounded-2xl border border-stone-200 bg-cream-50 shadow-[var(--shadow-lift)]`}
           >
             <button type="button" onClick={open} className="block w-full rounded-2xl p-3.5 pr-11 text-left text-sm leading-snug text-ink-900">
               <span className="font-bold text-forest-900">Hi, I&apos;m {name}</span> — ask me anything about our trips: dates,
@@ -306,8 +306,8 @@ export function ChatAssistant({ config }: { config: ChatAssistantConfig }) {
             config.guideCutout
               ? // Cut-out guide: he stands on his own on phones (no round background); on wider
                 // screens the "Ask" pill sits beside him and he steps out of its left edge.
-                "relative flex items-end gap-2 rounded-full p-1 pt-3 hover:-translate-y-0.5 sm:bg-cream-50 sm:pr-5 sm:shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] sm:ring-1 sm:ring-stone-200 sm:hover:ring-lagoon-500/50"
-              : "relative flex items-center gap-3 rounded-full bg-cream-50 p-1 shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] ring-1 ring-stone-200 hover:-translate-y-0.5 hover:ring-lagoon-500/50 sm:p-1.5 sm:pr-5"
+                "relative flex items-end gap-2 rounded-full p-1 pt-3 hover:-translate-y-0.5 lg:bg-cream-50 lg:pr-5 lg:shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] lg:ring-1 lg:ring-stone-200 lg:hover:ring-lagoon-500/50"
+              : "relative flex items-center gap-3 rounded-full bg-cream-50 p-1 shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] ring-1 ring-stone-200 hover:-translate-y-0.5 hover:ring-lagoon-500/50 lg:p-1.5 lg:pr-5"
           }
         >
           <span className="relative block">
@@ -315,7 +315,7 @@ export function ChatAssistant({ config }: { config: ChatAssistantConfig }) {
             <GuideAvatar emotion={closed ? emotion : "idle"} media={config.guideMedia} cutout={config.guideCutout} size={52} name={name} paused={!closed} />
             <span className={styles.onlineDot} aria-hidden="true" />
           </span>
-          <span className={`hidden text-left leading-tight sm:block ${config.guideCutout ? "self-center" : ""}`} aria-hidden="true">
+          <span className={`hidden text-left leading-tight lg:block ${config.guideCutout ? "self-center" : ""}`} aria-hidden="true">
             <span className="block text-sm font-bold text-forest-900">Ask {name}</span>
             <span className="block text-xs text-stone-600">Live trip answers</span>
           </span>

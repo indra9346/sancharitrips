@@ -22,6 +22,19 @@ export function nextListedDeparture<T extends DateFacts>(departures: readonly T[
   return nextOpenDeparture(departures, now) ?? [...departures].filter((d) => isBookable(d, now)).sort(byStart)[0] ?? null;
 }
 
+/**
+ * Trips with a date still taking bookings (nearest date first), and trips whose dates have all
+ * passed or that have none yet ("Re-opening soon"). Nothing is deleted: a trip moves back by
+ * itself as soon as the owner adds a new date.
+ */
+export function splitByDate<T extends { departures: readonly DateFacts[] }>(trips: readonly T[], now: number = Date.now()): { open: T[]; later: T[] } {
+  const dated = trips.map((t) => ({ t, d: nextListedDeparture(t.departures, now) }));
+  return {
+    open: dated.filter((x) => x.d).sort((a, b) => byStart(a.d!, b.d!)).map((x) => x.t),
+    later: dated.filter((x) => !x.d).map((x) => x.t),
+  };
+}
+
 export type SeatTone = "open" | "few" | "full";
 
 /** Two seats or fewer left on a date = "Filling fast". */

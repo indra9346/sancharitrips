@@ -8,6 +8,7 @@ import { Copy, MapPin, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { MediaNotice } from "@/components/admin/SiteMediaManager";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
+import { CardSection } from "@/components/CardSection";
 import {
   CARD_COMBOS,
   CARD_DESIGNS,
@@ -19,8 +20,18 @@ import {
   CARD_TYPE_LABELS,
   MAX_MIX,
   MAX_OWN_COMBOS,
+  CARD_SIZES,
+  LAYOUT_FORMATS,
+  LAYOUT_FORMAT_LABELS,
+  LAYOUT_SECTIONS,
+  LAYOUT_SETS,
+  LAYOUT_SECTION_KEYS,
+  PHOTO_FOCUS,
+  PHOTO_SHAPE_LABELS,
   cardLooksCss,
   mergeCardLooks,
+  type CardLayout,
+  type LayoutSection,
   type CardCombo,
   type CardLook,
   type CardLooks,
@@ -36,6 +47,8 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
   const saved = useMemo(() => (content ? mergeCardLooks((content.settings as { cardLooks?: unknown }).cardLooks) : null), [content]);
   const [draft, setDraft] = useState<CardLooks | null>(null);
   const [type, setType] = useState<CardType>("trip");
+  const [part, setPart] = useState<"looks" | "layouts" | "banners">("looks");
+  const [section, setSection] = useState<LayoutSection>("homeTrips");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<MediaNotice>(null);
   const dirty = draft !== null;
@@ -98,7 +111,7 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
 
       <fieldset disabled={off} className="space-y-2 disabled:opacity-60">
         <legend className="text-sm font-semibold text-ink-900">Set all cards in one tap</legend>
-        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
           {Object.entries(CARD_SETS).map(([key, set]) => (
             <button key={key} type="button" onClick={() => change({ types: set.make() })} className="min-h-14 rounded-xl border border-stone-300 bg-white p-3 text-left hover:border-forest-900">
               <span className="block text-sm font-semibold text-ink-900">{set.name}</span>
@@ -116,6 +129,42 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
           isDisabled={off}
           onChange={(v) => change({ festival: v as CardLooks["festival"] })}
           options={opts({ keep: "Cards keep these colours, the festival adds its ribbon", theme: "Card text and movement follow the festival" })}
+        />
+      </div>
+
+      <div role="group" aria-label="What to set" className="flex flex-wrap gap-2 rounded-2xl bg-stone-100 p-1.5">
+        {(
+          [
+            ["looks", "Colours, designs and movement"],
+            ["layouts", "Layouts and sizes of each section"],
+            ["banners", "Banners and posters"],
+          ] as const
+        ).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={part === k} onClick={() => setPart(k)} className={`min-h-11 flex-1 rounded-xl px-4 text-sm font-semibold ${part === k ? "bg-white text-forest-900 shadow" : "text-stone-600 hover:text-forest-900"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {part === "layouts" && <LayoutsPart s={s} section={section} setSection={setSection} off={off} change={change} />}
+      {part === "banners" && <BannersPart s={s} off={off} change={change} />}
+
+      {part === "looks" && (
+      <>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Switch
+          label="Trip rows move by themselves"
+          description="The rows of trip cards glide slowly sideways. They stop when a visitor touches or points at them."
+          value={s.rows.auto}
+          isDisabled={off}
+          onChange={(auto) => change({ rows: { ...s.rows, auto } })}
+        />
+        <Selector
+          label="Speed of the moving rows"
+          value={s.rows.speed}
+          isDisabled={off || !s.rows.auto}
+          onChange={(v) => change({ rows: { ...s.rows, speed: v as CardLooks["rows"]["speed"] } })}
+          options={opts({ slow: "Slow", normal: "Normal", fast: "Fast" })}
         />
       </div>
 
@@ -201,6 +250,9 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
         </aside>
       </div>
 
+      </>
+      )}
+
       {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" label={busy ? "Saving…" : SAVE} isDisabled={!canEdit || !dirty || busy} onClick={() => void save()} />
@@ -237,6 +289,115 @@ function SampleCard({ type, i }: { type: CardType; i: number }) {
         <p className="mt-1 text-sm text-stone-600">A short line about this card.</p>
         {(type === "trip" || type === "date") && <p className="card-price mt-2 font-display text-lg font-semibold">₹4,999</p>}
         {type === "trip" && <span className="btn-sunset mt-3 inline-flex min-h-10 px-4 text-sm">View itinerary</span>}
+      </div>
+    </div>
+  );
+}
+
+type Change = (patch: Partial<CardLooks>) => void;
+
+function LayoutsPart({ s, section, setSection, off, change }: { s: CardLooks; section: LayoutSection; setSection: (k: LayoutSection) => void; off: boolean; change: Change }) {
+  const l = s.layouts[section];
+  const edit = (patch: Partial<CardLayout>) => change({ layouts: { ...s.layouts, [section]: { ...l, ...patch } } });
+  const sample = section === "homeDates" ? "date" : section === "homeKinds" ? "category" : "trip";
+  return (
+    <div className="space-y-5">
+      <fieldset disabled={off} className="space-y-2 disabled:opacity-60">
+        <legend className="text-sm font-semibold text-ink-900">Ready-made layouts for the whole website, in one tap</legend>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+          {Object.entries(LAYOUT_SETS).map(([key, set]) => (
+            <button key={key} type="button" onClick={() => change({ layouts: set.make() })} className="min-h-14 rounded-xl border border-stone-300 bg-white p-3 text-left hover:border-forest-900">
+              <span className="block text-sm font-semibold text-ink-900">{set.name}</span>
+              <span className="block text-xs text-stone-600">{set.note}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      <div role="group" aria-label="Section" className="flex flex-wrap gap-2">
+        {LAYOUT_SECTION_KEYS.map((k) => (
+          <button key={k} type="button" aria-pressed={k === section} onClick={() => setSection(k)} className={`min-h-10 rounded-full px-4 text-sm font-semibold ${k === section ? "bg-forest-900 text-white" : "border border-stone-300 bg-white text-forest-900 hover:border-forest-900"}`}>
+            {LAYOUT_SECTIONS[k].name}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+        <div className="min-w-0 space-y-4">
+          <p className="text-sm text-stone-600">Shown on: {LAYOUT_SECTIONS[section].where}.</p>
+          <Selector label="Layout" value={l.format} isDisabled={off} onChange={(v) => edit({ format: v as CardLayout["format"] })} options={LAYOUT_FORMATS.map((value) => ({ value, label: LAYOUT_FORMAT_LABELS[value] }))} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Selector label="Card size" value={l.size} isDisabled={off} onChange={(v) => edit({ size: v as CardLayout["size"] })} options={CARD_SIZES.map((value) => ({ value, label: { small: "Small", medium: "Medium", large: "Large" }[value] }))} />
+            <Selector
+              label="Columns on computers"
+              value={String(l.desktopCols)}
+              isDisabled={off || ["row", "zigzag", "timeline", "stack"].includes(l.format)}
+              onChange={(v) => edit({ desktopCols: Number(v) as CardLayout["desktopCols"] })}
+              options={["1", "2", "3", "4"].map((value) => ({ value, label: value === "1" ? "1 column" : `${value} columns` }))}
+            />
+            <Selector
+              label="Columns on phones"
+              value={String(l.phoneCols)}
+              isDisabled={off || !["grid", "mosaic", "postcard", "polaroid", "ticket"].includes(l.format)}
+              onChange={(v) => edit({ phoneCols: Number(v) as CardLayout["phoneCols"] })}
+              options={[
+                { value: "1", label: "1 column" },
+                { value: "2", label: "2 small columns" },
+              ]}
+            />
+            <Selector label="Photo shape" value={l.shape} isDisabled={off} onChange={(v) => edit({ shape: v as CardLayout["shape"] })} options={(Object.keys(PHOTO_SHAPE_LABELS) as CardLayout["shape"][]).map((value) => ({ value, label: PHOTO_SHAPE_LABELS[value] }))} />
+            <Selector label="Photo fit" value={l.fit} isDisabled={off} onChange={(v) => edit({ fit: v as CardLayout["fit"] })} options={opts({ fill: "Fill the space (may trim edges)", whole: "Show the whole picture" })} />
+            <Selector label="Keep in view" value={l.focus} isDisabled={off || l.fit === "whole"} onChange={(v) => edit({ focus: v as CardLayout["focus"] })} options={(Object.keys(PHOTO_FOCUS) as CardLayout["focus"][]).map((value) => ({ value, label: { center: "The middle", top: "The top", bottom: "The bottom", left: "The left side", right: "The right side" }[value] }))} />
+          </div>
+          <div className="space-y-3">
+            <Switch label="Photo zooms in a little under the mouse" value={l.zoom} isDisabled={off} onChange={(zoom) => edit({ zoom })} />
+            <Switch label="Trip films play inside the cards" description="Only the trips that have a film. Off: the photo stays." value={l.video} isDisabled={off} onChange={(video) => edit({ video })} />
+            <Switch label="Button at the bottom of trip cards" description="Off: the whole card still opens the trip when tapped." value={l.button} isDisabled={off} onChange={(button) => edit({ button })} />
+          </div>
+          <Button
+            variant="secondary"
+            label="Use this layout for all sections"
+            icon={<Copy className="h-4 w-4" />}
+            isDisabled={off}
+            onClick={() => change({ layouts: Object.fromEntries(LAYOUT_SECTION_KEYS.map((k) => [k, { ...l }])) as CardLooks["layouts"] })}
+          />
+        </div>
+        <aside aria-label="Preview" className="min-w-0 space-y-2">
+          <p className="text-sm font-semibold text-ink-900">Preview</p>
+          <style>{cardLooksCss(s, ".card-sample")}</style>
+          <div className="card-sample overflow-hidden rounded-2xl border border-stone-300 bg-[#fffefc] p-5">
+            <CardSection layout={l} label="Preview" speed={0}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <SampleCard key={`${section}-${i}`} type={sample} i={i} />
+              ))}
+            </CardSection>
+          </div>
+          <p className="text-xs text-stone-600">The preview is as wide as this box; on the website the same layout fills the page width.</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function BannersPart({ s, off, change }: { s: CardLooks; off: boolean; change: Change }) {
+  const b = s.banners;
+  const edit = (patch: Partial<CardLooks["banners"]>) => change({ banners: { ...b, ...patch } });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-stone-600">Your own pictures, GIFs and films behind the page titles (set them in Admin → Pictures & videos). Offer posters always show whole, so their words are never cut.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Selector label="Fit" value={b.fit} isDisabled={off} onChange={(v) => edit({ fit: v as CardLooks["banners"]["fit"] })} options={opts({ fill: "Fill the banner (may trim edges)", whole: "Show the whole picture" })} />
+        <Selector label="Keep in view" value={b.focus} isDisabled={off || b.fit === "whole"} onChange={(v) => edit({ focus: v as CardLooks["banners"]["focus"] })} options={(Object.keys(PHOTO_FOCUS) as CardLooks["banners"]["focus"][]).map((value) => ({ value, label: { center: "The middle", top: "The top", bottom: "The bottom", left: "The left side", right: "The right side" }[value] }))} />
+        <Switch label="Slow zoom on banner pictures" value={b.motion} isDisabled={off} onChange={(motion) => edit({ motion })} />
+        <label className="block text-sm">
+          <span className="font-semibold text-ink-900">Darken under the words: {b.dim}%</span>
+          <input type="range" min={0} max={70} step={5} value={b.dim} disabled={off} onChange={(e) => edit({ dim: Number(e.target.value) })} className="mt-2 w-full accent-[#0d5f6b]" />
+        </label>
+      </div>
+      <div className="relative aspect-[21/9] max-h-72 w-full overflow-hidden rounded-2xl bg-[#0f2a28]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/media/banners/trips-wide.jpg" alt="" className="absolute inset-0 h-full w-full" style={{ objectFit: b.fit === "whole" ? "contain" : "cover", objectPosition: PHOTO_FOCUS[b.focus] }} />
+        <div className="absolute inset-0 bg-black" style={{ opacity: b.dim / 100 }} />
+        <p className="absolute bottom-4 left-4 font-display text-2xl font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.6)]">Road Trips from Bangalore</p>
       </div>
     </div>
   );

@@ -269,7 +269,7 @@ export const DEFAULT_HOME_CONTENT: HomePageContent = {
   trustCards: [
     { title: "Six travellers, never more", body: "Every car is capped at six seats. You see the open seats before you book.", colour: "lagoon", icon: "users", href: "/trips" },
     { title: "The price you see is the price", body: "Each trip page lists what is included and what is not, before you pay anything.", colour: "sunset", icon: "tag", href: "/trips" },
-    { title: "Safety and refunds, in writing", body: "Our safety standards and cancellation rules are published for you to read first.", colour: "leaf", icon: "shield", href: "/policies#refunds" },
+    { title: "Safety and refunds, in writing", body: "Our safety standards and cancellation rules are published for you to read first.", colour: "leaf", icon: "shield", href: "/safety" },
     { title: "A person on WhatsApp", body: "Message our team before or after you book. A real person replies.", colour: "amber", icon: "message", href: "/contact" },
   ],
   teamSection: { show: true, eyebrow: "Meet Sanchari", title: "The people who plan and run your trip", body: "" },
@@ -384,7 +384,10 @@ export function mergeHomeContent(saved: unknown): HomePageContent {
       })
     ),
     trustSection: mergeSection(d.trustSection, s.trustSection),
-    trustCards: Array.isArray(s.trustCards) ? s.trustCards : d.trustCards,
+    // The safety promise opens the Safety page (saved cards from before pointed at the refund rules).
+    trustCards: (Array.isArray(s.trustCards) ? (s.trustCards as HomeCard[]) : d.trustCards).map((c) =>
+      c && typeof c === "object" && c.href === "/policies#refunds" && /safety/i.test(String(c.title)) ? { ...c, href: "/safety" } : c
+    ),
     teamSection: mergeSection(d.teamSection, s.teamSection),
     vehicleSection: mergeSection(d.vehicleSection, s.vehicleSection),
     journeysSection: mergeSection(d.journeysSection, s.journeysSection),

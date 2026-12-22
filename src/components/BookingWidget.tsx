@@ -125,6 +125,9 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  /** Field → what is wrong with it, shown under the field and in a list above the button. */
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "phone" | "email" | "women" | "terms", string>>>({});
+  const lastJoinSeats = useRef(1);
   // Live seat map for the chosen date (numbers only) + the exact seats this customer tapped.
   // Seat maps already known (from the page, or fetched earlier this visit) show instantly; the
   // live map is then re-read quietly in the background, so switching dates never shows a spinner.
@@ -303,10 +306,12 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
 
   const handleModeChange = (mode: BookingMode) => {
     interacted.current = true;
+    // Back from "whole car" to "join": the seat count the visitor had chosen comes back.
+    if (mode === "private_vehicle" && bookingMode !== "private_vehicle") lastJoinSeats.current = seatsRequested;
     setBookingMode(mode);
     setPickedSeats([]);
     setSeatNote(null);
-    setSeatsRequested(mode === "private_vehicle" ? 6 : Math.min(seatsRequested === 6 ? 1 : seatsRequested, maxBatchSelectable));
+    setSeatsRequested(mode === "private_vehicle" ? 6 : Math.max(1, Math.min(lastJoinSeats.current, maxBatchSelectable)));
   };
 
   const pricing = useMemo(() => {
@@ -413,6 +418,19 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
     e.preventDefault();
     if (!selectedDep) return;
     setErrorMsg(null);
+    const phoneDigits = customerPhone.replace(/\D/g, "");
+    const wrong: typeof fieldErrors = {};
+    if (customerName.trim().length < 2) wrong.name = "Write your name (at least 2 letters).";
+    if (!(phoneDigits.length === 10 || (phoneDigits.length === 12 && phoneDigits.startsWith("91")))) wrong.phone = "Write your 10-digit WhatsApp number.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customerEmail.trim())) wrong.email = "Write a correct email, like name@gmail.com.";
+    if (selectedDep.departureType === "women_only" && !womenOnlyConfirmed) wrong.women = "Confirm that only women travel on this date.";
+    if (!acceptedTerms) wrong.terms = "Tick the box to accept the terms and rules.";
+    setFieldErrors(wrong);
+    const first = Object.keys(wrong)[0];
+    if (first) {
+      document.getElementById(`${formId}-${first}`)?.focus();
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -836,7 +854,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
   const free = pricing !== null && pricing.totalPaise === 0;
 
   return (
-    <div className="card-theme space-y-6 p-5 pt-6 sm:p-6 sm:pt-7">
+    <div data-still="" className="card-theme space-y-6 p-5 pt-6 sm:p-6 sm:pt-7">
       <div>
         <h2 className="font-display text-2xl font-semibold text-forest-900">Reserve your seat</h2>
         <p className="mt-1 text-sm leading-relaxed text-stone-600">
@@ -981,6 +999,7 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
       ) : (
         selectedDep && (
           <form
+            noValidate
             onSubmit={handleHoldSubmit}
             onFocusCapture={() => void loadUpiPanel()}
             onPointerDownCapture={() => void loadUpiPanel()}
@@ -1111,7 +1130,8 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-semibold text-ink-900">
                   Your name
-                  <input required type="text" autoComplete="name" minLength={2} maxLength={120} value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={FIELD} />
+                  <input id={`${formId}-name`} required aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? `${formId}-name-error` : undefined} type="text" autoComplete="name" minLength={2} maxLength={120} value={customerName} onChange={(e) => { setCustomerName(e.target.value); setFieldErrors((f) => ({ ...f, name: undefined })); }} className={FIELD} />
+                  <FieldError id={`${formId}-name-error`} text={fieldErrors.name} />
                 </label>
                 <label className="block text-xs font-semibold text-ink-900">
                   WhatsApp number
@@ -1124,13 +1144,21 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
                     pattern="[0-9+\-\s\(\)]{8,20}"
                     title="Enter your 10-digit mobile number"
                     value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    id={`${formId}-phone`}
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    aria-describedby={fieldErrors.phone ? `${formId}-phone-error` : undefined}
+                    onChange={(e) => {
+                      setCustomerPhone(e.target.value);
+                      setFieldErrors((f) => ({ ...f, phone: undefined }));
+                    }}
                     className={FIELD}
                   />
+                  <FieldError id={`${formId}-phone-error`} text={fieldErrors.phone} />
                 </label>
                 <label className="block text-xs font-semibold text-ink-900 sm:col-span-2">
                   Email
-                  <input required type="email" autoComplete="email" maxLength={160} value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={FIELD} />
+                  <input id={`${formId}-email`} required aria-invalid={Boolean(fieldErrors.email)} aria-describedby={fieldErrors.email ? `${formId}-email-error` : undefined} type="email" autoComplete="email" maxLength={160} value={customerEmail} onChange={(e) => { setCustomerEmail(e.target.value); setFieldErrors((f) => ({ ...f, email: undefined })); }} className={FIELD} />
+                  <FieldError id={`${formId}-email-error`} text={fieldErrors.email} />
                   <span className="mt-1 block font-normal text-stone-600">With your booking reference, this email opens My Booking.</span>
                 </label>
               </div>
@@ -1245,12 +1273,12 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
             <div className="space-y-3 text-sm text-ink-900">
               {selectedDep.departureType === "women_only" && (
                 <label className="flex items-start gap-2.5 rounded-xl border border-[#f3c0c9] bg-[#fff1f3] p-3 font-semibold text-[#8a1f31]">
-                  <input required type="checkbox" checked={womenOnlyConfirmed} onChange={(e) => setWomenOnlyConfirmed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#a3263a]" />
+                  <input id={`${formId}-women`} required aria-invalid={Boolean(fieldErrors.women)} type="checkbox" checked={womenOnlyConfirmed} onChange={(e) => { setWomenOnlyConfirmed(e.target.checked); setFieldErrors((f) => ({ ...f, women: undefined })); }} className="mt-0.5 h-5 w-5 shrink-0 accent-[#a3263a]" />
                   <span>{WOMEN_ONLY_CONFIRM_LABEL} This date is a women-only batch, so only women can travel on it.</span>
                 </label>
               )}
               <label className="flex items-start gap-2.5">
-                <input required type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
+                <input id={`${formId}-terms`} required aria-invalid={Boolean(fieldErrors.terms)} type="checkbox" checked={acceptedTerms} onChange={(e) => { setAcceptedTerms(e.target.checked); setFieldErrors((f) => ({ ...f, terms: undefined })); }} className="mt-0.5 h-5 w-5 shrink-0 accent-forest-900" />
                 <span className="text-xs leading-relaxed">
                   I accept the{" "}
                   <Link href="/policies#terms" className="font-semibold text-copper-700 underline">
@@ -1280,7 +1308,31 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
               </div>
             )}
 
-            <div className="space-y-2.5">
+            {Object.values(fieldErrors).some(Boolean) && (
+              <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900">
+                <p className="flex items-center gap-2 font-semibold">
+                  <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Please fix these to continue:
+                </p>
+                <ul className="mt-1.5 space-y-1 pl-6">
+                  {(Object.entries(fieldErrors) as [string, string | undefined][]).filter(([, t]) => t).map(([k, t]) => (
+                    <li key={k}>
+                      <button type="button" onClick={() => document.getElementById(`${formId}-${k}`)?.focus()} className="text-left underline underline-offset-2">
+                        {t}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="sticky bottom-0 z-10 -mx-1 space-y-2.5 rounded-t-2xl bg-[#fffefc]/95 px-1 pt-3 pb-2 shadow-[0_-12px_20px_-16px_rgb(16_48_47/0.5)] backdrop-blur-sm">
+              {pricing && !free && (
+                <p className="flex items-baseline justify-between text-sm font-semibold text-ink-900">
+                  <span>{`Total for ${effectiveSeats} ${effectiveSeats === 1 ? "seat" : "seats"}`}</span>
+                  <span className="font-display text-xl text-forest-900">{formatINR(pricing.totalPaise)}</span>
+                </p>
+              )}
               <button type="submit" disabled={submitting} className="btn-sunset min-h-14 w-full px-6 text-base">
                 {submitting ? "Reserving your seats…" : free ? "Confirm my free booking" : "Continue to reservation"}
                 {!submitting && <ArrowRight className="h-5 w-5" aria-hidden="true" />}
@@ -1302,5 +1354,15 @@ export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps
         )
       )}
     </div>
+  );
+}
+
+function FieldError({ id, text }: { id: string; text?: string }) {
+  if (!text) return null;
+  return (
+    <span id={id} className="mt-1 flex items-center gap-1 font-semibold text-red-700">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {text}
+    </span>
   );
 }

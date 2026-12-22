@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { EnquiryForm } from "@/components/EnquiryForm";
-import { TripCard } from "@/components/TripCard";
+import { TripRows } from "@/components/TripRows";
 import { ANY_DAY_LINE, BRAND_NAME } from "@/lib/seo";
 import { KANNADA_NAMES } from "@/lib/places/search";
 import { CATEGORY_LABELS } from "@/lib/places/karnataka-places";
@@ -129,11 +129,7 @@ export function PlanSection({
           <p className="max-w-3xl text-[1.02rem] leading-relaxed text-ink-900">
             {`${BRAND_NAME} travels in one car with at most six travellers.`} {ANY_DAY_LINE}
           </p>
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {trips.map((item) => (
-              <TripCard key={item.trip.id} item={item} />
-            ))}
-          </div>
+          <TripRows trips={trips} section="guides" label="Trips" />
         </>
       ) : (
         showNoTripLine && (

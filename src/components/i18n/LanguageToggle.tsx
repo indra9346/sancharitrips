@@ -16,7 +16,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
       role="group"
       aria-label="Language / ಭಾಷೆ"
       data-no-translate
-      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border border-stone-200 bg-white p-0.5 text-[13px] font-semibold shadow-sm ${className}`}
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border border-stone-200 bg-white p-0.5 text-[13px] font-semibold shadow-sm min-[400px]:text-sm ${className}`}
     >
       <Languages className="ml-1.5 hidden h-3.5 w-3.5 text-forest-700 min-[360px]:block" aria-hidden="true" />
       {OPTIONS.map((o) => {
@@ -29,7 +29,7 @@ export function LanguageToggle({ className = "" }: { className?: string }) {
             aria-pressed={active}
             aria-label={o.name === "Kannada" ? "ಕನ್ನಡ (Kannada)" : "English"}
             onClick={() => setLang(o.lang)}
-            className={`min-h-9 rounded-full px-2.5 leading-none transition-colors ${
+            className={`min-h-10 rounded-full px-2 leading-none min-[400px]:px-2.5 sm:min-w-10 sm:px-3 transition-colors ${
               active ? "bg-forest-900 text-white" : "text-forest-900 hover:bg-lagoon-100"
             } ${active && loading ? "opacity-70" : ""}`}
           >

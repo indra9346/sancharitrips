@@ -98,12 +98,21 @@ export interface CardLook {
   hover: (typeof CARD_HOVERS)[number];
   enter: (typeof CARD_ENTERS)[number];
 }
+export const ROW_SPEEDS = { slow: 14, normal: 24, fast: 38 } as const;
+export type RowSpeed = keyof typeof ROW_SPEEDS;
+
 export interface CardLooks {
   enabled: boolean;
   strength: (typeof CARD_STRENGTHS)[number];
   /** While a festival theme is on: cards keep these colours, or take the festival's. */
   festival: "keep" | "theme";
   own: CardCombo[];
+  /** Rows of trip cards that glide sideways by themselves. */
+  rows: { auto: boolean; speed: RowSpeed };
+  /** How the cards of each section are laid out, sized and how their photos sit. */
+  layouts: Record<LayoutSection, CardLayout>;
+  /** The owner's pictures and films behind page titles. */
+  banners: BannerLook;
   types: Record<CardType, CardLook>;
 }
 
@@ -136,6 +145,41 @@ export const CARD_SETS: Record<string, { name: string; note: string; make: () =>
     note: "Soft colours, little movement",
     make: () => each(() => look({ colours: ["lagoon", "forest", "coffee", "sky"], design: "soft", hover: "rise", enter: "none" })),
   },
+  monsoon: {
+    name: "Monsoon Ghats",
+    note: "Rain greens and mist blues",
+    make: () => each(() => look({ colours: ["forest", "sky", "peacock", "lagoon"], design: "glow", pattern: "leaves", hover: "rise", enter: "rise" })),
+  },
+  coast: {
+    name: "Coastal sunset",
+    note: "Sea blues and sunset oranges",
+    make: () => each(() => look({ colours: ["lagoon", "sunset", "sky", "clay"], design: "band", pattern: "waves", hover: "shine" })),
+  },
+  mysuru: {
+    name: "Royal Mysuru",
+    note: "Palace plum, gold and berry",
+    make: () => each(() => look({ colours: ["plum", "berry", "marigold", "night"], design: "frame", pattern: "rangoli", words: "gradient", hover: "glow", enter: "turn" })),
+  },
+  coffee: {
+    name: "Coffee estate",
+    note: "Warm browns and leaf green",
+    make: () => each(() => look({ colours: ["coffee", "clay", "forest", "marigold"], design: "soft", pattern: "dots", hover: "tilt" })),
+  },
+  night: {
+    name: "Starry night",
+    note: "Deep blues and lilac with stars",
+    make: () => each(() => look({ colours: ["night", "plum", "peacock"], design: "vivid", pattern: "stars", words: "gradient", hover: "glow", enter: "zoom" })),
+  },
+  festival: {
+    name: "Festival bright",
+    note: "Every colour, strong and glowing",
+    make: () => each(() => look({ colours: CARD_COMBOS.map((c) => c.id), design: "mix", pattern: "own", words: "gradient", hover: "shine", enter: "turn" })),
+  },
+  plain: {
+    name: "Clean and quiet",
+    note: "Soft wash, no pattern, no movement",
+    make: () => each(() => look({ colours: ["lagoon", "sky", "forest"], design: "soft", pattern: "none", words: "dark", hover: "none", enter: "none" })),
+  },
   same: {
     name: "All the same",
     note: "One colour and design on all cards",
@@ -147,7 +191,7 @@ function each(fn: (t: CardType) => CardLook): CardLooks["types"] {
 }
 
 export function defaultCardLooks(): CardLooks {
-  return { enabled: true, strength: "medium", festival: "keep", own: [], types: CARD_SETS.colourful.make() };
+  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, types: CARD_SETS.colourful.make() };
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -170,6 +214,9 @@ export function mergeCardLooks(raw: unknown): CardLooks {
     strength: pick(r.strength, CARD_STRENGTHS, d.strength),
     festival: pick(r.festival, ["keep", "theme"] as const, d.festival),
     own,
+    rows: { auto: typeof obj(r.rows).auto === "boolean" ? (obj(r.rows).auto as boolean) : d.rows.auto, speed: pick(obj(r.rows).speed, Object.keys(ROW_SPEEDS) as RowSpeed[], d.rows.speed) },
+    layouts: mergeLayouts(r.layouts),
+    banners: mergeBannerLook(r.banners),
     types: each((t) => {
       const x = obj(types[t]);
       const base = d.types[t];
@@ -330,4 +377,167 @@ export function cardLooksCss(s: CardLooks, root = "main"): string {
   }
   css.push("}}");
   return css.join("");
+}
+
+// ---------- Layouts: how the cards of each section are laid out (Admin → Card designs → Layouts) ----------
+export const LAYOUT_SECTIONS = {
+  homeTrips: { name: "Home: upcoming trips", where: "The trip cards on the home page" },
+  homeKinds: { name: "Home: kinds of trips", where: "Hills, coffee country, coast… on the home page" },
+  homeDates: { name: "Home: departure dates", where: "Every open date, nearest first" },
+  soon: { name: "Re-opening soon", where: "Trips whose dates have all passed, on every page" },
+  tripsPage: { name: "Trips page", where: "The full list on /trips" },
+  tripOthers: { name: "Trip page: other trips", where: "Under each trip's plan" },
+  guides: { name: "Offers and guide pages", where: "Offers, Karnataka, weekend and place pages" },
+} as const;
+export type LayoutSection = keyof typeof LAYOUT_SECTIONS;
+export const LAYOUT_SECTION_KEYS = Object.keys(LAYOUT_SECTIONS) as LayoutSection[];
+
+export const LAYOUT_FORMATS = ["row", "grid", "list", "zigzag", "feature", "mosaic", "timeline", "stack", "postcard", "polaroid", "ticket"] as const;
+export const LAYOUT_FORMAT_LABELS: Record<(typeof LAYOUT_FORMATS)[number], string> = {
+  row: "Moving row (swipe sideways)",
+  grid: "Grid of columns",
+  list: "List: photo left, words right",
+  zigzag: "Zig-zag: one left, the next right",
+  feature: "One big card first, the rest beside it",
+  mosaic: "Mosaic: tall and wide cards mixed",
+  timeline: "Journey timeline: a road with stops left and right",
+  stack: "Card deck: cards overlap, the one you point at comes forward",
+  postcard: "Postcards: words over the photo",
+  polaroid: "Photo wall: white-framed prints, slightly tilted",
+  ticket: "Boarding passes: torn ticket edge between photo and words",
+};
+export const CARD_SIZES = ["small", "medium", "large"] as const;
+export const PHOTO_SHAPES = { wide: "16 / 9", cinema: "21 / 9", photo: "4 / 3", square: "1 / 1", tall: "3 / 4" } as const;
+export const PHOTO_SHAPE_LABELS: Record<keyof typeof PHOTO_SHAPES, string> = { wide: "Wide 16:9 (banner words never cut)", cinema: "Cinema 21:9", photo: "Photo 4:3", square: "Square 1:1", tall: "Tall 3:4" };
+export const PHOTO_FITS = ["fill", "whole"] as const;
+export const PHOTO_FOCUS = { center: "50% 50%", top: "50% 0%", bottom: "50% 100%", left: "0% 50%", right: "100% 50%" } as const;
+
+export interface CardLayout {
+  format: (typeof LAYOUT_FORMATS)[number];
+  /** Columns on phones (grid) and on computers (grid, list, feature). */
+  phoneCols: 1 | 2;
+  desktopCols: 1 | 2 | 3 | 4;
+  size: (typeof CARD_SIZES)[number];
+  shape: keyof typeof PHOTO_SHAPES;
+  fit: (typeof PHOTO_FITS)[number];
+  focus: keyof typeof PHOTO_FOCUS;
+  zoom: boolean;
+  /** Trip films play inside the card photos. */
+  video: boolean;
+  /** The button at the bottom of trip cards. The whole card opens the trip either way. */
+  button: boolean;
+}
+export interface BannerLook {
+  fit: (typeof PHOTO_FITS)[number];
+  focus: keyof typeof PHOTO_FOCUS;
+  /** Slow zoom on banner pictures. */
+  motion: boolean;
+  /** Darkening under the words, 0–70 %. */
+  dim: number;
+}
+export const layout = (p: Partial<CardLayout> = {}): CardLayout => ({ format: "row", phoneCols: 1, desktopCols: 3, size: "medium", shape: "wide", fit: "fill", focus: "center", zoom: true, video: true, button: true, ...p });
+/** Whole-site layout sets: one tap sets every section (Admin → Card designs → Layouts). */
+export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () => Record<LayoutSection, CardLayout> }> = {
+  rows: { name: "Moving rows", note: "Every section swipes sideways", make: () => defaultLayouts() },
+  magazine: {
+    name: "Magazine",
+    note: "A big cover story, lists below",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "feature", desktopCols: 3 }), tripsPage: layout({ format: "list", desktopCols: 2 }), guides: layout({ format: "list", desktopCols: 2 }) }),
+  },
+  postcards: {
+    name: "Travel postcards",
+    note: "Words printed over the photos",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "postcard", shape: "photo", button: false }), homeKinds: layout({ format: "postcard", size: "small", shape: "square" }), tripsPage: layout({ format: "postcard", desktopCols: 3, shape: "photo", button: false }) }),
+  },
+  wall: {
+    name: "Photo wall",
+    note: "White-framed prints pinned at angles",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "polaroid", shape: "square", desktopCols: 4, size: "small" }), homeKinds: layout({ format: "polaroid", shape: "square", desktopCols: 3 }), tripsPage: layout({ format: "polaroid", shape: "square", desktopCols: 4 }) }),
+  },
+  tickets: {
+    name: "Boarding passes",
+    note: "Every trip is a torn ticket",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "ticket", desktopCols: 3 }), homeDates: layout({ format: "ticket", size: "small" }), tripsPage: layout({ format: "ticket", desktopCols: 3 }), tripOthers: layout({ format: "ticket", size: "small" }) }),
+  },
+  journey: {
+    name: "Journey timeline",
+    note: "A road with trips as stops",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "timeline" }), tripsPage: layout({ format: "timeline" }) }),
+  },
+  mosaic: {
+    name: "Mosaic gallery",
+    note: "Tall and wide cards mixed",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "mosaic", desktopCols: 4 }), homeKinds: layout({ format: "mosaic", desktopCols: 3 }), tripsPage: layout({ format: "mosaic", desktopCols: 4 }) }),
+  },
+  deck: {
+    name: "Card deck",
+    note: "Cards overlap like a fanned deck",
+    make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "stack" }), homeKinds: layout({ format: "stack", size: "small" }), tripOthers: layout({ format: "stack", size: "small" }) }),
+  },
+  compact: {
+    name: "Compact",
+    note: "Two small cards side by side, even on phones",
+    make: () =>
+      Object.fromEntries(LAYOUT_SECTION_KEYS.map((k) => [k, layout({ format: k === "homeDates" ? "row" : "grid", phoneCols: 2, desktopCols: 4, size: "small", button: false })])) as Record<LayoutSection, CardLayout>,
+  },
+  bold: {
+    name: "Big and bold",
+    note: "Large cards, one or two at a time",
+    make: () => Object.fromEntries(LAYOUT_SECTION_KEYS.map((k) => [k, layout({ format: k === "tripsPage" ? "grid" : "row", desktopCols: 2, size: "large", shape: "photo" })])) as Record<LayoutSection, CardLayout>,
+  },
+};
+
+export function defaultLayouts(): Record<LayoutSection, CardLayout> {
+  return {
+    homeTrips: layout(),
+    homeKinds: layout({ size: "small" }),
+    homeDates: layout({ size: "small" }),
+    soon: layout({ size: "small" }),
+    tripsPage: layout({ format: "grid", desktopCols: 4 }),
+    tripOthers: layout({ size: "small" }),
+    guides: layout(),
+  };
+}
+export const DEFAULT_BANNER_LOOK: BannerLook = { fit: "fill", focus: "center", motion: true, dim: 0 };
+
+export function mergeLayouts(raw: unknown): Record<LayoutSection, CardLayout> {
+  const r = obj(raw);
+  const d = defaultLayouts();
+  return Object.fromEntries(
+    LAYOUT_SECTION_KEYS.map((k) => {
+      const x = obj(r[k]);
+      const b = d[k];
+      const bool = (v: unknown, or: boolean) => (typeof v === "boolean" ? v : or);
+      return [
+        k,
+        {
+          format: pick(x.format, LAYOUT_FORMATS, b.format),
+          phoneCols: x.phoneCols === 2 ? 2 : x.phoneCols === 1 ? 1 : b.phoneCols,
+          desktopCols: ([1, 2, 3, 4] as const).includes(x.desktopCols as 1) ? (x.desktopCols as CardLayout["desktopCols"]) : b.desktopCols,
+          size: pick(x.size, CARD_SIZES, b.size),
+          shape: pick(x.shape, Object.keys(PHOTO_SHAPES) as (keyof typeof PHOTO_SHAPES)[], b.shape),
+          fit: pick(x.fit, PHOTO_FITS, b.fit),
+          focus: pick(x.focus, Object.keys(PHOTO_FOCUS) as (keyof typeof PHOTO_FOCUS)[], b.focus),
+          zoom: bool(x.zoom, b.zoom),
+          video: bool(x.video, b.video),
+          button: bool(x.button, b.button),
+        },
+      ];
+    })
+  ) as Record<LayoutSection, CardLayout>;
+}
+export function mergeBannerLook(raw: unknown): BannerLook {
+  const x = obj(raw);
+  const dim = typeof x.dim === "number" && Number.isFinite(x.dim) ? Math.round(Math.min(70, Math.max(0, x.dim))) : DEFAULT_BANNER_LOOK.dim;
+  return {
+    fit: pick(x.fit, PHOTO_FITS, DEFAULT_BANNER_LOOK.fit),
+    focus: pick(x.focus, Object.keys(PHOTO_FOCUS) as (keyof typeof PHOTO_FOCUS)[], DEFAULT_BANNER_LOOK.focus),
+    motion: typeof x.motion === "boolean" ? x.motion : DEFAULT_BANNER_LOOK.motion,
+    dim,
+  };
+}
+/** Page banners: the owner's pictures and films behind the page titles. */
+export function bannerCss(b: BannerLook): string {
+  const media = [b.fit === "whole" ? "object-fit:contain!important" : "", b.focus === "center" ? "" : `object-position:${PHOTO_FOCUS[b.focus]}!important`, b.motion ? "" : "animation:none!important;transform:none!important"].filter(Boolean);
+  return `${media.length ? `.banner-media{${media.join(";")}}` : ""}${b.dim ? `.banner-dim{opacity:${(b.dim / 100).toFixed(2)}}` : ""}`;
 }

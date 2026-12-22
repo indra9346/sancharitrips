@@ -2,7 +2,11 @@
 
 import { Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CardSection } from "@/components/CardSection";
+import { SoonRow } from "@/components/SoonRow";
+import { layout as defaultLayout, type CardLayout } from "@/lib/card-looks";
 import { TripCard } from "@/components/TripCard";
+import { splitByDate } from "@/lib/trip-facts";
 import { NoTripForPlace, PlaceFilterBanner, TripSearch, type TripSearchFilter } from "@/components/TripSearch";
 import type { HomeCategory } from "@/lib/home-content";
 import type { KarnatakaDistrict, KarnatakaPlace } from "@/lib/places/types";
@@ -33,7 +37,7 @@ const quickGroup = (f: QuickFilter) => (["one-day", "2d1n", "3d2n"].includes(f) 
 const placeOf = (destination: string) => destination.split(",")[0].trim();
 const SELECT = "h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-ink-900 sm:text-sm";
 
-export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWithDetails[]; categories?: HomeCategory[] }) {
+export function TripsCatalogClient({ trips, categories = [], rowSpeed = 0, layout, soonLayout }: { trips: TripWithDetails[]; categories?: HomeCategory[]; rowSpeed?: number; layout?: CardLayout; soonLayout?: CardLayout }) {
   // Smart search (places + free text). Changing the key clears the box.
   const [search, setSearch] = useState<TripSearchFilter>({ kind: "none" });
   const [searchKey, setSearchKey] = useState(0);
@@ -41,6 +45,10 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
   const [destination, setDestination] = useState("all");
   const [budget, setBudget] = useState<(typeof BUDGETS)[number]["value"]>("all");
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]["value"]>("all");
+  /** "2027-01": only trips with an open date in that month. */
+  const [month, setMonth] = useState("all");
+  /** The URL has been read: from then on the filters are written back to it. */
+  const [urlRead, setUrlRead] = useState(false);
   const [difficulty, setDifficulty] = useState("all");
   /** Quick filters: at most one per group (length, days of the week, kind of trip). */
   const [quick, setQuick] = useState<QuickFilter[]>([]);
@@ -95,6 +103,17 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
     if (types.length > 0) setQuick(types);
     const wantedSort = TRIP_SORTS.find((s) => s.value === params.get("sort"));
     if (wantedSort) setSort(wantedSort.value);
+    const m = params.get("month");
+    if (m && /^\d{4}-\d{2}$/.test(m)) setMonth(m);
+    for (const [key, set] of [
+      ["to", setDestination],
+      ["budget", setBudget as (v: string) => void],
+      ["level", setDifficulty],
+    ] as const) {
+      const v = params.get(key);
+      if (v) set(v);
+    }
+    setUrlRead(true);
   }, [categories]);
 
   // Only categories that have at least one published trip get a chip.
@@ -117,11 +136,32 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
       ),
     [trips]
   );
-  const durations = useMemo(
-    () => DURATIONS.filter((d) => d.value === "all" || trips.some((t) => (d.value === "3" ? t.trip.durationDays >= 3 : t.trip.durationDays === Number(d.value)))),
-    [trips]
-  );
   const difficulties = useMemo(() => (["Easy", "Moderate", "Difficult"] as const).filter((d) => trips.some((t) => t.trip.difficulty === d)), [trips]);
+  // Months that have at least one open date, nearest first.
+  const months = useMemo(() => {
+    const keys = new Set(trips.flatMap((t) => t.departures.filter((d) => isBookable(d)).map((d) => d.startDate.slice(0, 7))));
+    return [...keys].sort().map((value) => ({
+      value,
+      label: new Date(`${value}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }),
+    }));
+  }, [trips]);
+
+  // The filters live in the address too, so a filtered list can be shared or reopened.
+  useEffect(() => {
+    if (!urlRead) return;
+    const p = new URLSearchParams(window.location.search);
+    const put = (k: string, v: string, none = "all") => (v === none ? p.delete(k) : p.set(k, v));
+    put("category", category);
+    put("month", month);
+    put("to", destination);
+    put("budget", budget);
+    put("level", difficulty);
+    put("sort", sort, "recommended");
+    p.delete("type");
+    for (const q of quick) p.append("type", q);
+    const next = p.toString();
+    if (next !== window.location.search.replace(/^\?/, "")) window.history.replaceState(window.history.state, "", `${window.location.pathname}${next ? `?${next}` : ""}${window.location.hash}`);
+  }, [urlRead, category, month, destination, budget, difficulty, sort, quick]);
 
   // The button that cleared the search (in the place banner, the no-trip card or the empty box)
   // goes away, so focus moves on purpose: back to the search box on a mouse/keyboard device, or
@@ -157,7 +197,12 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
       for (const f of quick) kept = kept && applyQuickFilter(kept, f);
       return kept ? [kept] : [];
     });
-    const list = fits.filter((item) => {
+    const inMonth = fits.flatMap((item) => {
+      if (month === "all") return [item];
+      const departures = item.departures.filter((d) => isBookable(d) && d.startDate.slice(0, 7) === month);
+      return departures.length > 0 ? [{ ...item, departures }] : [];
+    });
+    const list = inMonth.filter((item) => {
       if (cat && !cat.tripSlugs.includes(item.trip.slug)) return false;
       if (destination !== "all" && placeOf(item.trip.destination) !== destination) return false;
       if (difficulty !== "all" && item.trip.difficulty !== difficulty) return false;
@@ -184,12 +229,18 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
       return true;
     });
     return sortTrips(list, sort);
-  }, [quick, sort, trips, searchIds, destination, budget, duration, difficulty, onlyPrivateEligible, onlyWomenBatch, category, liveCategories]);
+  }, [quick, sort, trips, searchIds, destination, budget, duration, difficulty, onlyPrivateEligible, onlyWomenBatch, category, liveCategories, month]);
+  // Trips with a date open keep the chosen order; trips with none move to "Re-opening soon".
+  const split = useMemo(() => {
+    const later = new Set(splitByDate(filtered).later);
+    return { open: filtered.filter((t) => !later.has(t)), later: filtered.filter((t) => later.has(t)) };
+  }, [filtered]);
 
-  const filtersOn = destination !== "all" || budget !== "all" || duration !== "all" || difficulty !== "all" || onlyPrivateEligible || onlyWomenBatch || category !== "all" || quick.length > 0;
+  const filtersOn = month !== "all" || destination !== "all" || budget !== "all" || duration !== "all" || difficulty !== "all" || onlyPrivateEligible || onlyWomenBatch || category !== "all" || quick.length > 0;
   // A type with no trip right now is greyed out instead of leading to an empty page.
   const available = useMemo(() => new Set(QUICK_FILTERS.filter((f) => trips.some((t) => applyQuickFilter(t, f.id))).map((f) => f.id)), [trips]);
   const resetFilters = () => {
+    setMonth("all");
     setQuick([]);
     setCategory("all");
     setDestination("all");
@@ -289,11 +340,12 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-stone-600">Duration</span>
-            <select value={duration} onChange={(e) => setDuration(e.target.value as typeof duration)} className={SELECT}>
-              {durations.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
+            <span className="mb-1 block text-xs font-semibold text-stone-600">Month</span>
+            <select value={month} onChange={(e) => setMonth(e.target.value)} className={SELECT}>
+              <option value="all">Any month</option>
+              {months.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
                 </option>
               ))}
             </select>
@@ -393,10 +445,15 @@ export function TripsCatalogClient({ trips, categories = [] }: { trips: TripWith
           </button>
         </div>
       ) : (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
-            <TripCard key={item.trip.id} item={item} />
-          ))}
+        <div className="space-y-10">
+          {split.open.length > 0 && (
+            <CardSection layout={layout ?? defaultLayout({ format: "grid", desktopCols: 4 })} label="Trip results" speed={rowSpeed}>
+              {split.open.map((item) => (
+                <TripCard key={item.trip.id} item={item} compact />
+              ))}
+            </CardSection>
+          )}
+          {split.later.length > 0 && <SoonRow trips={split.later} speed={rowSpeed} layout={soonLayout} />}
         </div>
       )}
       </div>

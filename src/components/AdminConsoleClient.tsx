@@ -48,6 +48,7 @@ import { PasswordField } from "@/components/admin/PasswordField";
 import { PromotionsManager } from "@/components/admin/PromotionsManager";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
+import { TestBookingsPanel } from "@/components/admin/TestBookingsPanel";
 import { CardLooksManager } from "@/components/admin/CardLooksManager";
 import { FestivalManager } from "@/components/admin/FestivalManager";
 import { SiteMediaManager } from "@/components/admin/SiteMediaManager";
@@ -529,6 +530,9 @@ function Workspace({
               contentTrips={editor.content?.trips ?? null}
               go={setSection}
             />
+          )}
+          {section === "overview" && actor.staffRole === "owner" && !actor.isDemoAdmin && (
+            <TestBookingsPanel rows={data.bookings} onDone={refreshAll} />
           )}
           {section === "payments" && (
             <AdminPaymentsPanel

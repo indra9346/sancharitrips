@@ -331,6 +331,11 @@ export const ownerOpsActionSchema = z.discriminatedUnion("kind", [
     kind: z.literal("delete_enquiries"),
     ids: z.array(z.string().guid()).min(1, "Pick at least one enquiry.").max(200),
   }),
+  z.object({
+    kind: z.literal("delete_test_bookings"),
+    ids: z.array(z.string().guid()).min(1, "Pick at least one booking.").max(200),
+    confirm: z.literal("DELETE", { message: "Type DELETE to confirm." }),
+  }),
 ]);
 
 export const enquirySchema = z.object({

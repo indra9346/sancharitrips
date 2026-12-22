@@ -756,7 +756,7 @@ export function knowledgeAsText(kb: KnowledgeBase): string {
   }
   L.push("- The full amount is paid at booking, on every trip.");
   L.push("- Coupon or creator codes are typed at checkout and checked there. Never share or guess codes.");
-  L.push("- Check a booking, pay a balance, or ask to cancel / reschedule: My Booking at /booking-lookup (booking reference + email).");
+  L.push("- Check a booking, see payments, or ask to cancel / reschedule: My Booking at /booking-lookup (booking reference + email).");
   L.push(`- Groups bigger than ${p.maxGroupSize}: send the plan through the enquiry form at /#plan.${kb.groupNote ? ` Site says: "${kb.groupNote}"` : ""}`);
   L.push("");
 

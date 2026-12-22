@@ -15,7 +15,9 @@ import { FestivalBanner } from "@/components/festival/FestivalBanner";
 import { PromoBanner } from "@/components/promo/PromoBanner";
 import { festivalForPage } from "@/lib/festival-theme";
 import { RoadTripMinimap } from "@/components/three/RoadTripMinimap";
-import { TripCard } from "@/components/TripCard";
+import { CardSection } from "@/components/CardSection";
+import { TripRows } from "@/components/TripRows";
+import { ROW_SPEEDS } from "@/lib/card-looks";
 import { formatINR } from "@/lib/currency";
 import { DateStatus } from "@/components/DateStatus";
 import { OfferPrice } from "@/components/OfferPrice";
@@ -137,10 +139,9 @@ export default async function HomePage() {
   const dateCard = ({ dep, trip }: (typeof openDates)[number]) => {
     const seats = seatSummary(dep);
     return (
-      <li key={dep.departureId}>
         <Link
+          key={dep.departureId}
           data-card="date"
-          data-in=""
           href={`/trips/${trip.slug}?date=${dep.departureId}#book`}
           className={`card-theme card-lift ${themeClass(trip.slug, trip.destination, trip.region)} flex h-full items-center justify-between gap-3 p-4 pt-5`}
         >
@@ -170,7 +171,6 @@ export default async function HomePage() {
             </span>
           </span>
         </Link>
-      </li>
     );
   };
 
@@ -180,6 +180,7 @@ export default async function HomePage() {
     : buildClickToWhatsAppUrl(chatText);
 
   const headline = settings.brandIdentity.headline;
+  const rowSpeed = settings.cardLooks.rows.auto ? ROW_SPEEDS[settings.cardLooks.rows.speed] : 0;
 
   return (
     <div>
@@ -286,80 +287,12 @@ export default async function HomePage() {
 
         {/* The trip in five steps, see-through over the film (upcoming steps from Admin → Home page). */}
         <div className="relative mx-auto max-w-6xl px-4 pb-8 sm:px-6 md:pb-10">
-          <HeroJourneySteps upcoming={home.beyondSection.upcomingSteps} />
+          <HeroJourneySteps upcoming={[]} />
         </div>
       </section>
 
       {/* The festival banner (Admin → Festival themes), only while a theme is live. */}
       {festival.themes.length > 0 && <FestivalBanner {...festival} place="home" />}
-
-      {/* Upcoming trips, straight after the first screen: every trip with its next date and price. */}
-      {home.routesSection.show && trips.length > 0 && (
-        <section id="upcoming-dates" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 pb-4 sm:px-6 sm:pt-14" aria-labelledby="upcoming-trips">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div className="space-y-2">
-              <SectionHead text={home.routesSection} id="upcoming-trips" />
-              {openDateCount > 0 && (
-                <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#12603e]">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-50 motion-reduce:hidden" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
-                  </span>
-                  {openDateCount === 1 ? "1 date open for booking" : `${openDateCount} dates open for booking`}
-                </p>
-              )}
-            </div>
-            <Link href="/trips" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
-              Filter all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {trips.map((item) => (
-              <TripCard key={item.trip.id} item={item} weather={weatherBySlug.get(item.trip.slug) ?? null} />
-            ))}
-          </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <Link href="/karnataka-tour-packages" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
-              Karnataka tour packages <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-            {hasStories && (
-              <Link href="/blog" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
-                Latest stories <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Upcoming departures: every open date of every trip, nearest first. */}
-      {showAllDates && (
-        <section className="sec-route mt-10 border-y border-stone-200/70" aria-labelledby="all-dates">
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-            <div className="mb-6">
-              <SectionHead text={home.departuresSection} id="all-dates" />
-            </div>
-            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{openDates.slice(0, 6).map(dateCard)}</ul>
-            {openDates.length > 6 && (
-              <details className="group mt-3">
-                <summary className="mx-auto flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full border border-forest-900 px-5 text-sm font-semibold text-forest-900 group-open:hidden [&::-webkit-details-marker]:hidden">
-                  {`Show ${openDates.length - 6} more ${openDates.length === 7 ? "date" : "dates"}`}
-                </summary>
-                <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{openDates.slice(6).map(dateCard)}</ul>
-              </details>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Offers & ads from Admin → Offers & ads (home banner) */}
-      {homeOffers.length > 0 && (
-        <section aria-label="Current offers" className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
-          <PromoBanner promotions={homeOffers} />
-        </section>
-      )}
-
-      {/* What every trip keeps to, each promise linked to where it is written down. */}
-      <TrustPromises text={home.trustSection} cards={home.trustCards} />
 
       {/* Categories (Admin → Home page): photo header in the place's colours, description, trips, price, next date, live weather */}
       {home.categoriesSection.show && categoryViews.length > 0 && (
@@ -368,7 +301,7 @@ export default async function HomePage() {
             <div className="mb-6">
               <SectionHead text={home.categoriesSection} id="pick-trip" />
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <CardSection layout={settings.cardLooks.layouts.homeKinds} label="Kinds of trips" speed={rowSpeed}>
               {categoryViews.map((v) => (
                 <Link
                   key={v.category.id}
@@ -430,7 +363,7 @@ export default async function HomePage() {
                   </div>
                 </Link>
               ))}
-            </div>
+            </CardSection>
 
             {home.travellerCards.length > 0 && (
               <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -462,6 +395,64 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Upcoming trips, straight after the first screen: every trip with its next date and price. */}
+      {home.routesSection.show && trips.length > 0 && (
+        <section id="upcoming-dates" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-10 pb-4 sm:px-6 sm:pt-14" aria-labelledby="upcoming-trips">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div className="space-y-2">
+              <SectionHead text={home.routesSection} id="upcoming-trips" />
+              {openDateCount > 0 && (
+                <p className="inline-flex items-center gap-2 text-sm font-semibold text-[#12603e]">
+                  <span className="relative flex h-2 w-2" aria-hidden="true">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-50 motion-reduce:hidden" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
+                  </span>
+                  {openDateCount === 1 ? "1 date open for booking" : `${openDateCount} dates open for booking`}
+                </p>
+              )}
+            </div>
+            <Link href="/trips" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
+              Filter all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <TripRows trips={trips} section="homeTrips" label="Upcoming trips" limit={12} weather={weatherBySlug} />
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href="/karnataka-tour-packages" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+              Karnataka tour packages <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            {hasStories && (
+              <Link href="/blog" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+                Latest stories <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Upcoming departures: every open date of every trip, nearest first. */}
+      {showAllDates && (
+        <section className="sec-route mt-10 border-y border-stone-200/70" aria-labelledby="all-dates">
+          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+            <div className="mb-6">
+              <SectionHead text={home.departuresSection} id="all-dates" />
+            </div>
+            <CardSection layout={settings.cardLooks.layouts.homeDates} label="Upcoming departures" speed={rowSpeed}>
+              {openDates.map(dateCard)}
+            </CardSection>
+          </div>
+        </section>
+      )}
+
+      {/* Offers & ads from Admin → Offers & ads (home banner) */}
+      {homeOffers.length > 0 && (
+        <section aria-label="Current offers" className="mx-auto mt-10 max-w-6xl px-4 sm:px-6">
+          <PromoBanner promotions={homeOffers} />
+        </section>
+      )}
+
+      {/* What every trip keeps to, each promise linked to where it is written down. */}
+      <TrustPromises text={home.trustSection} cards={home.trustCards} />
 
       {/* How Sanchari works (cards from Admin) */}
       {home.howSection.show && home.howCards.length > 0 && (

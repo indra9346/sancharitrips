@@ -21,6 +21,8 @@ export interface PageBanner3DProps {
   children?: ReactNode;
   /** The owner's own picture / video (Admin → Site pictures & videos); replaces the 3D scene. */
   custom?: BannerMedia | null;
+  /** A short banner, so what comes under it (the trip search) is seen on the first screen. */
+  compact?: boolean;
 }
 
 /** Still picture shown first, and kept when 3D is unavailable or motion is reduced. */
@@ -44,7 +46,7 @@ const WIDTHS = { "3xl": "max-w-3xl", "4xl": "max-w-4xl", "6xl": "max-w-6xl" } as
  * The text and a still background render on the server; the WebGL layer is fetched after first
  * paint, only once the banner is on screen, and fades in over the still.
  */
-export function PageBanner3D({ scene, title, eyebrow, subtitle, width = "4xl", children, custom = null }: PageBanner3DProps) {
+export function PageBanner3D({ scene, title, eyebrow, subtitle, width = "4xl", children, custom = null, compact = false }: PageBanner3DProps) {
   const section = useRef<HTMLElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -146,7 +148,7 @@ export function PageBanner3D({ scene, title, eyebrow, subtitle, width = "4xl", c
         />
       )}
       <div
-        className={`${custom?.link ? "pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto" : ""} relative mx-auto flex min-h-[250px] w-full ${WIDTHS[width]} flex-col justify-end px-4 pt-28 pb-6 sm:min-h-[300px] sm:px-6 md:min-h-[340px] md:justify-center md:py-10 lg:min-h-[370px]`}
+        className={`${custom?.link ? "pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto" : ""} relative mx-auto flex w-full ${WIDTHS[width]} flex-col justify-end px-4 pb-6 sm:px-6 md:justify-center md:py-10 ${compact ? "min-h-[150px] pt-14 sm:min-h-[180px] md:min-h-[210px]" : "min-h-[250px] pt-28 sm:min-h-[300px] md:min-h-[340px] lg:min-h-[370px]"}`}
       >
         <div
           ref={text}
@@ -156,7 +158,7 @@ export function PageBanner3D({ scene, title, eyebrow, subtitle, width = "4xl", c
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-peach-100">{eyebrow}</p>
           )}
           <h1 className="font-display text-3xl font-semibold text-white sm:text-4xl">{title}</h1>
-          {subtitle && <p className="text-sm leading-relaxed text-white/95">{subtitle}</p>}
+          {subtitle && <p className={`text-sm leading-relaxed text-white/95 ${compact ? "hidden sm:block" : ""}`}>{subtitle}</p>}
           {children}
         </div>
       </div>
@@ -182,7 +184,7 @@ function CustomBanner({ media }: { media: BannerMedia }) {
         <source media="(min-width: 768px)" srcSet={wideSet} />
         <source media="(max-width: 767px)" srcSet={tallSet} />
         {/* eslint-disable-next-line jsx-a11y/alt-text, @next/next/no-img-element */}
-        <img {...img} className="banner-kenburns object-cover object-[65%_50%]" aria-hidden="true" />
+        <img {...img} className="banner-media banner-kenburns object-cover object-[65%_50%]" aria-hidden="true" />
       </picture>
     );
   }
@@ -200,9 +202,10 @@ function CustomBanner({ media }: { media: BannerMedia }) {
           preload="metadata"
           disablePictureInPicture
           tabIndex={-1}
-          className="absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
+          className="banner-media absolute inset-0 h-full w-full object-cover motion-reduce:hidden"
         />
       )}
+      <div aria-hidden="true" className="banner-dim pointer-events-none absolute inset-0 bg-black opacity-0" />
     </>
   );
 }

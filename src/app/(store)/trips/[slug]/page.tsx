@@ -1,3 +1,4 @@
+import { TripRows } from "@/components/TripRows";
 import {
   Accessibility,
   AlertTriangle,
@@ -572,24 +573,22 @@ export default async function TripDetailPage({
         canBook={Boolean(nextOpen)}
       />
 
-      {(otherTrips.length > 0 || stories.length > 0 || areaGuides.length > 0) && (
+      {otherTrips.length > 0 && (
+        <section aria-labelledby="other-trips" className="mt-14 space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <h2 id="other-trips" className="font-display text-2xl font-semibold text-forest-900">
+              Other trips from Bangalore
+            </h2>
+            <Link href="/trips" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+              See all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <TripRows trips={otherTrips} section="tripOthers" label="Other trips from Bangalore" limit={12} soon={false} />
+        </section>
+      )}
+
+      {(stories.length > 0 || areaGuides.length > 0) && (
         <div className="mt-14 grid gap-8 md:grid-cols-2">
-          {otherTrips.length > 0 && (
-            <section aria-labelledby="other-trips" className="space-y-3">
-              <h2 id="other-trips" className="font-display text-2xl font-semibold text-forest-900">
-                Other trips from Bangalore
-              </h2>
-              <ul className="space-y-2">
-                {otherTrips.map(({ trip: other }) => (
-                  <li key={other.id}>
-                    <Link href={`/trips/${other.slug}`} className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
-                      {other.title} <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {areaGuides.length > 0 && (
             <section aria-labelledby="area-guides" className="space-y-3">
               <h2 id="area-guides" className="font-display text-2xl font-semibold text-forest-900">

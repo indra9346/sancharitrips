@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Car, IndianRupee, MapPin, Route, ShieldCheck, Users } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { GuideLinks } from "@/components/guide/GuideParts";
-import { TripCard } from "@/components/TripCard";
+import { TripRows } from "@/components/TripRows";
 import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
 import { formatINR } from "@/lib/currency";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
@@ -105,11 +105,7 @@ export default async function KarnatakaTourPackagesPage() {
               )}
             </div>
             {trips.length > 0 ? (
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {trips.map((item) => (
-                  <TripCard key={item.trip.id} item={item} />
-                ))}
-              </div>
+              <TripRows trips={trips} section="guides" label="Trips" />
             ) : (
               <p className="rounded-2xl bg-white/85 p-5 text-stone-600">New trips are being planned. Ask us about your dates below.</p>
             )}

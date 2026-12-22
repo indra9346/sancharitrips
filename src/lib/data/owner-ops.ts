@@ -378,3 +378,35 @@ export async function deleteEnquiries(ids: string[], actor: OwnerActor): Promise
   });
   return { deleted };
 }
+
+/**
+ * Owner only: remove test bookings for good (Admin → Overview → Test bookings). Their travellers,
+ * seats, payments, refunds, consent and coupon use are removed with them (the database cascades),
+ * so the seats open again at once. What was removed is kept in the activity log (reference,
+ * status and amounts; no names or numbers).
+ */
+export async function deleteTestBookings(ids: string[], actor: OwnerActor): Promise<{ deleted: number }> {
+  if (actor.staffRole !== "owner") throw new Error("NOT_ALLOWED: Only the owner can delete bookings.");
+  const unique = Array.from(new Set(ids));
+  if (!hasDatabase()) return { deleted: 0 };
+  const admin = createSupabaseAdminClient();
+  const { data: before, error: readError } = await admin
+    .from("bookings")
+    .select("id, booking_reference, status, seats_requested, total_paise, amount_paid_paise, created_at")
+    .in("id", unique);
+  if (readError) throw new Error(cleanDbError(readError.message, "Could not read the bookings."));
+  const { data, error } = await admin.from("bookings").delete().in("id", unique).select("id");
+  if (error) throw new Error(cleanDbError(error.message, "Could not delete the bookings."));
+  const deleted = data?.length ?? 0;
+  await admin.from("audit_logs").insert({
+    actor_user_id: actor.userId,
+    actor_role: actor.staffRole,
+    action: "test_bookings_deleted",
+    entity_type: "booking",
+    entity_id: unique.length === 1 ? unique[0] : "bulk",
+    reason: "Deleted " + deleted + (deleted === 1 ? " test booking" : " test bookings"),
+    before_state: { bookings: before ?? [] },
+    after_state: { deleted, ids: unique },
+  });
+  return { deleted };
+}

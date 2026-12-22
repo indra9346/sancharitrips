@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { guideH2 } from "@/components/guide/GuideParts";
 import { OfferTerms, PromoCta } from "@/components/promo/PromoBanner";
-import { TripCard } from "@/components/TripCard";
+import { TripRows } from "@/components/TripRows";
 import { getLivePromotions } from "@/lib/data/promotions";
 import { getPublishedTripsWithDetails } from "@/lib/data/repository";
 import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
@@ -72,11 +72,7 @@ export default async function OffersPage() {
               <h2 id="trips-heading" className={guideH2}>
                 Trips with open dates
               </h2>
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {trips.map((item) => (
-                  <TripCard key={item.trip.id} item={item} />
-                ))}
-              </div>
+              <TripRows trips={trips} section="guides" label="Trips" />
               <Link href="/trips" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
                 All dates and seats <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>

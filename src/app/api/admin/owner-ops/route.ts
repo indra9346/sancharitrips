@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
 import {
   deleteEnquiries,
+  deleteTestBookings,
   listDepartureCrew,
   listEnquiries,
   recordOfflinePayment,
@@ -89,6 +90,13 @@ export async function POST(request: NextRequest) {
       }
       case "delete_enquiries": {
         const r = await deleteEnquiries(a.ids, who);
+        return NextResponse.json({ ok: true, deleted: r.deleted });
+      }
+      case "delete_test_bookings": {
+        // Only the owner may remove bookings for good.
+        if (actor.staffRole !== "owner") return NextResponse.json({ error: "Only the owner can delete bookings." }, { status: 403 });
+        const r = await deleteTestBookings(a.ids, who);
+        refreshStorefront();
         return NextResponse.json({ ok: true, deleted: r.deleted });
       }
     }

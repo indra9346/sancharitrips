@@ -16,7 +16,7 @@ import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { displayPhone, mergeAssistantSettings } from "@/lib/assistant/settings";
 import { forPlacement, getLivePromotions, getPopupChoice } from "@/lib/data/promotions";
 import { getSiteSettings } from "@/lib/data/repository";
-import { cardLooksCss } from "@/lib/card-looks";
+import { bannerCss, cardLooksCss } from "@/lib/card-looks";
 import { festivalForPage } from "@/lib/festival-theme";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 
@@ -74,7 +74,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     : null;
 
   // Card designs (Admin → Card designs): plain CSS made from the saved choices.
-  const cardCss = cardLooksCss(settings.cardLooks);
+  const cardCss = cardLooksCss(settings.cardLooks) + bannerCss(settings.cardLooks.banners);
 
   return (
     <LanguageProvider>

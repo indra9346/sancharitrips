@@ -804,8 +804,6 @@ html[data-search-open] [data-mobile-bar-root] {
    a slow sweep of light. All of it stands still for visitors who prefer less motion. */
 .nav-link {
   position: relative;
-  animation: nav-drop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(var(--i, 0) * 55ms + 80ms);
 }
 .nav-link::after {
   content: "";
@@ -1169,4 +1167,220 @@ body:has(.fest-pattern) { isolation: isolate; }
   .fest-line-track { animation: none; width: auto; margin-inline: auto; }
   .fest-line[data-moves] { white-space: normal; }
   .fest-line-half[aria-hidden], .fest-line-half > [aria-hidden] { display: none; }
+}
+
+/* ---------- Rows of trip cards that scroll sideways (components/TripRow.tsx) ----------
+   Phones: swipe, cards snap, the next card peeks in (84% wide). Tablets two, laptops three,
+   wide screens four in view. No scrollbar; the page itself never scrolls sideways. */
+.trip-row {
+  --row-gap: 1rem;
+  display: flex;
+  gap: var(--row-gap);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding: 0.5rem 1rem 1.5rem;
+  outline: none;
+}
+.trip-row::-webkit-scrollbar { display: none; }
+.trip-row[data-gliding] { scroll-snap-type: none; }
+.trip-row:focus-visible { box-shadow: inset 0 0 0 3px var(--color-lagoon-500, #0c7a8c); border-radius: 1rem; }
+.trip-row > * { flex: none; width: 84%; scroll-snap-align: start; }
+@media (min-width: 640px) {
+  .trip-row { --row-gap: 1.25rem; margin-inline: -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; }
+  .trip-row > * { width: calc((100% - var(--row-gap)) / 2.15); }
+}
+@media (min-width: 1024px) { .trip-row > * { width: calc((100% - 2 * var(--row-gap)) / 3.2); } }
+@media (min-width: 1280px) { .trip-row > * { width: calc((100% - 3 * var(--row-gap)) / 4.15); } }
+.trip-row-arrow {
+  position: absolute;
+  top: 38%;
+  z-index: 5;
+  display: none;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #fffefc;
+  color: var(--color-forest-900, #0d3b36);
+  box-shadow: 0 8px 22px -8px rgb(16 48 47 / 0.45), 0 0 0 1px rgb(16 48 47 / 0.08);
+  transition: transform 200ms ease, background-color 200ms ease;
+}
+.trip-row-arrow:hover { background: #fff; transform: translateX(var(--tw-translate-x)) scale(1.08); }
+@media (hover: hover) and (min-width: 768px) { .trip-row-arrow { display: inline-flex; } }
+
+/* Compact trip cards in the rows and lists: same facts, less height. */
+.trip-compact .th-chip { font-size: 0.7rem; }
+.trip-compact dl dd { font-size: 1rem; }
+
+/* A trip whose dates have all passed: softer photo, a ribbon, still tappable to be told first. */
+[data-soon] img, [data-soon] video { filter: saturate(0.55) brightness(0.92); transition: filter 400ms ease; }
+[data-soon]:hover img { filter: none; }
+.soon-ribbon {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  border-radius: 9999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: linear-gradient(100deg, #c2470a, #e8600f 40%, #f5a524 50%, #e8600f 60%, #c2470a) 0 0 / 250% 100%;
+  box-shadow: 0 6px 16px -6px rgb(194 71 10 / 0.7);
+  animation: soon-shine 3.2s ease-in-out infinite;
+}
+@keyframes soon-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .soon-ribbon { animation: none; } }
+
+/* ---------- Card layouts per section (components/CardSection.tsx, Admin → Card designs → Layouts) ---------- */
+/* Moving rows: card size = how many cards are in view. */
+.card-section[data-size="small"] .trip-row > * { width: 66%; }
+.card-section[data-size="large"] .trip-row > * { width: 90%; }
+@media (min-width: 640px) {
+  .card-section[data-size="small"] .trip-row > * { width: calc((100% - 2 * var(--row-gap)) / 3.2); }
+  .card-section[data-size="large"] .trip-row > * { width: calc((100% - var(--row-gap)) / 1.6); }
+}
+@media (min-width: 1024px) {
+  .card-section[data-size="small"] .trip-row > * { width: calc((100% - 3 * var(--row-gap)) / 4.2); }
+  .card-section[data-size="large"] .trip-row > * { width: calc((100% - var(--row-gap)) / 2.2); }
+}
+@media (min-width: 1280px) {
+  .card-section[data-size="small"] .trip-row > * { width: calc((100% - 4 * var(--row-gap)) / 5.2); }
+  .card-section[data-size="large"] .trip-row > * { width: calc((100% - 2 * var(--row-gap)) / 3.1); }
+}
+/* Grids: columns from Admin (phones 1–2, computers 1–4); tablets never more than 2. */
+.card-grid { display: grid; gap: 1rem; grid-template-columns: repeat(var(--pc, 1), minmax(0, 1fr)); }
+@media (min-width: 640px) { .card-grid { gap: 1.25rem; grid-template-columns: repeat(min(2, var(--dc, 3)), minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .card-grid { grid-template-columns: repeat(var(--dc, 3), minmax(0, 1fr)); } }
+.card-section[data-size="small"] .card-grid { gap: 0.75rem; }
+.card-section[data-size="large"] .card-grid { gap: 1.75rem; }
+/* Small cards: tighter words. */
+.card-section[data-size="small"] [data-card] h3 { font-size: 1.05rem; }
+.card-section[data-size="small"] [data-card] .th-chip { font-size: 0.68rem; padding: 0.15rem 0.55rem; }
+/* List and zig-zag: photo on one side, words on the other (from 560 px; phones stack). */
+.card-section:is([data-format="list"], [data-format="zigzag"]) .card-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .card-section[data-format="list"] .card-grid { grid-template-columns: repeat(min(2, var(--dc, 2)), minmax(0, 1fr)); } }
+.card-section[data-format="zigzag"] .card-grid { max-width: 60rem; margin-inline: auto; }
+@media (min-width: 560px) {
+  .card-section:is([data-format="list"], [data-format="zigzag"]) [data-card]:has(> .aspect-\[16\/9\], > div.aspect-\[16\/9\]) {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .card-section:is([data-format="list"], [data-format="zigzag"]) [data-card] > .aspect-\[16\/9\] { aspect-ratio: auto; height: 100%; min-height: 12rem; }
+  .card-section[data-format="zigzag"] [data-card]:nth-child(even) { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); }
+  .card-section[data-format="zigzag"] [data-card]:nth-child(even) > .aspect-\[16\/9\] { order: 2; }
+}
+/* One big card first: two columns and two rows wide on computers. */
+@media (min-width: 1024px) {
+  .card-section[data-format="feature"] .card-grid { grid-template-columns: repeat(max(3, var(--dc, 3)), minmax(0, 1fr)); }
+  .card-section[data-format="feature"] .card-grid > :first-child { grid-column: span 2; grid-row: span 2; }
+  .card-section[data-format="feature"] .card-grid > :first-child h3 { font-size: 1.6rem; }
+}
+/* Photos: shape, fit (fill or show the whole picture), focus point, zoom. */
+.card-section[data-shape="cinema"] [data-card] > .aspect-\[16\/9\] { aspect-ratio: 21 / 9; }
+.card-section[data-shape="photo"] [data-card] > .aspect-\[16\/9\] { aspect-ratio: 4 / 3; }
+.card-section[data-shape="square"] [data-card] > .aspect-\[16\/9\] { aspect-ratio: 1 / 1; }
+.card-section[data-shape="tall"] [data-card] > .aspect-\[16\/9\] { aspect-ratio: 3 / 4; }
+.card-section[data-fit="whole"] [data-card] > .aspect-\[16\/9\] { background: #0f2a28; }
+.card-section[data-fit="whole"] [data-card] > .aspect-\[16\/9\] :is(img, video) { object-fit: contain !important; }
+.card-section[data-focus="top"] [data-card] > .aspect-\[16\/9\] :is(img, video) { object-position: 50% 0% !important; }
+.card-section[data-focus="bottom"] [data-card] > .aspect-\[16\/9\] :is(img, video) { object-position: 50% 100% !important; }
+.card-section[data-focus="left"] [data-card] > .aspect-\[16\/9\] :is(img, video) { object-position: 0% 50% !important; }
+.card-section[data-focus="right"] [data-card] > .aspect-\[16\/9\] :is(img, video) { object-position: 100% 50% !important; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card-section[data-zoom] [data-card] > .aspect-\[16\/9\] :is(img, video) { transition: scale 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .card-section[data-zoom] [data-card]:hover > .aspect-\[16\/9\] :is(img, video) { scale: 1.07; }
+}
+.card-section[data-novideo] [data-card] video { display: none; }
+.card-section[data-nobutton] [data-card] :is(a.btn-sunset, a.btn-ocean) { display: none; }
+
+/* The booking box never tilts or lifts (festival or card movement), and its total + Continue bar
+   can stay in view while the form scrolls (overflow: clip keeps sticky working). */
+[data-still].card-theme { overflow: clip; }
+[data-still]:hover { transform: none !important; translate: none !important; }
+[data-still]::after { display: none !important; }
+
+/* ---------- More layouts (Admin → Card designs → Layouts) ---------- */
+/* Mosaic: every 3rd card tall, every 5th wide, the gaps filled in. */
+@media (min-width: 640px) {
+  .card-section[data-format="mosaic"] .card-grid { grid-auto-flow: dense; }
+  .card-section[data-format="mosaic"] .card-grid > :nth-child(5n + 1) { grid-column: span 2; }
+}
+@media (min-width: 1024px) {
+  .card-section[data-format="mosaic"] .card-grid > :nth-child(6n + 3) { grid-row: span 2; }
+  .card-section[data-format="mosaic"] .card-grid > :nth-child(6n + 3) > .aspect-\[16\/9\] { aspect-ratio: 3 / 4; }
+}
+/* Journey timeline: a dashed road down the middle, trips as stops left and right. */
+.card-section[data-format="timeline"] .card-grid { grid-template-columns: minmax(0, 1fr); position: relative; padding-left: 2.25rem; gap: 1.5rem; }
+.card-section[data-format="timeline"] .card-grid::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0.85rem; width: 4px; border-radius: 9999px;
+  background: repeating-linear-gradient(180deg, #e8600f 0 14px, transparent 14px 24px), linear-gradient(#0d5f6b, #0d5f6b) center / 2px 100% no-repeat;
+}
+.card-section[data-format="timeline"] .card-grid > * { position: relative; overflow: visible; }
+.card-section[data-format="timeline"] .card-grid > *::after {
+  content: ""; position: absolute; top: 1.4rem; left: -1.95rem; height: 1rem; width: 1rem; border-radius: 9999px;
+  background: #fffefc; border: 4px solid var(--ca, #e8600f); box-shadow: 0 0 0 4px #fffefc;
+}
+@media (min-width: 1024px) {
+  .card-section[data-format="timeline"] .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: 0; column-gap: 4rem; }
+  .card-section[data-format="timeline"] .card-grid::before { left: calc(50% - 2px); }
+  .card-section[data-format="timeline"] .card-grid > :nth-child(odd) { grid-column: 1; }
+  .card-section[data-format="timeline"] .card-grid > :nth-child(even) { grid-column: 2; margin-top: 6rem; }
+  .card-section[data-format="timeline"] .card-grid > :nth-child(odd)::after { left: auto; right: -2.55rem; }
+  .card-section[data-format="timeline"] .card-grid > :nth-child(even)::after { left: -2.55rem; }
+}
+/* Card deck: a row whose cards overlap; the one under the mouse or finger comes forward. */
+.card-section[data-format="stack"] .card-grid { display: flex; overflow-x: auto; scrollbar-width: none; padding: 1rem 1rem 2rem; margin-inline: -1rem; }
+.card-section[data-format="stack"] .card-grid > * { flex: none; width: 78%; transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), margin 320ms; }
+.card-section[data-format="stack"] .card-grid > * + * { margin-left: -12%; }
+.card-section[data-format="stack"] .card-grid > :nth-child(odd) { transform: rotate(-1.6deg); }
+.card-section[data-format="stack"] .card-grid > :nth-child(even) { transform: rotate(1.4deg) translateY(10px); }
+.card-section[data-format="stack"] .card-grid > :is(:hover, :focus-within) { z-index: 3; transform: translateY(-10px) scale(1.03) !important; }
+@media (min-width: 640px) { .card-section[data-format="stack"] .card-grid > * { width: 40%; } }
+@media (min-width: 1024px) { .card-section[data-format="stack"] .card-grid > * { width: 27%; } .card-section[data-format="stack"] .card-grid > * + * { margin-left: -5%; } }
+/* Postcards: the photo fills the card, the words sit on a dark wash at the bottom. */
+.card-section[data-format="postcard"] [data-card]:has(> .aspect-\[16\/9\]) { position: relative; min-height: 22rem; justify-content: flex-end; color: #fff; }
+.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\] { position: absolute !important; inset: 0; aspect-ratio: auto; height: 100%; }
+.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(6 26 23 / 0) 30%, rgb(6 26 23 / 0.78) 62%, rgb(6 26 23 / 0.94)); pointer-events: none; }
+.card-section[data-format="postcard"] [data-card] > :not(.aspect-\[16\/9\]) { position: relative; z-index: 2; background: none !important; pointer-events: none; }
+.card-section[data-format="postcard"] [data-card] > :not(.aspect-\[16\/9\]) :is(a, button) { pointer-events: auto; }
+.card-section[data-format="postcard"] [data-card] :is(h3, h3 > a, .card-price, .card-title, p, dt, dd, span:not(.btn-sunset *)):not(.btn-sunset, .btn-ocean) { color: #fff !important; background-image: none !important; -webkit-text-fill-color: currentColor; }
+.card-section[data-format="postcard"] [data-card] :is(dl, ul li) { background: rgb(255 255 255 / 0.12) !important; border-color: rgb(255 255 255 / 0.25) !important; }
+/* Photo wall: thick white prints, tilted a little, straightened when pointed at. */
+.card-section[data-format="polaroid"] [data-card] { background: #fffefc !important; border: 0 !important; padding: 0.7rem 0.7rem 0; box-shadow: 0 2px 4px rgb(0 0 0 / 0.08), 0 18px 30px -16px rgb(0 0 0 / 0.45) !important; border-radius: 0.35rem !important; }
+.card-section[data-format="polaroid"] [data-card] > .aspect-\[16\/9\] { border-radius: 0.15rem; }
+.card-section[data-format="polaroid"] [data-card]::before { content: ""; position: absolute; top: 0.15rem; right: auto; left: 50%; z-index: 3; height: 1.3rem; width: 4.5rem; translate: -50% 0; background: rgb(245 222 179 / 0.75); rotate: -3deg; border-radius: 2px; }
+.card-section[data-format="polaroid"] .card-grid > :nth-child(3n + 1) { rotate: -1.6deg; }
+.card-section[data-format="polaroid"] .card-grid > :nth-child(3n + 2) { rotate: 1.2deg; translate: 0 8px; }
+.card-section[data-format="polaroid"] .card-grid > :nth-child(3n) { rotate: -0.6deg; }
+.card-section[data-format="polaroid"] .card-grid > :hover { rotate: 0deg; z-index: 2; }
+.card-section[data-format="polaroid"] .card-grid > * { transition: rotate 300ms ease, translate 300ms ease; }
+/* Boarding passes: a torn, perforated edge between photo and words, cut-out notches at the sides. */
+.card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2) {
+  position: relative;
+  border-top: 2px dashed color-mix(in srgb, var(--ca, #0d5f6b) 55%, white);
+}
+.card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2)::before,
+.card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2)::after {
+  content: ""; position: absolute; top: -0.95rem; height: 1.8rem; width: 1.8rem; border-radius: 9999px; background: #f4f1ea; box-shadow: inset 0 0 0 1px rgb(16 48 47 / 0.08);
+}
+.card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2)::before { left: -0.95rem; }
+.card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2)::after { right: -0.95rem; }
+.card-section[data-format="ticket"] [data-card]:not(:has(> .aspect-\[16\/9\])) { border-left: 6px dotted var(--ca, #0d5f6b) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .card-section :is([data-format="polaroid"], [data-format="stack"]) .card-grid > * { transition: none; }
+}
+
+/* Questions and day plans open and close smoothly (browsers that can animate to "auto"). */
+:root { interpolate-size: allow-keywords; }
+@media (prefers-reduced-motion: no-preference) {
+  details::details-content { height: 0; overflow: clip; transition: height 320ms cubic-bezier(0.2, 0.8, 0.2, 1), content-visibility 320ms allow-discrete; }
+  details[open]::details-content { height: auto; }
 }

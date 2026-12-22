@@ -1,3 +1,4 @@
+import { CARD_SIZES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
 import { CARD_COMBOS, CARD_DESIGNS, CARD_ENTERS, CARD_HOVERS, CARD_MODES, CARD_PATTERNS, CARD_STRENGTHS, CARD_WORDS, MAX_MIX, MAX_OWN_COMBOS, isComboId } from "@/lib/card-looks";
 import { TRIP_TAGS } from "@/lib/trip-extras";
 import { isPageLink } from "@/lib/page-link";
@@ -586,6 +587,23 @@ export const cardLooksSchema = z
     enabled: z.boolean(),
     strength: z.enum(CARD_STRENGTHS),
     festival: z.enum(["keep", "theme"]),
+    rows: z.object({ auto: z.boolean(), speed: z.enum(["slow", "normal", "fast"]) }),
+    layouts: z.record(
+      z.enum(LAYOUT_SECTION_KEYS as [LayoutSection, ...LayoutSection[]]),
+      z.object({
+        format: z.enum(LAYOUT_FORMATS),
+        phoneCols: z.union([z.literal(1), z.literal(2)]),
+        desktopCols: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)]),
+        size: z.enum(CARD_SIZES),
+        shape: z.enum(Object.keys(PHOTO_SHAPES) as [keyof typeof PHOTO_SHAPES]),
+        fit: z.enum(PHOTO_FITS),
+        focus: z.enum(Object.keys(PHOTO_FOCUS) as [keyof typeof PHOTO_FOCUS]),
+        zoom: z.boolean(),
+        video: z.boolean(),
+        button: z.boolean(),
+      })
+    ),
+    banners: z.object({ fit: z.enum(PHOTO_FITS), focus: z.enum(Object.keys(PHOTO_FOCUS) as [keyof typeof PHOTO_FOCUS]), motion: z.boolean(), dim: z.number().int().min(0).max(70) }),
     own: z
       .array(
         z.object({
