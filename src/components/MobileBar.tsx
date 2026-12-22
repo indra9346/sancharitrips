@@ -103,7 +103,8 @@ export function TripBookBar({
   }, []);
 
   return (
-    <nav aria-label="Book this trip" data-mobile-bar-root="" className={BAR}>
+    // While the booking form is on screen it has its own total and Continue button: this bar slides away.
+    <nav aria-label="Book this trip" data-mobile-bar-root="" aria-hidden={bookOnScreen || undefined} inert={bookOnScreen || undefined} className={`${BAR} transition-transform duration-300 ${bookOnScreen ? "translate-y-full" : ""}`}>
       <div className="mx-auto flex min-h-[3.9rem] max-w-xl items-center gap-2 px-3 py-1.5" data-testid="trip-book-bar">
         <div className="min-w-0 flex-1 leading-tight">
           <p className="text-base font-bold text-forest-900">{priceLabel}</p>
