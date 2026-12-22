@@ -8,6 +8,8 @@ import { LazyFestival } from "@/components/festival/LazyFestival";
 import { MobileBar } from "@/components/MobileBar";
 import { EARLY_LANG_SCRIPT, LanguageProvider } from "@/components/i18n/LanguageProvider";
 import type { ChatAssistantConfig } from "@/components/assistant/chat-config";
+import { NavProgress } from "@/components/motion/NavProgress";
+import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { PromoPopup } from "@/components/promo/PromoPopup";
 import { PromoTopBar } from "@/components/promo/PromoTopBar";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -78,7 +80,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <LanguageProvider>
-    <div className="store-shell flex min-h-screen flex-col" data-tags={settings.cardLooks.tags.show ? undefined : "off"} data-tag-swing={settings.cardLooks.tags.swing ? undefined : "off"}>
+    <div className="store-shell flex min-h-screen flex-col" data-tags={settings.cardLooks.tags.show ? undefined : "off"} data-tag-swing={settings.cardLooks.tags.swing ? undefined : "off"} data-motion={settings.cardLooks.motion.sections} data-pages={settings.cardLooks.motion.pages ? undefined : "still"}>
       {/* Kannada visitors: mark the page before it paints, so English never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY_LANG_SCRIPT }} />
       {cardCss && <style dangerouslySetInnerHTML={{ __html: cardCss }} />}
@@ -88,6 +90,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       >
         Skip to main content
       </a>
+      {settings.cardLooks.motion.loadingBar && <NavProgress />}
+      <ScrollReveal mode={settings.cardLooks.motion.sections} />
       <PromoTopBar promotions={forPlacement(promotions, "top_bar")} ticker={settings.adTicker} />
       <SiteHeader isDemoMode={isDemoFallback} festival={festival} />
       {festival.themes.length > 0 && <FestivalLine {...festival} />}

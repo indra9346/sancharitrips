@@ -108,6 +108,9 @@ export const GLIDES = { quick: 450, smooth: 700, gentle: 1000 } as const;
 export type Glide = keyof typeof GLIDES;
 /** Timing of one moving row: 0 pause = the row does not move by itself. */
 export interface RowTiming { pause: number; glide: number }
+/** How sections arrive while scrolling: each in its own way (mixed), all the same way, or not at all. */
+export const SECTION_MOTIONS = ["mixed", "rise", "slide", "zoom", "off"] as const;
+export type SectionMotion = (typeof SECTION_MOTIONS)[number];
 
 export interface CardLooks {
   enabled: boolean;
@@ -117,6 +120,8 @@ export interface CardLooks {
   own: CardCombo[];
   /** Rows of trip cards that glide sideways by themselves. */
   rows: { auto: boolean; speed: RowSpeed; pause: number; glide: Glide };
+  /** How page sections come in while scrolling, the smooth page change, and the loading bar. */
+  motion: { sections: SectionMotion; pages: boolean; loadingBar: boolean };
   /** How the cards of each section are laid out, sized and how their photos sit. */
   layouts: Record<LayoutSection, CardLayout>;
   /** The owner's pictures and films behind page titles. */
@@ -201,7 +206,7 @@ function each(fn: (t: CardType) => CardLook): CardLooks["types"] {
 }
 
 export function defaultCardLooks(): CardLooks {
-  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal", pause: DEFAULT_PAUSE, glide: "smooth" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, tags: { show: true, swing: true }, types: CARD_SETS.colourful.make() };
+  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal", pause: DEFAULT_PAUSE, glide: "smooth" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, tags: { show: true, swing: true }, motion: { sections: "mixed", pages: true, loadingBar: true }, types: CARD_SETS.colourful.make() };
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -232,6 +237,11 @@ export function mergeCardLooks(raw: unknown): CardLooks {
     },
     layouts: mergeLayouts(r.layouts),
     banners: mergeBannerLook(r.banners),
+    motion: {
+      sections: pick(obj(r.motion).sections, SECTION_MOTIONS, d.motion.sections),
+      pages: typeof obj(r.motion).pages === "boolean" ? (obj(r.motion).pages as boolean) : d.motion.pages,
+      loadingBar: typeof obj(r.motion).loadingBar === "boolean" ? (obj(r.motion).loadingBar as boolean) : d.motion.loadingBar,
+    },
     tags: { show: typeof obj(r.tags).show === "boolean" ? (obj(r.tags).show as boolean) : true, swing: typeof obj(r.tags).swing === "boolean" ? (obj(r.tags).swing as boolean) : true },
     types: each((t) => {
       const x = obj(types[t]);

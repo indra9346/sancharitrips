@@ -1438,3 +1438,53 @@ html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size:
 /* No empty space in cards: with the button switched off nothing is left where it was, and in a
    row of equal-height cards the price box grows instead of leaving a bare gap under it. */
 .trip-compact dl { flex-grow: 1; align-content: center; }
+
+/* ---------- Motion while scrolling and between pages (Admin → Card designs) ----------
+   Every section arrives in its own way as it scrolls into view: rising, sliding from the left,
+   zooming in softly, sliding from the right, in turn ("mixed"), or all one way. Headings follow a
+   moment later. Scroll-driven animations run on the browser's compositor (transform and opacity
+   only), so scrolling stays smooth; browsers without them simply show everything. Nothing moves
+   for visitors who asked their device for less motion. */
+.store-shell main { overflow-x: clip; }
+/* components/motion/ScrollReveal.tsx marks each section (data-reveal) and lets it in (data-in) the
+   moment it enters the screen; sections already on screen when the page opens are shown at once.
+   Only transform and opacity change, so it stays smooth on phones. Without the script nothing hides. */
+@media (prefers-reduced-motion: no-preference) {
+  .store-shell main [data-reveal] {
+    transition: opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 800ms cubic-bezier(0.2, 0.8, 0.2, 1), scale 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .store-shell main [data-reveal]:not([data-in]) { opacity: 0; }
+  .store-shell main [data-reveal="rise"]:not([data-in]) { translate: 0 56px; }
+  .store-shell main [data-reveal="left"]:not([data-in]) { translate: -72px 0; }
+  .store-shell main [data-reveal="right"]:not([data-in]) { translate: 72px 0; }
+  .store-shell main [data-reveal="zoom"]:not([data-in]) { scale: 0.93; }
+  /* Section headings arrive a beat after their section. */
+  .store-shell main [data-reveal] :is(h2, .eyebrow) { transition: opacity 600ms ease 160ms, translate 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 160ms; }
+  .store-shell main [data-reveal]:not([data-in]) :is(h2, .eyebrow) { opacity: 0; translate: 0 22px; }
+}
+
+/* Moving to another page (app/(store)/template.tsx): the old page fades out fast, the new one rises in. */
+::view-transition-old(.page-out) { animation: 160ms ease-in both page-fade-out; }
+::view-transition-new(.page-in) { animation: 420ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both page-rise-in; }
+@keyframes page-fade-out { to { opacity: 0; } }
+@keyframes page-rise-in { from { opacity: 0; translate: 0 22px; } }
+.store-shell[data-pages="still"] .page-frame { view-transition-name: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
+}
+
+/* Loading bar (components/motion/NavProgress.tsx): sunset gradient, eases out while waiting. */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 200;
+  height: 3px;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #0c8a9c, #f5a524, #e8600f);
+  box-shadow: 0 0 10px rgb(232 96 15 / 0.55);
+}
+.nav-progress[data-state="loading"] { opacity: 1; transform: scaleX(0.82); transition: transform 2.4s cubic-bezier(0.1, 0.7, 0.2, 1), opacity 120ms; }
+.nav-progress[data-state="done"] { opacity: 0; transform: scaleX(1); transition: transform 220ms ease-out, opacity 380ms ease 260ms; }

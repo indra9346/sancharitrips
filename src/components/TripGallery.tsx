@@ -3,6 +3,7 @@
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { isOptimizableImage } from "@/lib/media";
@@ -125,7 +126,8 @@ function Lightbox({
   }, [go, onClose]);
 
   const src = photos[index];
-  return (
+  // Opened on the page body, so no moving section around it can trap the full-screen view.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -235,6 +237,7 @@ function Lightbox({
           ))}
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }

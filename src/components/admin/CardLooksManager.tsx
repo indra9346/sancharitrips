@@ -163,6 +163,15 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
           onChange={(show) => change({ tags: { ...s.tags, show } })}
         />
         <Switch label="Tags sway gently" value={s.tags.swing} isDisabled={off || !s.tags.show} onChange={(swing) => change({ tags: { ...s.tags, swing } })} />
+        <Selector
+          label="How page sections come in while scrolling"
+          value={s.motion.sections}
+          isDisabled={!canEdit}
+          onChange={(v) => change({ motion: { ...s.motion, sections: v as CardLooks["motion"]["sections"] } })}
+          options={opts({ mixed: "Each section in its own way (rise, slide, zoom)", rise: "All rise up softly", slide: "All slide in from the sides", zoom: "All zoom in softly", off: "No movement" })}
+        />
+        <Switch label="Smooth change between pages" description="The old page fades out and the new one rises in (0.4 s)." value={s.motion.pages} isDisabled={!canEdit} onChange={(pages) => change({ motion: { ...s.motion, pages } })} />
+        <Switch label="Loading bar at the top" description="A slim bar runs across the top while the next page loads." value={s.motion.loadingBar} isDisabled={!canEdit} onChange={(loadingBar) => change({ motion: { ...s.motion, loadingBar } })} />
         <Switch
           label="Trip rows move by themselves"
           description="The rows slide one card at a time, smoothly, with a short pause. They wait while a visitor touches or points at them."
