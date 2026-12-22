@@ -489,12 +489,13 @@ export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () 
 
 export function defaultLayouts(): Record<LayoutSection, CardLayout> {
   return {
+    // One card size everywhere, so rows under each other line up.
     homeTrips: layout(),
-    homeKinds: layout({ size: "small" }),
-    homeDates: layout({ size: "small" }),
-    soon: layout({ size: "small" }),
+    homeKinds: layout(),
+    homeDates: layout(),
+    soon: layout(),
     tripsPage: layout({ format: "grid", desktopCols: 4 }),
-    tripOthers: layout({ size: "small" }),
+    tripOthers: layout(),
     guides: layout(),
   };
 }

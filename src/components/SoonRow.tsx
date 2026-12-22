@@ -5,7 +5,7 @@ import { layout as defaultLayout, type CardLayout } from "@/lib/card-looks";
 import type { TripWithDetails } from "@/lib/types";
 
 /** Trips with no date open right now, in their own moving row: "Re-opening soon". */
-export function SoonRow({ trips, speed, layout = defaultLayout({ size: "small" }) }: { trips: TripWithDetails[]; speed: number; layout?: CardLayout }) {
+export function SoonRow({ trips, speed, layout = defaultLayout() }: { trips: TripWithDetails[]; speed: number; layout?: CardLayout }) {
   return (
     <section aria-label="Trips re-opening soon" className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
