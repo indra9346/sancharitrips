@@ -95,6 +95,65 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
     };
   }, [timing?.pause, timing?.glide]);
 
+  // Computers: the row can be dragged with the mouse (a drag never counts as a click on a card).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let startX = 0;
+    let startLeft = 0;
+    let down = false;
+    let moved = false;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      down = true;
+      moved = false;
+      startX = e.clientX;
+      startLeft = el.scrollLeft;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!down) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) < 6) return;
+      if (!moved) {
+        moved = true;
+        el.dataset.gliding = "";
+        el.dataset.dragging = "";
+        el.setPointerCapture(e.pointerId);
+      }
+      el.scrollLeft = startLeft - dx;
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!down) return;
+      down = false;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      delete el.dataset.dragging;
+      // Let the row settle on the nearest card.
+      delete el.dataset.gliding;
+    };
+    const onClick = (e: MouseEvent) => {
+      if (!moved) return;
+      moved = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("click", onClick, true);
+    // No picture or link "ghost" dragging out of the row.
+    const noGhost = (e: DragEvent) => e.preventDefault();
+    el.addEventListener("dragstart", noGhost);
+    return () => {
+      el.removeEventListener("dragstart", noGhost);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
   return (
     <div className="trip-row-wrap relative">
       <div ref={ref} role="region" aria-label={label} tabIndex={0} className="trip-row">

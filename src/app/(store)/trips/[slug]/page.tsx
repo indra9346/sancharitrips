@@ -385,7 +385,7 @@ export default async function TripDetailPage({
                     <div data-card="day" data-in="" className="card-theme min-w-0 flex-1 space-y-2.5 p-4 sm:p-5">
                       <p className="text-[11px] font-bold tracking-wider text-copper-700 uppercase">Day {day.dayNumber}</p>
                       <h3 className="th-text font-display text-lg leading-snug font-semibold sm:text-xl">{day.title}</h3>
-                      {day.description && <p className="text-sm leading-relaxed text-ink-900/80">{day.description}</p>}
+                      {day.description && <p className="day-plan text-sm text-ink-900/80">{day.description}</p>}
                       <div className="flex flex-wrap gap-2 pt-0.5">
                         {day.driveTimeEstimate && (
                           <span className="th-chip inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium">

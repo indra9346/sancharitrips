@@ -102,7 +102,8 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       </main>
       {festival.themes.length > 0 && <FestivalBanner {...festival} place="page" />}
       <SiteFooter social={settings.socialLinks} brand={settings.brandIdentity} />
-      {whatsappUrl && <WhatsAppFloat href={whatsappUrl} />}
+      {/* One floating chat entry: Sandy (with its own WhatsApp button); the WhatsApp bubble only when Sandy is off. */}
+      {whatsappUrl && !chatConfig && <WhatsAppFloat href={whatsappUrl} />}
       {chatConfig && <LazyChatAssistant config={chatConfig} />}
       {/* Phones and tablets: Explore, WhatsApp and My Booking at the bottom of every page. */}
       <MobileBar whatsappUrl={whatsappUrl ?? null} />

@@ -11,6 +11,7 @@ import type { FestivalTheme } from "@/lib/festival-theme";
 
 const NAV_LINKS = [
   { href: "/trips", label: "Explore Trips" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/trips?mode=private", label: "Private 6-Seat" },
   { href: "/safety", label: "Safety & Comfort" },
   { href: "/blog", label: "Blog" },

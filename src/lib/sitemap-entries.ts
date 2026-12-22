@@ -8,6 +8,7 @@ import type { BlogPost } from "@/lib/blog";
 export const STATIC_SITEMAP_ROUTES = [
   "",
   "/trips",
+  "/calendar",
   "/karnataka-tour-packages",
   "/weekend-trips-from-bangalore",
   "/private-car-trips",

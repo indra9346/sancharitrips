@@ -1,6 +1,7 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { CalendarDays, LayoutGrid, Search, X } from "lucide-react";
+import { DepartureCalendar } from "@/components/DepartureCalendar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CardSection } from "@/components/CardSection";
 import { SoonRow } from "@/components/SoonRow";
@@ -37,7 +38,9 @@ const quickGroup = (f: QuickFilter) => (["one-day", "2d1n", "3d2n"].includes(f) 
 const placeOf = (destination: string) => destination.split(",")[0].trim();
 const SELECT = "h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base text-ink-900 sm:text-sm";
 
-export function TripsCatalogClient({ trips, categories = [], timing = null, layout, soonLayout }: { trips: TripWithDetails[]; categories?: HomeCategory[]; timing?: RowTiming | null; layout?: CardLayout; soonLayout?: CardLayout }) {
+export function TripsCatalogClient({ trips, categories = [], timing = null, layout, soonLayout, initialView = "list" }: { trips: TripWithDetails[]; categories?: HomeCategory[]; timing?: RowTiming | null; layout?: CardLayout; soonLayout?: CardLayout; initialView?: "list" | "calendar" }) {
+  /** List of trip cards, or the departure calendar (same trips, same filters). */
+  const [view, setView] = useState<"list" | "calendar">(initialView);
   // Smart search (places + free text). Changing the key clears the box.
   const [search, setSearch] = useState<TripSearchFilter>({ kind: "none" });
   const [searchKey, setSearchKey] = useState(0);
@@ -113,6 +116,8 @@ export function TripsCatalogClient({ trips, categories = [], timing = null, layo
       const v = params.get(key);
       if (v) set(v);
     }
+    const v = params.get("view");
+    if (v === "calendar" || v === "list") setView(v);
     setUrlRead(true);
   }, [categories]);
 
@@ -157,6 +162,7 @@ export function TripsCatalogClient({ trips, categories = [], timing = null, layo
     put("budget", budget);
     put("level", difficulty);
     put("sort", sort, "recommended");
+    put("view", view, initialView);
     p.delete("type");
     for (const q of quick) p.append("type", q);
     const next = p.toString();
@@ -420,13 +426,31 @@ export function TripsCatalogClient({ trips, categories = [], timing = null, layo
         </div>
       )}
 
-      {filtered.length > 0 && !(search.kind === "place" && search.tripIds.length === 0) && (
-        <p className="text-sm font-semibold text-stone-600" aria-live="polite">
-          {filtered.length === trips.length ? `All ${trips.length} trips` : `${filtered.length} of ${trips.length} trips`}
-        </p>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {filtered.length > 0 && !(search.kind === "place" && search.tripIds.length === 0) ? (
+          <p className="text-sm font-semibold text-stone-600" aria-live="polite">
+            {filtered.length === trips.length ? `All ${trips.length} trips` : `${filtered.length} of ${trips.length} trips`}
+          </p>
+        ) : (
+          <span />
+        )}
+        <div role="group" aria-label="Show trips as" className="inline-flex rounded-full border border-stone-300 bg-white p-1">
+          {(
+            [
+              ["list", "List", LayoutGrid],
+              ["calendar", "Calendar", CalendarDays],
+            ] as const
+          ).map(([v, label, Icon]) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors ${view === v ? "bg-forest-900 text-white" : "text-forest-900 hover:bg-lagoon-100"}`}>
+              <Icon className="h-4 w-4" aria-hidden="true" /> {label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div ref={resultsRef} tabIndex={-1} role="region" aria-label="Trip results" className="scroll-mt-24 rounded-2xl outline-none">
+      {/* A new set of results (filter, sort, search, view) eases in instead of jumping. */}
+      <div key={`${view}|${category}|${month}|${destination}|${budget}|${difficulty}|${sort}|${quick.join()}|${onlyPrivateEligible}|${onlyWomenBatch}|${filtered.length}|${search.kind}`} className="results-swap">
       {search.kind === "place" && search.tripIds.length === 0 ? (
         <NoTripForPlace place={search.place} onClear={clearSearch} planHref="#ask" />
       ) : filtered.length === 0 ? (
@@ -445,6 +469,9 @@ export function TripsCatalogClient({ trips, categories = [], timing = null, layo
           </button>
         </div>
       ) : (
+        view === "calendar" ? (
+          <DepartureCalendar trips={filtered} />
+        ) : (
         <div className="space-y-10">
           {split.open.length > 0 && (
             <CardSection layout={layout ?? defaultLayout({ format: "grid", desktopCols: 4 })} label="Trip results" timing={timing}>
@@ -455,7 +482,9 @@ export function TripsCatalogClient({ trips, categories = [], timing = null, layo
           )}
           {split.later.length > 0 && <SoonRow trips={split.later} timing={timing} layout={soonLayout} />}
         </div>
+        )
       )}
+      </div>
       </div>
     </div>
   );

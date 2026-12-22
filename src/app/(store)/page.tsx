@@ -39,7 +39,7 @@ import { BUILT_IN_MEDIA, resolveHero, resolveJourney } from "@/lib/site-media";
 import { JourneyReel } from "@/components/JourneyReel";
 import { HeroJourneySteps } from "@/components/HeroJourneySteps";
 import { formatTripDates, formatTripDay } from "@/lib/trip-dates";
-import { nextOpenDeparture, seatSummary } from "@/lib/trip-facts";
+import { nextOpenDeparture, seatSummary, splitByDate } from "@/lib/trip-facts";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
@@ -190,7 +190,7 @@ export default async function HomePage() {
       {/* First screen: what Sanchari is, the next trip you can book with its date, seats and price,
           and the two things to do next (see all trips, book this one). WhatsApp stays one tap away.
           Background: looping road-trip film, or the owner's still picture (Admin → Pictures & videos). */}
-      <section className="relative isolate overflow-hidden text-cream-50">
+      <section className="hero-parallax relative isolate overflow-hidden text-cream-50">
         <HeroCinematic {...resolveHero(settings.siteMedia)} />
         <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-5 px-4 pt-5 pb-6 sm:px-6 md:grid-cols-[1.08fr_0.92fr] md:gap-y-6 md:pt-10 md:pb-8">
           <div className="max-w-xl space-y-3 [text-shadow:0_1px_3px_rgb(10_40_30/0.45)] md:space-y-5 md:self-end">
@@ -418,6 +418,12 @@ export default async function HomePage() {
           </div>
           <TripRows trips={trips} section="homeTrips" label="Upcoming trips" limit={12} weather={weatherBySlug} />
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Link href="/trips" className="btn-ocean min-h-11 px-5 text-sm">
+              View all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/calendar" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+              Departure calendar <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
             <Link href="/karnataka-tour-packages" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
               Karnataka tour packages <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -429,6 +435,30 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* One section per kind of trip (Admin → Home page → categories), each its own sliding row of
+          the trips with a date open. Kinds with no open date right now are left out. */}
+      {home.categoriesSection.show &&
+        categoryViews
+          .filter((v) => v.category.id !== "more" && splitByDate(v.trips).open.length > 0)
+          .map((v, i) => (
+            <section key={v.category.id} className={`theme-${v.category.theme} ${i % 2 ? "sec-contour" : "sec-route"} border-y border-stone-200/60`} aria-labelledby={`kind-${v.category.id}`}>
+              <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+                  <div className="space-y-1">
+                    <h2 id={`kind-${v.category.id}`} className="th-text font-display text-2xl font-semibold sm:text-3xl">
+                      {v.category.name}
+                    </h2>
+                    {v.category.description && <p className="max-w-2xl text-sm text-stone-600">{v.category.description}</p>}
+                  </div>
+                  <Link href={`/trips?category=${encodeURIComponent(v.category.id)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
+                    {`All ${v.category.name} trips`} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                <TripRows trips={v.trips} section="homeTrips" label={v.category.name} limit={12} weather={weatherBySlug} soon={false} />
+              </div>
+            </section>
+          ))}
 
       {/* Upcoming departures: every open date of every trip, nearest first. */}
       {showAllDates && (
