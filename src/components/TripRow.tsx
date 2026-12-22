@@ -1,11 +1,10 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 /**
  * A row of cards that scrolls sideways. On phones it is swiped (cards snap, the next one peeks in);
- * on computers it has arrows. With `speed` it also moves by itself: one card at a time, an eased
+ * on computers it scrolls with the trackpad or keyboard (no arrows). With `speed` it also moves by itself: one card at a time, an eased
  * slide and a pause (faster speed = shorter pause). It waits while a visitor touches it, points at
  * it, scrolls it or tabs into it, while it is off screen or the tab is hidden, and never moves for
  * visitors who asked their device for less motion. At the end it glides back to the first card.
@@ -75,26 +74,11 @@ export function TripRow({ children, label, speed = 0 }: { children: React.ReactN
     };
   }, [speed]);
 
-  const move = (dir: 1 | -1) => {
-    const el = ref.current;
-    if (!el) return;
-    el.dispatchEvent(new Event("wheel"));
-    const max = el.scrollWidth - el.clientWidth;
-    const to = el.scrollLeft + dir * el.clientWidth * 0.85;
-    el.scrollTo({ left: dir > 0 && el.scrollLeft >= max - 4 ? 0 : Math.max(0, to), behavior: "smooth" });
-  };
-
   return (
     <div className="trip-row-wrap relative">
       <div ref={ref} role="region" aria-label={label} tabIndex={0} className="trip-row">
         {children}
       </div>
-      <button type="button" aria-label="Previous cards" onClick={() => move(-1)} className="trip-row-arrow left-0 -translate-x-1/2">
-        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-      </button>
-      <button type="button" aria-label="More cards" onClick={() => move(1)} className="trip-row-arrow right-0 translate-x-1/2">
-        <ChevronRight className="h-5 w-5" aria-hidden="true" />
-      </button>
     </div>
   );
 }

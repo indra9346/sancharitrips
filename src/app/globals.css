@@ -1195,23 +1195,6 @@ body:has(.fest-pattern) { isolation: isolate; }
 }
 @media (min-width: 1024px) { .trip-row > * { width: calc((100% - 2 * var(--row-gap)) / 3.2); } }
 @media (min-width: 1280px) { .trip-row > * { width: calc((100% - 3 * var(--row-gap)) / 4.15); } }
-.trip-row-arrow {
-  position: absolute;
-  top: 38%;
-  z-index: 5;
-  display: none;
-  height: 2.75rem;
-  width: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: #fffefc;
-  color: var(--color-forest-900, #0d3b36);
-  box-shadow: 0 8px 22px -8px rgb(16 48 47 / 0.45), 0 0 0 1px rgb(16 48 47 / 0.08);
-  transition: transform 200ms ease, background-color 200ms ease;
-}
-.trip-row-arrow:hover { background: #fff; transform: translateX(var(--tw-translate-x)) scale(1.08); }
-@media (hover: hover) and (min-width: 768px) { .trip-row-arrow { display: inline-flex; } }
 
 /* Compact trip cards in the rows and lists: same facts, less height. */
 .trip-compact .th-chip { font-size: 0.7rem; }
