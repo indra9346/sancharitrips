@@ -6,6 +6,8 @@
  * Without a database (preview mode) the read functions return empty lists and every change
  * is refused with NEEDS_DATABASE, the same as website-content editing.
  */
+import { emailKey, phoneKey } from "@/lib/customer-accounts";
+import { NOTIFY_PREFIX, isNotifyRequest } from "@/lib/date-alerts";
 import { getDemoState } from "@/lib/data/demo-store";
 import { localISODate, addDaysISO } from "@/lib/dates";
 import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/env";
@@ -409,4 +411,39 @@ export async function deleteTestBookings(ids: string[], actor: OwnerActor): Prom
     after_state: { deleted, ids: unique },
   });
   return { deleted };
+}
+
+/** The open "Notify me" requests of one visitor (by phone or email), newest first. */
+export async function listNotifyRequests(who: { email: string; phone: string }): Promise<Enquiry[]> {
+  const mine = (e: Enquiry) =>
+    isNotifyRequest(e.message) && e.status !== "closed" && e.tripId !== null && ((who.phone && phoneKey(e.phone) === who.phone) || (who.email && emailKey(e.email) === who.email));
+  if (!hasDatabase()) return previewEnquiries.filter(mine);
+  const admin = createSupabaseAdminClient();
+  const base = () => admin.from("enquiries").select("*").like("message", `${NOTIFY_PREFIX}%`).neq("status", "closed").not("trip_id", "is", null).order("created_at", { ascending: false }).limit(50);
+  // Exact lookups only (phone is stored as 10 digits); the email match is checked again in code.
+  const runs = await Promise.all([who.phone ? base().eq("phone", who.phone) : null, who.email ? base().ilike("email", who.email.replace(/[%_\\]/g, (c) => `\\${c}`)) : null]);
+  const rows = new Map<string, Enquiry>();
+  for (const r of runs) {
+    if (!r) continue;
+    if (r.error) throw new Error(cleanDbError(r.error.message, "Could not load your date alerts."));
+    for (const row of r.data ?? []) {
+      const e = mapEnquiry(row);
+      if (mine(e)) rows.set(e.id, e);
+    }
+  }
+  return [...rows.values()].sort((x, y) => y.createdAt.localeCompare(x.createdAt));
+}
+
+/** The visitor stops the alerts of one trip: their requests are closed (the team still sees them). */
+export async function stopNotifyRequests(who: { email: string; phone: string }, tripId: string): Promise<number> {
+  const ids = (await listNotifyRequests(who)).filter((e) => e.tripId === tripId).map((e) => e.id);
+  if (ids.length === 0) return 0;
+  if (!hasDatabase()) {
+    for (const e of previewEnquiries) if (ids.includes(e.id)) e.status = "closed";
+    return ids.length;
+  }
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.from("enquiries").update({ status: "closed", staff_note: "Visitor stopped the date alerts in My Trips.", updated_at: new Date().toISOString() }).in("id", ids);
+  if (error) throw new Error(cleanDbError(error.message, "Could not stop the alerts."));
+  return ids.length;
 }

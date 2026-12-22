@@ -1,3 +1,5 @@
+import { isSupabaseOrgUrl } from "@/lib/hosting";
+import { MAX_VOICE_TEXT, SOUND_STYLES } from "@/lib/date-alerts";
 import { CARD_SIZES, PAUSE_CHOICES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
 import { CARD_COMBOS, CARD_DESIGNS, CARD_ENTERS, CARD_HOVERS, CARD_MODES, CARD_PATTERNS, CARD_STRENGTHS, CARD_WORDS, MAX_MIX, MAX_OWN_COMBOS, isComboId } from "@/lib/card-looks";
 import { TRIP_TAGS } from "@/lib/trip-extras";
@@ -764,6 +766,13 @@ export const customerAccountsSchema = z
     showClosed: z.boolean(),
     allowChangeRequests: z.boolean(),
     welcomeNote: z.string().trim().max(MAX_WELCOME_NOTE, `At most ${MAX_WELCOME_NOTE} characters`),
+    dateAlerts: z.boolean(),
+    alertSound: z.boolean(),
+    soundStyle: z.enum(SOUND_STYLES),
+    alertVoice: z.boolean(),
+    voiceEn: z.string().trim().min(5, "Write the spoken message").max(MAX_VOICE_TEXT, `At most ${MAX_VOICE_TEXT} characters`),
+    voiceKn: z.string().trim().min(5, "Write the spoken message in Kannada").max(MAX_VOICE_TEXT, `At most ${MAX_VOICE_TEXT} characters`),
+    visitorControls: z.boolean(),
   })
   .refine((v) => !v.enabled || v.allowPhone || v.allowEmail, {
     path: ["allowPhone"],
@@ -787,6 +796,18 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("festival_themes"), value: festivalSettingsSchema }),
   z.object({ key: z.literal("card_looks"), value: cardLooksSchema }),
   z.object({ key: z.literal("customer_accounts"), value: customerAccountsSchema }),
+  z.object({
+    key: z.literal("hosting"),
+    value: z.object({
+      plan: z.enum(["free", "pro"]),
+      renewDay: z.number().int().min(0).max(28),
+      egressGb: z.number().min(0).max(100_000),
+      databaseMb: z.number().min(0).max(1_000_000),
+      storageGb: z.number().min(0).max(100_000),
+      checkedOn: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+      orgUrl: z.string().refine(isSupabaseOrgUrl, "Paste your Supabase organisation link, like https://supabase.com/dashboard/org/abc123"),
+    }),
+  }),
 ]);
 
 export const reviewSaveSchema = z

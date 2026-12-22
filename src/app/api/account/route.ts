@@ -3,7 +3,11 @@ import { ACCOUNT_COOKIE, clearAccountCookie, decodeAccountSession, setAccountCoo
 import { belongsTo, buildAccountView, emailKey, isUnlocked, phoneKey, readContact, type AccountIdentity, type CustomerAccountSettings } from "@/lib/customer-accounts";
 import { controlsFor } from "@/lib/customer-controls";
 import { getCustomerControls, markAccountSeen } from "@/lib/data/customers";
-import { getSiteSettings, listAccountBookings } from "@/lib/data/repository";
+import { getPublishedTripsWithDetails, getSiteSettings, listAccountBookings } from "@/lib/data/repository";
+import { listNotifyRequests, stopNotifyRequests } from "@/lib/data/owner-ops";
+import type { DateAlert } from "@/lib/date-alerts";
+import { nextOpenDeparture, seatSummary } from "@/lib/trip-facts";
+import { tripPriceInfo } from "@/lib/trip-price";
 import { istTodayISO } from "@/lib/departure-rules";
 import { checkRateLimit } from "@/lib/rate-limit";
 
@@ -27,6 +31,39 @@ const paused = () => fail("Online access to these trips is paused. Your bookings
  * The bookings this visitor may see, after the controls in Admin → Customers.
  * Each booking follows its own customer, so one paused customer never affects another.
  */
+/** This visitor's date alerts (Notify me), each with the trip's next open date if it has one. */
+async function alertsFor(who: AccountIdentity, settings: CustomerAccountSettings): Promise<DateAlert[]> {
+  if (!settings.dateAlerts) return [];
+  const asks = await listNotifyRequests(who).catch((err) => {
+    console.error("[account] date alerts:", err instanceof Error ? err.message : err);
+    return [];
+  });
+  if (asks.length === 0) return [];
+  const { trips } = await getPublishedTripsWithDetails();
+  const byId = new Map(trips.map((t) => [t.trip.id, t]));
+  const seen = new Set<string>();
+  const out: DateAlert[] = [];
+  for (const e of asks) {
+    const t = e.tripId ? byId.get(e.tripId) : undefined;
+    if (!t || seen.has(t.trip.id)) continue;
+    seen.add(t.trip.id);
+    const next = nextOpenDeparture(t.departures);
+    out.push({
+      tripId: t.trip.id,
+      tripTitle: t.trip.title,
+      tripSlug: t.trip.slug,
+      imageUrl: t.trip.heroImageUrl,
+      place: t.trip.destination.split(",")[0].split("/")[0].trim(),
+      open: Boolean(next),
+      next: next ? { departureId: next.departureId, startDate: next.startDate, endDate: next.endDate, seatsLabel: seatSummary(next).label } : null,
+      fromPaise: tripPriceInfo(t.trip, t.departures).fromPaise,
+      askedAt: e.createdAt,
+    });
+  }
+  // Open dates first, then the newest requests.
+  return out.sort((a, b) => Number(b.open) - Number(a.open) || b.askedAt.localeCompare(a.askedAt));
+}
+
 async function openAccount(who: AccountIdentity, settings: CustomerAccountSettings) {
   const found = (await listAccountBookings(who)).filter((r) => belongsTo(r, who));
   const of = controlsFor(settings, await getCustomerControls(found));
@@ -36,14 +73,16 @@ async function openAccount(who: AccountIdentity, settings: CustomerAccountSettin
     return at === null || who.signedInAt === undefined || who.signedInAt > Date.parse(at);
   });
   const rows = current.filter((r) => of(r).access);
+  const alerts = await alertsFor(who, settings);
   const view = () => {
     const unlocked = rows.filter((r) => isUnlocked(r, who));
     return {
       ...buildAccountView(rows, who, { showClosed: (r) => of(r).showClosed, today: istTodayISO() }),
       messages: [...new Set([...unlocked.map((r) => of(r).ownMessage), ...rows.map((r) => of(r).groupMessage)])].filter(Boolean),
+      alerts,
     };
   };
-  return { found, current, rows, view };
+  return { found, current, rows, alerts, view };
 }
 
 export async function GET(request: NextRequest) {
@@ -88,14 +127,23 @@ export async function POST(request: NextRequest) {
         refs: [],
       };
       const a = await openAccount(who, settings);
-      if (a.found.length === 0) {
+      // Someone who has only asked to be told about dates opens My Trips too: they see their alerts.
+      if (a.found.length === 0 && a.alerts.length === 0) {
         return fail(`No booking was made with this ${contact.kind === "email" ? "email" : "phone number"}. Check it, or try the other one.`, 404);
       }
-      if (a.rows.length === 0) return paused();
+      if (a.found.length > 0 && a.rows.length === 0) return paused();
       await markAccountSeen(a.rows, true);
       const res = NextResponse.json({ account: a.view() }, { headers: PRIVATE });
       setAccountCookie(res, who);
       return res;
+    }
+
+    if (body?.action === "stop_alert") {
+      const who = decodeAccountSession(request.cookies.get(ACCOUNT_COOKIE)?.value);
+      if (!who) return fail("Please sign in again.", 401);
+      if (!/^[0-9a-f-]{36}$/i.test(value)) return fail("Invalid request.", 400);
+      await stopNotifyRequests(who, value);
+      return NextResponse.json({ account: (await openAccount(who, settings)).view() }, { headers: PRIVATE });
     }
 
     if (body?.action === "unlock") {

@@ -50,6 +50,14 @@ export default async function MyTripsPage({ searchParams }: { searchParams: Prom
             allowEmail={accounts.allowEmail}
             welcomeNote={accounts.welcomeNote}
             whatsappNumber={settings.socialLinks.whatsappNumber}
+            alertSettings={{
+              sound: accounts.alertSound,
+              voice: accounts.alertVoice,
+              soundStyle: accounts.soundStyle,
+              voiceEn: accounts.voiceEn,
+              voiceKn: accounts.voiceKn,
+              visitorControls: accounts.visitorControls,
+            }}
           />
         </AstryxShell>
       </div></div>

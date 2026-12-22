@@ -8,6 +8,7 @@
  *     and email (booking does exactly that), or its booking ID.
  * Client-safe: no secrets here (the cookie is signed in lib/account-session.ts).
  */
+import { DEFAULT_VOICE_EN, DEFAULT_VOICE_KN, MAX_VOICE_TEXT, SOUND_STYLES, type DateAlert, type SoundStyle } from "@/lib/date-alerts";
 import type { BookingMode, BookingStatus } from "@/lib/types";
 
 export interface CustomerAccountSettings {
@@ -22,6 +23,17 @@ export interface CustomerAccountSettings {
   allowChangeRequests: boolean;
   /** The owner's own line under the success message. */
   welcomeNote: string;
+  /** "Notify me" requests show as date alerts in My Trips. */
+  dateAlerts: boolean;
+  /** A chime plays when a trip the visitor waits for gets new dates. */
+  alertSound: boolean;
+  soundStyle: SoundStyle;
+  /** A short spoken message with the chime. */
+  alertVoice: boolean;
+  voiceEn: string;
+  voiceKn: string;
+  /** Visitors can switch sound and voice off for themselves in My Trips. */
+  visitorControls: boolean;
 }
 
 export const MAX_WELCOME_NOTE = 200;
@@ -34,13 +46,21 @@ export const DEFAULT_CUSTOMER_ACCOUNTS: CustomerAccountSettings = {
   showClosed: true,
   allowChangeRequests: true,
   welcomeNote: "",
+  dateAlerts: true,
+  alertSound: true,
+  soundStyle: "chime",
+  alertVoice: true,
+  voiceEn: DEFAULT_VOICE_EN,
+  voiceKn: DEFAULT_VOICE_KN,
+  visitorControls: true,
 };
 
 /** Saved "customer_accounts" row → settings. Anything missing or broken falls back to the default. */
 export function mergeCustomerAccounts(raw: unknown): CustomerAccountSettings {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-  const flag = (k: Exclude<keyof CustomerAccountSettings, "welcomeNote">) =>
+  const flag = (k: "enabled" | "allowPhone" | "allowEmail" | "openAfterBooking" | "showClosed" | "allowChangeRequests" | "dateAlerts" | "alertSound" | "alertVoice" | "visitorControls") =>
     typeof r[k] === "boolean" ? (r[k] as boolean) : DEFAULT_CUSTOMER_ACCOUNTS[k];
+  const voice = (k: "voiceEn" | "voiceKn") => (typeof r[k] === "string" && (r[k] as string).trim() ? (r[k] as string).trim().slice(0, MAX_VOICE_TEXT) : DEFAULT_CUSTOMER_ACCOUNTS[k]);
   return {
     enabled: flag("enabled"),
     allowPhone: flag("allowPhone"),
@@ -49,6 +69,13 @@ export function mergeCustomerAccounts(raw: unknown): CustomerAccountSettings {
     showClosed: flag("showClosed"),
     allowChangeRequests: flag("allowChangeRequests"),
     welcomeNote: typeof r.welcomeNote === "string" ? r.welcomeNote.trim().slice(0, MAX_WELCOME_NOTE) : "",
+    dateAlerts: flag("dateAlerts"),
+    alertSound: flag("alertSound"),
+    soundStyle: SOUND_STYLES.includes(r.soundStyle as SoundStyle) ? (r.soundStyle as SoundStyle) : DEFAULT_CUSTOMER_ACCOUNTS.soundStyle,
+    alertVoice: flag("alertVoice"),
+    voiceEn: voice("voiceEn"),
+    voiceKn: voice("voiceKn"),
+    visitorControls: flag("visitorControls"),
   };
 }
 
@@ -169,6 +196,8 @@ export interface AccountView {
   trips: AccountTrip[];
   /** Notes from Sanchari for this customer or their group (Admin → Customers). */
   messages: string[];
+  /** Trips this visitor asked to be told about (Notify me). */
+  alerts: DateAlert[];
 }
 
 export function maskContact(who: Pick<AccountIdentity, "email" | "phone">): string {
@@ -221,5 +250,6 @@ export function buildAccountView(rows: AccountBookingRow[], who: AccountIdentity
     unlockWith: who.email && who.phone ? "reference" : who.phone ? "email" : "phone",
     trips,
     messages: [],
+    alerts: [],
   };
 }

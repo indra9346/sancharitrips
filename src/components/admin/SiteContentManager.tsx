@@ -374,6 +374,45 @@ export function CustomerAccountsForm({ initial, editor, canEdit }: { initial: Si
           {f.welcomeNote.trim().length} / {MAX_WELCOME_NOTE}
         </p>
       </div>
+      <div className="space-y-4 rounded-2xl border border-[#b9e3c6] bg-[#f2fbf5] p-4">
+        <p className="text-sm font-semibold text-ink-900">Date alerts (Notify me)</p>
+        <p className="text-xs text-stone-600">
+          People who tap “Notify me” on a trip with no date see it in My Trips. When you add a date in Admin → Dates &amp; seats, their alert turns green with the date and a Book button, and plays a chime and a short spoken message once. The list of who is waiting is in Admin → Enquiries.
+        </p>
+        <Switch label="Date alerts in My Trips" value={f.dateAlerts} isDisabled={locked} onChange={(v) => set("dateAlerts", v)} />
+        <Switch label="Play a sound when new dates open" value={f.alertSound} isDisabled={locked || !f.dateAlerts} onChange={(v) => set("alertSound", v)} />
+        <Selector
+          label="Sound"
+          value={f.soundStyle}
+          isDisabled={locked || !f.dateAlerts || !f.alertSound}
+          onChange={(v) => set("soundStyle", v as typeof f.soundStyle)}
+          options={[
+            { value: "chime", label: "Bright chime (three notes)" },
+            { value: "bell", label: "Bell (two notes)" },
+            { value: "soft", label: "Soft (two low notes)" },
+          ]}
+        />
+        <Switch label="Speak a short message too" description="In Kannada when the visitor uses the site in Kannada and their phone has a Kannada voice; otherwise in English." value={f.alertVoice} isDisabled={locked || !f.dateAlerts} onChange={(v) => set("alertVoice", v)} />
+        <TextInput label="Spoken message in English ({trip} = the trip's name)" value={f.voiceEn} isDisabled={locked || !f.dateAlerts || !f.alertVoice} onChange={(v) => set("voiceEn", v)} />
+        <TextInput label="Spoken message in Kannada ({trip} = the trip's name)" value={f.voiceKn} isDisabled={locked || !f.dateAlerts || !f.alertVoice} onChange={(v) => set("voiceKn", v)} />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="secondary"
+            label="Hear it"
+            isDisabled={!f.dateAlerts}
+            onClick={() => {
+              const line = f.voiceEn.replaceAll("{trip}", "Hampi Boulders");
+              if (f.alertVoice && "speechSynthesis" in window) {
+                const u = new SpeechSynthesisUtterance(line);
+                u.lang = "en-IN";
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(u);
+              }
+            }}
+          />
+        </div>
+        <Switch label="Visitors can switch the sound and voice off for themselves" value={f.visitorControls} isDisabled={locked || !f.dateAlerts} onChange={(v) => set("visitorControls", v)} />
+      </div>
       <SaveBar editor={editor} keyName="customer_accounts" value={f} canEdit={canEdit} />
     </div>
   );

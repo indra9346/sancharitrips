@@ -1,4 +1,5 @@
 import { defaultCardLooks } from "@/lib/card-looks";
+import { DEFAULT_HOSTING } from "@/lib/hosting";
 import { defaultFestivalSettings } from "@/lib/festival-theme";
 import { DEFAULT_ASSISTANT_SETTINGS } from "@/lib/assistant/settings";
 import { DEFAULT_BLOG_POSTS } from "@/lib/blog";
@@ -736,6 +737,7 @@ function createInitialDemoState(): DemoDatabaseState {
     festivalThemes: defaultFestivalSettings(),
     cardLooks: defaultCardLooks(),
     customerAccounts: { ...DEFAULT_CUSTOMER_ACCOUNTS },
+    hosting: { ...DEFAULT_HOSTING },
     legalDrafts: {
       ownerReviewRequired: true,
       termsSummary:

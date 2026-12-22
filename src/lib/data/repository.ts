@@ -40,6 +40,7 @@ import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
 import { mergeCardLooks } from "@/lib/card-looks";
+import { mergeHosting } from "@/lib/hosting";
 import { mergeFestivalSettings } from "@/lib/festival-theme";
 import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
 import { cleanSettingsForVisitors, cleanTripForVisitors, cleanVisitorText } from "@/lib/display-text";
@@ -157,6 +158,7 @@ export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettin
         tripExtras: mergeTripExtras(map.get("trip_extras")),
         confirmedDepartures: mergeConfirmedDates(map.get("confirmed_departures")),
         customerAccounts: mergeCustomerAccounts(map.get("customer_accounts")),
+        hosting: mergeHosting(map.get("hosting")),
       },
     };
   } catch {

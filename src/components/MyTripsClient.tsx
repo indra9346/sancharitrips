@@ -1,5 +1,6 @@
 "use client";
 
+import { DateAlerts, type AlertSettings } from "@/components/DateAlerts";
 import "@/styles/my-trips.css";
 import { AlertCircle, ArrowRight, CalendarPlus, Check, CheckCircle2, ChevronDown, Clock, Lock, LogOut, Megaphone, MessageCircle, RefreshCw } from "lucide-react";
 import Link from "next/link";
@@ -48,7 +49,7 @@ async function callAccount(init?: RequestInit): Promise<Result> {
     return { error: "Network problem. Please check your connection and try again." };
   }
 }
-const post = (action: "sign_in" | "unlock", value: string) =>
+const post = (action: "sign_in" | "unlock" | "stop_alert", value: string) =>
   callAccount({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, value }) });
 
 export function MyTripsClient({
@@ -57,6 +58,7 @@ export function MyTripsClient({
   allowEmail,
   welcomeNote,
   whatsappNumber,
+  alertSettings,
 }: {
   /** Set when the customer arrives straight from a booking. */
   booked: string | null;
@@ -64,6 +66,7 @@ export function MyTripsClient({
   allowEmail: boolean;
   welcomeNote: string;
   whatsappNumber: string;
+  alertSettings: AlertSettings;
 }) {
   // undefined = still loading, null = signed out
   const [account, setAccount] = useState<AccountView | null | undefined>(undefined);
@@ -197,6 +200,16 @@ export function MyTripsClient({
           <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-copper-600" aria-hidden="true" /> <span>{m}</span>
         </p>
       ))}
+
+      <DateAlerts
+        alerts={account.alerts ?? []}
+        settings={alertSettings}
+        onStop={async (tripId) => {
+          const r = await post("stop_alert", tripId);
+          if ("error" in r) setError(r.error);
+          else accept(r.account);
+        }}
+      />
 
       {locked > 0 && <Unlock with={account.unlockWith} onUnlocked={accept} />}
 

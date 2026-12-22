@@ -350,6 +350,8 @@ export interface SiteSettings {
   confirmedDepartures: string[];
   /** My Trips, the customers' own accounts (Admin → Website text → Customer accounts). */
   customerAccounts: import("@/lib/customer-accounts").CustomerAccountSettings;
+  /** Supabase plan, last-seen usage and renewal day (Admin → Overview → Database & hosting). */
+  hosting: import("@/lib/hosting").HostingSettings;
   /** Google Analytics 4 for the booking funnel (Admin → Website text → Analytics). Empty ID = nothing loaded. */
   analytics: AnalyticsSettings;
   legalDrafts: {

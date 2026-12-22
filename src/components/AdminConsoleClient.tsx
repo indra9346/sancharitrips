@@ -48,6 +48,8 @@ import { PasswordField } from "@/components/admin/PasswordField";
 import { PromotionsManager } from "@/components/admin/PromotionsManager";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
+import { HostingCard } from "@/components/admin/HostingCard";
+import { DateAlertsPanel } from "@/components/admin/DateAlertsPanel";
 import { TestBookingsPanel } from "@/components/admin/TestBookingsPanel";
 import { CardLooksManager } from "@/components/admin/CardLooksManager";
 import { FestivalManager } from "@/components/admin/FestivalManager";
@@ -531,6 +533,9 @@ function Workspace({
               go={setSection}
             />
           )}
+          {section === "overview" && actor.staffRole !== "support" && (
+            <HostingCard editor={editor} canEdit={actor.staffRole === "owner" && canMutate && Boolean(editor.content?.editable)} />
+          )}
           {section === "overview" && actor.staffRole === "owner" && !actor.isDemoAdmin && (
             <TestBookingsPanel rows={data.bookings} onDone={refreshAll} />
           )}
@@ -543,6 +548,9 @@ function Workspace({
                 await refreshAll();
               }}
             />
+          )}
+          {section === "enquiries" && (
+            <DateAlertsPanel enquiries={enquiries} trips={data.trips} departures={data.departures} siteUrl={data.publicSiteUrl || "https://www.sancharitrips.com"} />
           )}
           {section === "enquiries" && (
             <EnquiriesSection

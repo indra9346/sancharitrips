@@ -3,10 +3,13 @@
 import { BellRing, CheckCircle2 } from "lucide-react";
 import { useId, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
+import { notifyMessage } from "@/lib/date-alerts";
 
 /**
- * "Notify me" for a trip with no date open: name + WhatsApp number, saved in the team's Enquiries
- * inbox with the trip attached. Replaces a booking button that would lead to nothing to book.
+ * "Notify me" for a trip with no date open: name, WhatsApp number and (if they like) an email,
+ * saved in the team's Enquiries inbox with the trip attached. The visitor is then signed in to
+ * My Trips, where the request shows as a date alert that turns green when a date opens
+ * (lib/date-alerts.ts). Replaces a booking button that would lead to nothing to book.
  */
 export function NotifyMe({
   tripId,
@@ -25,6 +28,8 @@ export function NotifyMe({
   const [open, setOpen] = useState(false);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [inAccount, setInAccount] = useState(false);
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,11 +47,11 @@ export function NotifyMe({
           kind: "general",
           fullName,
           phone,
-          email: "",
+          email: email.trim(),
           tripId,
           preferredDates: "",
           groupSize: null,
-          message: `Notify me when new dates open for ${tripTitle}.`,
+          message: notifyMessage(tripTitle),
           website,
         }),
       });
@@ -57,6 +62,10 @@ export function NotifyMe({
       }
       trackEvent("notify_me", { trip: tripSlug });
       setSent(true);
+      // Open My Trips for them, where this request now shows as an alert (best effort).
+      fetch("/api/account", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sign_in", value: phone }) })
+        .then((r) => setInAccount(r.ok))
+        .catch(() => undefined);
     } catch {
       setError("Network problem. Please try again.");
     } finally {
@@ -68,7 +77,14 @@ export function NotifyMe({
     return (
       <p role="status" className={`flex items-start gap-2 rounded-2xl bg-[#dcf3e3] px-4 py-3 text-sm font-medium text-[#12603e] ${className}`}>
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        <span>Done. We will WhatsApp you when a date opens for this trip.</span>
+        <span>
+          Done. When a date opens for this trip, you see it in My Trips and we WhatsApp you.{" "}
+          {inAccount && (
+            <a href="/my-trips" className="font-semibold underline underline-offset-2">
+              Open My Trips
+            </a>
+          )}
+        </span>
       </p>
     );
   }
@@ -113,6 +129,17 @@ export function NotifyMe({
             className="mt-1 block min-h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base sm:text-sm"
           />
         </label>
+        <label className="block text-xs font-semibold text-ink-900 sm:col-span-2">
+          Email (optional)
+          <input
+            type="email"
+            autoComplete="email"
+            maxLength={160}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="mt-1 block min-h-12 w-full rounded-xl border border-stone-300 bg-white px-3 text-base sm:text-sm"
+          />
+        </label>
       </div>
       {/* Left empty by people; filled in by form-filling bots. */}
       <label className="hidden" aria-hidden="true">
@@ -128,7 +155,7 @@ export function NotifyMe({
         <BellRing className="h-4 w-4" aria-hidden="true" />
         {busy ? "Saving…" : "Notify me"}
       </button>
-      <p className="text-[11px] leading-relaxed text-stone-600">We use your number only to tell you about this trip&apos;s dates.</p>
+      <p className="text-[11px] leading-relaxed text-stone-600">We use your number and email only to tell you about this trip&apos;s dates. Open My Trips with either one to see your alerts.</p>
     </form>
   );
 }
