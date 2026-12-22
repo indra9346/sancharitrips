@@ -581,7 +581,7 @@ html[data-promo-open] :is(.ad-ticker, .site-header, .fest-line) {
 
 /* While the trips search list is open (TripSearch sets the flag), the floating chat and WhatsApp
    buttons step aside so they never cover its "Trip available" badges. */
-html[data-search-open] [data-float-button] {
+html:is([data-search-open], [data-book-open]) [data-float-button] {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

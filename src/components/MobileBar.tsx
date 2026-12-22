@@ -84,9 +84,22 @@ export function TripBookBar({
   useEffect(() => {
     const book = document.getElementById("book");
     if (!book) return;
-    const io = new IntersectionObserver(([e]) => setBookOnScreen(Boolean(e?.isIntersecting)), { rootMargin: "0px 0px -35% 0px" });
+    const root = document.documentElement;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        const on = Boolean(e?.isIntersecting);
+        setBookOnScreen(on);
+        // The chat and WhatsApp buttons step aside so they never cover the booking form's buttons.
+        if (on) root.dataset.bookOpen = "true";
+        else delete root.dataset.bookOpen;
+      },
+      { rootMargin: "0px 0px -35% 0px" }
+    );
     io.observe(book);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      delete root.dataset.bookOpen;
+    };
   }, []);
 
   return (
