@@ -75,7 +75,9 @@ export function MediaLibrary({
   onPick,
   pickLabel = "Use this",
   compact = false,
+  refreshTick = 0,
 }: {
+  refreshTick?: number;
   canEdit: boolean;
   onPick?: (url: string, item: MediaItem) => void;
   pickLabel?: string;
@@ -113,6 +115,12 @@ export function MediaLibrary({
   useEffect(() => {
     void load();
   }, [load]);
+  // Admin's Refresh button: load the list again (unsaved edits elsewhere on the screen stay).
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, load]);
 
   const counts = useMemo(
     () => ({

@@ -55,7 +55,7 @@ const sortedGroups = (groups: CustomerGroup[]) => [...groups].sort((a, b) => pat
 const active = (c: CustomerSummary) => c.trips.length - c.closed;
 
 /** Admin → Customers: everyone who booked, their trips, and what My Trips shows them. */
-export function CustomersManager({ role, editor }: { role: StaffRole; editor: ReturnType<typeof useAdminContent> }) {
+export function CustomersManager({ role, editor, refreshTick = 0 }: { role: StaffRole; editor: ReturnType<typeof useAdminContent>; refreshTick?: number }) {
   const [data, setData] = useState<Data | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [tab, setTab] = useState<"customers" | "groups" | "everyone">("customers");
@@ -76,6 +76,12 @@ export function CustomersManager({ role, editor }: { role: StaffRole; editor: Re
     const first = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(first);
   }, [load]);
+  // Admin's Refresh button: load the list again (unsaved edits elsewhere on the screen stay).
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, load]);
 
   // A confirmation leaves by itself; an error stays until the next action.
   useEffect(() => {

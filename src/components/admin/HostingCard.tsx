@@ -18,7 +18,7 @@ type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: 
  * warning when it does not), shows the usage the owner last read in Supabase against the plan's
  * limits, the monthly renewal, and opens Supabase's own usage and billing pages in one tap.
  */
-export function HostingCard({ editor, canEdit }: { editor: Editor; canEdit: boolean }) {
+export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Editor; canEdit: boolean; refreshTick?: number }) {
   const saved = useMemo(() => mergeHosting((editor.content?.settings as { hosting?: unknown } | undefined)?.hosting), [editor.content]);
   const [draft, setDraft] = useState<HostingSettings | null>(null);
   const h = draft ?? saved;
@@ -44,6 +44,12 @@ export function HostingCard({ editor, canEdit }: { editor: Editor; canEdit: bool
       window.clearInterval(every);
     };
   }, [check]);
+  // Admin's Refresh button checks Supabase again too.
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void check(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, check]);
 
   const L = h.plan === "pro" ? PRO_LIMITS : FREE_LIMITS;
   const share = usageShare(h);

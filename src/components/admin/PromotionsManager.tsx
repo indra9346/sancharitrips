@@ -91,7 +91,7 @@ function when(iso: string | null): string {
 /** Admin → Offers & ads: what the website advertises, where, and when. */
 type OfferDeparture = Pick<PublicDepartureAvailability, "departureId" | "tripId" | "startDate" | "endDate" | "seatsRemaining" | "status" | "bookingCutoffAt">;
 
-export function PromotionsManager({ role, trips, departures = [] }: { role: StaffRole; trips: Trip[]; departures?: OfferDeparture[] }) {
+export function PromotionsManager({ role, trips, departures = [], refreshTick = 0 }: { role: StaffRole; trips: Trip[]; departures?: OfferDeparture[]; refreshTick?: number }) {
   const canEdit = role === "owner" || role === "ops";
   // Each trip with its dates, to tell which trip offers the website is hiding (lib/offer-rules).
   // (An unpublished trip is not on the website at all, so it counts as having no open date.)
@@ -124,6 +124,12 @@ export function PromotionsManager({ role, trips, departures = [] }: { role: Staf
   useEffect(() => {
     void load();
   }, [load]);
+  // Admin's Refresh button: load the list again (unsaved edits elsewhere on the screen stay).
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, load]);
 
   useEffect(() => {
     if (draft) editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });

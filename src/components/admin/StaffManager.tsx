@@ -84,7 +84,7 @@ async function post(body: unknown): Promise<{ ok: true; message: string } | { ok
 }
 
 /** Admin → Settings → Staff & access (owner only). */
-export function StaffManager() {
+export function StaffManager({ refreshTick = 0 }: { refreshTick?: number } = {}) {
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [you, setYou] = useState<string>("");
   const [ready, setReady] = useState(true);
@@ -121,6 +121,12 @@ export function StaffManager() {
   useEffect(() => {
     void load();
   }, [load]);
+  // Admin's Refresh button: load the list again (unsaved edits elsewhere on the screen stay).
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, load]);
 
   async function run(body: unknown, after?: () => void) {
     setBusy(true);

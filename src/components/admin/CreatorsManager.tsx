@@ -44,7 +44,7 @@ function suggestCode(name: string): string {
 }
 
 /** Admin → Creators & coupons: follower ranges, creator applications and every coupon code. */
-export function CreatorsManager({ role, trips }: { role: StaffRole; trips: Trip[] }) {
+export function CreatorsManager({ role, trips, refreshTick = 0 }: { role: StaffRole; trips: Trip[]; refreshTick?: number }) {
   const canEdit = role === "owner" || role === "ops";
   const [tab, setTab] = useState<Tab>("applications");
   const [data, setData] = useState<Data | null>(() => getCached<Data>("creators") ?? null);
@@ -62,6 +62,12 @@ export function CreatorsManager({ role, trips }: { role: StaffRole; trips: Trip[
   useEffect(() => {
     void load();
   }, [load]);
+  // Admin's Refresh button: load the list again (unsaved edits elsewhere on the screen stay).
+  useEffect(() => {
+    if (!refreshTick) return;
+    const t = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick, load]);
 
   const send = useCallback(
     async (body: Record<string, unknown>, ok: string): Promise<Record<string, unknown> | null> => {

@@ -4,12 +4,12 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { validatePayeeName, validateSupportPhone, validateUpiId } from "@/lib/payments/upi";
 import type { StaffRole, UpiPaymentInstructions, UpiPaymentSettings } from "@/lib/types";
 
 /** Owner sets the UPI ID that customers pay. Ops can see it; only the owner can change it. */
-export function AdminUpiSettings({ role, onSaved }: { role: StaffRole; onSaved: (message: string) => Promise<void> }) {
+export function AdminUpiSettings({ role, onSaved, refreshTick = 0 }: { role: StaffRole; onSaved: (message: string) => Promise<void>; refreshTick?: number }) {
   const isOwner = role === "owner";
   const [loaded, setLoaded] = useState<UpiPaymentSettings | null>(null);
   const [testQr, setTestQr] = useState<UpiPaymentInstructions | null>(null);
@@ -21,8 +21,14 @@ export function AdminUpiSettings({ role, onSaved }: { role: StaffRole; onSaved: 
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
+  // Loaded on open, and again by Admin's Refresh button unless the owner has changed something here.
+  const touchedRef = useRef(false);
   useEffect(() => {
-    void (async () => {
+    touchedRef.current = touched;
+  }, [touched]);
+  useEffect(() => {
+    if (refreshTick && touchedRef.current) return;
+    const t = window.setTimeout(() => void (async () => {
       const res = await fetch("/api/admin/payment-settings", { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) {
@@ -36,8 +42,9 @@ export function AdminUpiSettings({ role, onSaved }: { role: StaffRole; onSaved: 
       setSupportPhone(s.supportPhone);
       setIsEnabled(s.isEnabled);
       setTestQr(json.testQr ?? null);
-    })();
-  }, []);
+    })(), 0);
+    return () => window.clearTimeout(t);
+  }, [refreshTick]);
 
   const upiCheck = upiId.trim() ? validateUpiId(upiId) : null;
   const nameCheck = payeeName.trim() ? validatePayeeName(payeeName) : null;

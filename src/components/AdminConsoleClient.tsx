@@ -362,7 +362,11 @@ function Workspace({
     }
   }, [refreshPayments, refreshOwner, actor.staffRole]);
 
+  // Sections that load their own lists (offers, creators, customers, media, staff, UPI, hosting)
+  // reload when this number changes, so the Refresh button refreshes every screen.
+  const [refreshTick, setRefreshTick] = useState(0);
   const refreshAll = useCallback(async () => {
+    setRefreshTick((n) => n + 1);
     await Promise.all([refreshOps(), refreshPayments(), refreshOwner(), editor.reload()]);
   }, [refreshOps, refreshPayments, refreshOwner, editor]);
 
@@ -534,7 +538,7 @@ function Workspace({
             />
           )}
           {section === "overview" && actor.staffRole !== "support" && (
-            <HostingCard editor={editor} canEdit={actor.staffRole === "owner" && canMutate && Boolean(editor.content?.editable)} />
+            <HostingCard refreshTick={refreshTick} editor={editor} canEdit={actor.staffRole === "owner" && canMutate && Boolean(editor.content?.editable)} />
           )}
           {section === "overview" && actor.staffRole === "owner" && !actor.isDemoAdmin && (
             <TestBookingsPanel rows={data.bookings} onDone={refreshAll} />
@@ -591,19 +595,20 @@ function Workspace({
           )}
           {section === "dates" && <DeparturesManager editor={editor} onSeatOverride={runOps} />}
           {section === "waitlist" && <WaitlistSection data={data} />}
-          {section === "customers" && <CustomersManager role={actor.staffRole} editor={editor} />}
-          {section === "offers" && <PromotionsManager role={actor.staffRole} trips={data.trips} departures={data.departures} />}
-          {section === "creators" && <CreatorsManager role={actor.staffRole} trips={data.trips} />}
+          {section === "customers" && <CustomersManager refreshTick={refreshTick} role={actor.staffRole} editor={editor} />}
+          {section === "offers" && <PromotionsManager refreshTick={refreshTick} role={actor.staffRole} trips={data.trips} departures={data.departures} />}
+          {section === "creators" && <CreatorsManager refreshTick={refreshTick} role={actor.staffRole} trips={data.trips} />}
           {section === "trips" && <TripsManager editor={editor} />}
           {section === "website" && <SiteContentManager editor={editor} />}
           {section === "blog" && <BlogManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "reviews" && <ReviewsManager editor={editor} />}
-          {section === "media" && <MediaLibrary canEdit={canMutate && Boolean(editor.content?.editable)} />}
+          {section === "media" && <MediaLibrary refreshTick={refreshTick} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "cards" && <CardLooksManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "upi" && canMutate && (
             <AdminUpiSettings
+              refreshTick={refreshTick}
               role={actor.staffRole}
               onSaved={async (message) => {
                 setNotice({ kind: "ok", text: message });
@@ -611,7 +616,7 @@ function Workspace({
               }}
             />
           )}
-          {section === "staff" && actor.staffRole === "owner" && <StaffManager />}
+          {section === "staff" && actor.staffRole === "owner" && <StaffManager refreshTick={refreshTick} />}
           {section === "account" && <MyPasswordForm email={actor.email} />}
           {section === "audit" && <AuditSection logs={data.auditLogs} />}
           {editor.loadError && <Notice kind="error">{editor.loadError}</Notice>}
