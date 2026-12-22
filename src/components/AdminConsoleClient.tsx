@@ -465,7 +465,7 @@ function Workspace({
   return (
     <div className="admin-shell min-h-screen lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <aside
-        className={`bg-ocean fixed inset-y-0 left-0 z-50 print:hidden w-[264px] overflow-y-auto px-3 py-5 text-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`bg-ocean fixed inset-y-0 left-0 z-50 print:hidden h-[100dvh] w-[264px] overflow-y-auto overscroll-contain px-3 py-5 text-white transition-transform lg:translate-x-0 ${
           menuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -498,7 +498,7 @@ function Workspace({
       </aside>
       {menuOpen && <button type="button" aria-label="Close menu" className="fixed inset-0 z-40 bg-[#0b5683]/40 lg:hidden" onClick={() => setMenuOpen(false)} />}
 
-      <div className="min-w-0">
+      <div className="min-w-0 lg:col-start-2">
         <header className="sticky top-0 z-30 flex items-center gap-3 print:hidden border-b border-stone-200/80 bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
           <button type="button" className="rounded-xl border border-stone-200 bg-white p-2 lg:hidden" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
             <Menu className="h-5 w-5 text-forest-900" />
