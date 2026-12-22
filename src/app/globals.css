@@ -1328,14 +1328,32 @@ body:has(.fest-pattern) { isolation: isolate; }
 .card-section[data-format="stack"] .card-grid > :is(:hover, :focus-within) { z-index: 3; transform: translateY(-10px) scale(1.03) !important; }
 @media (min-width: 640px) { .card-section[data-format="stack"] .card-grid > * { width: 40%; } }
 @media (min-width: 1024px) { .card-section[data-format="stack"] .card-grid > * { width: 27%; } .card-section[data-format="stack"] .card-grid > * + * { margin-left: -5%; } }
-/* Postcards: the photo fills the card, the words sit on a dark wash at the bottom. */
-.card-section[data-format="postcard"] [data-card]:has(> .aspect-\[16\/9\]) { position: relative; min-height: 22rem; justify-content: flex-end; color: #fff; }
-.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\] { position: absolute !important; inset: 0; aspect-ratio: auto; height: 100%; }
-.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(6 26 23 / 0) 30%, rgb(6 26 23 / 0.78) 62%, rgb(6 26 23 / 0.94)); pointer-events: none; }
-.card-section[data-format="postcard"] [data-card] > :not(.aspect-\[16\/9\]) { position: relative; z-index: 2; background: none !important; pointer-events: none; }
-.card-section[data-format="postcard"] [data-card] > :not(.aspect-\[16\/9\]) :is(a, button) { pointer-events: auto; }
-.card-section[data-format="postcard"] [data-card] :is(h3, h3 > a, .card-price, .card-title, p, dt, dd, span:not(.btn-sunset *)):not(.btn-sunset, .btn-ocean) { color: #fff !important; background-image: none !important; -webkit-text-fill-color: currentColor; }
-.card-section[data-format="postcard"] [data-card] :is(dl, ul li) { background: rgb(255 255 255 / 0.12) !important; border-color: rgb(255 255 255 / 0.25) !important; }
+/* Postcards: a white card with a thick border and a dashed stitch line, a perforated stamp on the
+   photo's corner. The words stay under the photo (trip banners carry their own big words). */
+.card-section[data-format="postcard"] [data-card] {
+  background: #fffefc !important;
+  border: 9px solid #fff !important;
+  border-radius: 0.6rem !important;
+  outline: 1.5px dashed color-mix(in srgb, var(--ca, #0d5f6b) 45%, white);
+  outline-offset: -5px;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.06), 0 16px 30px -16px rgb(16 48 47 / 0.45) !important;
+}
+.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\] { border-radius: 0.3rem; }
+.card-section[data-format="postcard"] [data-card] > .aspect-\[16\/9\]::after {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 3;
+  height: 2.6rem;
+  width: 2.2rem;
+  background:
+    linear-gradient(135deg, var(--ca, #e8600f), var(--cb, #f5a524)) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    radial-gradient(circle, transparent 2.2px, #fff 2.5px) -3px -3px / 6px 6px;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.3);
+  rotate: 4deg;
+  pointer-events: none;
+}
 /* Photo wall: thick white prints, tilted a little, straightened when pointed at. */
 .card-section[data-format="polaroid"] [data-card] { background: #fffefc !important; border: 0 !important; padding: 0.7rem 0.7rem 0; box-shadow: 0 2px 4px rgb(0 0 0 / 0.08), 0 18px 30px -16px rgb(0 0 0 / 0.45) !important; border-radius: 0.35rem !important; }
 .card-section[data-format="polaroid"] [data-card] > .aspect-\[16\/9\] { border-radius: 0.15rem; }

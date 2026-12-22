@@ -402,7 +402,7 @@ export const LAYOUT_FORMAT_LABELS: Record<(typeof LAYOUT_FORMATS)[number], strin
   mosaic: "Mosaic: tall and wide cards mixed",
   timeline: "Journey timeline: a road with stops left and right",
   stack: "Card deck: cards overlap, the one you point at comes forward",
-  postcard: "Postcards: words over the photo",
+  postcard: "Postcards: white border, stitch line and a stamp",
   polaroid: "Photo wall: white-framed prints, slightly tilted",
   ticket: "Boarding passes: torn ticket edge between photo and words",
 };
@@ -448,7 +448,7 @@ export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () 
   },
   postcards: {
     name: "Travel postcards",
-    note: "Words printed over the photos",
+    note: "White-bordered cards with a stamp",
     make: () => ({ ...defaultLayouts(), homeTrips: layout({ format: "postcard", shape: "photo", button: false }), homeKinds: layout({ format: "postcard", size: "small", shape: "square" }), tripsPage: layout({ format: "postcard", desktopCols: 3, shape: "photo", button: false }) }),
   },
   wall: {
