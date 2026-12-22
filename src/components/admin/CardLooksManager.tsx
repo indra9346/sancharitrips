@@ -154,7 +154,7 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
       <div className="grid gap-4 sm:grid-cols-2">
         <Switch
           label="Trip rows move by themselves"
-          description="The rows of trip cards glide slowly sideways. They stop when a visitor touches or points at them."
+          description="The rows slide one card at a time, smoothly, with a short pause. They wait while a visitor touches or points at them."
           value={s.rows.auto}
           isDisabled={off}
           onChange={(auto) => change({ rows: { ...s.rows, auto } })}
@@ -164,7 +164,7 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
           value={s.rows.speed}
           isDisabled={off || !s.rows.auto}
           onChange={(v) => change({ rows: { ...s.rows, speed: v as CardLooks["rows"]["speed"] } })}
-          options={opts({ slow: "Slow", normal: "Normal", fast: "Fast" })}
+          options={opts({ slow: "Slow (about 5 s per card)", normal: "Normal (about 3 s per card)", fast: "Fast (about 2 s per card)" })}
         />
       </div>
 
@@ -350,6 +350,7 @@ function LayoutsPart({ s, section, setSection, off, change }: { s: CardLooks; se
           </div>
           <div className="space-y-3">
             <Switch label="Photo zooms in a little under the mouse" value={l.zoom} isDisabled={off} onChange={(zoom) => edit({ zoom })} />
+            <Switch label="Trip photos change by themselves" description="Trips with more photos (Admin → Trips → Photos) fade from one photo to the next." value={l.slides} isDisabled={off} onChange={(slides) => edit({ slides })} />
             <Switch label="Trip films play inside the cards" description="Only the trips that have a film. Off: the photo stays." value={l.video} isDisabled={off} onChange={(video) => edit({ video })} />
             <Switch label="Button at the bottom of trip cards" description="Off: the whole card still opens the trip when tapped." value={l.button} isDisabled={off} onChange={(button) => edit({ button })} />
           </div>

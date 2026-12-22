@@ -19,6 +19,7 @@ export function CardSection({ layout, label, speed = 0, children }: { layout: Ca
       data-zoom={l.zoom ? "" : undefined}
       data-novideo={l.video ? undefined : ""}
       data-nobutton={l.button ? undefined : ""}
+      data-noslides={l.slides ? undefined : ""}
       style={{ "--pc": l.phoneCols, "--dc": l.desktopCols } as React.CSSProperties}
     >
       {l.format === "row" ? (

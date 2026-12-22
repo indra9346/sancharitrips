@@ -5,6 +5,7 @@ import { altitudeLabel, trekDistanceLabel } from "@/lib/trip-extras";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { NotifyMe } from "@/components/NotifyMe";
+import { CardSlides } from "@/components/CardSlides";
 import { TripCardVideo } from "@/components/TripCardVideo";
 import { formatINR } from "@/lib/currency";
 import { OfferPrice } from "@/components/OfferPrice";
@@ -60,6 +61,7 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="object-cover object-center"
         />
+        <CardSlides urls={trip.galleryUrls.filter((u) => u && u !== trip.heroImageUrl).slice(0, 6)} alt={`${trip.destination}: ${trip.title}`} sizes="(max-width: 768px) 90vw, 33vw" seed={trip.slug.length} />
         {cardVideo && next && <TripCardVideo src={cardVideo} />}
         {!next && (
           <span className="soon-ribbon" aria-hidden="true">

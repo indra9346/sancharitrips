@@ -601,6 +601,7 @@ export const cardLooksSchema = z
         zoom: z.boolean(),
         video: z.boolean(),
         button: z.boolean(),
+        slides: z.boolean(),
       })
     ),
     banners: z.object({ fit: z.enum(PHOTO_FITS), focus: z.enum(Object.keys(PHOTO_FOCUS) as [keyof typeof PHOTO_FOCUS]), motion: z.boolean(), dim: z.number().int().min(0).max(70) }),
