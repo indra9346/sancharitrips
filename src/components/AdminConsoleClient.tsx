@@ -602,7 +602,7 @@ function Workspace({
           {section === "website" && <SiteContentManager editor={editor} />}
           {section === "blog" && <BlogManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "reviews" && <ReviewsManager editor={editor} />}
-          {section === "media" && <MediaLibrary refreshTick={refreshTick} canEdit={canMutate && Boolean(editor.content?.editable)} />}
+          {section === "media" && <MediaLibrary refreshTick={refreshTick} storageLimitGb={(editor.content?.settings as { hosting?: { plan?: string } } | undefined)?.hosting?.plan === "pro" ? 100 : 1} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "cards" && <CardLooksManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}

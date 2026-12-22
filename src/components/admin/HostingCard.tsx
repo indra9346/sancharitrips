@@ -11,7 +11,7 @@ import { localISODate } from "@/lib/dates";
 import { FREE_LIMITS, PRO_LIMITS, mergeHosting, nextRenewal, usageShare, type HostingSettings } from "@/lib/hosting";
 
 type Editor = ReturnType<typeof useAdminContent>;
-type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: number } | null;
+type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: number; rows?: { label: string; count: number }[] } | null;
 
 /**
  * Admin → Overview → Database & hosting. Checks every few minutes that Supabase answers (red
@@ -23,22 +23,27 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
   const [draft, setDraft] = useState<HostingSettings | null>(null);
   const h = draft ?? saved;
   const [health, setHealth] = useState<Health>(null);
+  const [storage, setStorage] = useState<{ bytes: number; files: number; at: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const check = useCallback(async () => {
+  const check = useCallback(async (withStorage = false) => {
     try {
-      const r = await fetch("/api/admin/health", { cache: "no-store" });
+      const r = await fetch(`/api/admin/health${withStorage ? "?storage=1" : ""}`, { cache: "no-store" });
       if (r.status === 403) return setHealth({ ok: false, ms: 0, message: "Could not check: please sign in to Admin again.", at: Date.now() });
-      const j = (await r.json()) as { ok: boolean; ms: number; quota?: boolean; message?: string };
-      setHealth({ ok: Boolean(j.ok), ms: Number(j.ms) || 0, quota: Boolean(j.quota), message: j.message || "Supabase answered with an error.", at: Date.now() });
+      const j = (await r.json()) as { ok: boolean; ms: number; quota?: boolean; message?: string; rows?: { label: string; count: number }[]; storage?: { bytes: number; files: number } | null };
+      setHealth({ ok: Boolean(j.ok), ms: Number(j.ms) || 0, quota: Boolean(j.quota), message: j.message || "Supabase answered with an error.", at: Date.now(), rows: j.rows });
+      if (j.storage) setStorage({ ...j.storage, at: Date.now() });
     } catch {
       setHealth({ ok: false, ms: 0, message: "Could not reach the website's server.", at: Date.now() });
     }
   }, []);
   useEffect(() => {
-    const first = window.setTimeout(() => void check(), 0);
-    const every = window.setInterval(() => void check(), 5 * 60_000);
+    // Live: the first check adds up storage; then every minute while this tab is open (count-only requests).
+    const first = window.setTimeout(() => void check(true), 0);
+    const every = window.setInterval(() => {
+      if (document.visibilityState === "visible") void check();
+    }, 60_000);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(every);
@@ -47,7 +52,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
   // Admin's Refresh button checks Supabase again too.
   useEffect(() => {
     if (!refreshTick) return;
-    const t = window.setTimeout(() => void check(), 0);
+    const t = window.setTimeout(() => void check(true), 0);
     return () => window.clearTimeout(t);
   }, [refreshTick, check]);
 
@@ -56,7 +61,8 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
   const today = localISODate();
   const renew = nextRenewal(h.renewDay, today);
   const daysLeft = renew ? Math.round((Date.parse(renew) - Date.parse(today)) / 86_400_000) : null;
-  const worst = Math.max(share.egress, share.database, share.storage);
+  const liveStorage = storage ? storage.bytes / 1024 ** 3 / L.storageGb : share.storage;
+  const worst = Math.max(share.egress, share.database, liveStorage);
   const edit = (patch: Partial<HostingSettings>) => {
     setNotice(null);
     setDraft({ ...h, ...patch });
@@ -95,7 +101,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
           </h2>
           <p className="mt-1 text-sm text-stone-600">Trips, dates, bookings and Admin all load from Supabase. If its plan limit runs out, they stop loading.</p>
         </div>
-        <Button variant="secondary" label="Check now" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void check()} />
+        <Button variant="secondary" label="Check now" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void check(true)} />
       </div>
 
       {health === null ? (
@@ -110,6 +116,20 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         </p>
       )}
 
+      {health?.ok && health.rows && (
+        <div>
+          <p className="text-xs font-semibold text-stone-600">Live from the database (updates every minute while Admin is open)</p>
+          <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {health.rows.map((r) => (
+              <li key={r.label} className="rounded-xl border border-stone-200 bg-[#fafaf8] px-3 py-2">
+                <span className="block font-display text-lg font-semibold text-forest-900">{r.count.toLocaleString("en-IN")}</span>
+                <span className="block text-xs text-stone-600">{r.label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {worst >= 0.8 && (
         <p role="alert" className="flex items-start gap-2 rounded-xl border border-[#f3c0c9] bg-[#fff8f8] px-3 py-2 text-sm font-semibold text-[#a3263a]">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {`You have used ${Math.round(worst * 100)}% of the ${h.plan === "pro" ? "Pro" : "free"} plan. Pay for Pro before it runs out.`}
@@ -119,10 +139,13 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
       <div className="grid gap-3 sm:grid-cols-3">
         {bar("Egress (data sent)", h.egressGb, L.egressGb, "GB", share.egress)}
         {bar("Database size", h.databaseMb, L.databaseMb, "MB", share.database)}
-        {bar("File storage", h.storageGb, L.storageGb, "GB", share.storage)}
+        {storage
+          ? bar("File storage (live)", Math.round((storage.bytes / 1024 ** 3) * 100) / 100, L.storageGb, "GB", storage.bytes / 1024 ** 3 / L.storageGb)
+          : bar("File storage", h.storageGb, L.storageGb, "GB", share.storage)}
       </div>
       <p className="text-xs text-stone-600">
-        {h.checkedOn ? `Numbers as you read them in Supabase on ${h.checkedOn}.` : "Type the numbers from Supabase's usage page below and save, to see them here."} Supabase shows the exact figures; only it can read them.
+        {storage ? `File storage is live: ${storage.files} files in the media library. ` : ""}
+        {h.checkedOn ? `Egress and database size as you read them in Supabase on ${h.checkedOn}.` : "Type egress and database size from Supabase's usage page below and save."} Only Supabase can measure those two; update them when you check Supabase.
       </p>
 
       <div className="flex flex-wrap gap-2">

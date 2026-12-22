@@ -76,8 +76,11 @@ export function MediaLibrary({
   pickLabel = "Use this",
   compact = false,
   refreshTick = 0,
+  storageLimitGb = 1,
 }: {
   refreshTick?: number;
+  /** The Supabase plan's file storage (1 GB free, 100 GB Pro), for the live total. */
+  storageLimitGb?: number;
   canEdit: boolean;
   onPick?: (url: string, item: MediaItem) => void;
   pickLabel?: string;
@@ -244,6 +247,30 @@ export function MediaLibrary({
       )}
 
       {notice && <Notice kind={notice.kind}>{notice.text}</Notice>}
+
+      {items.length > 0 && !onPick && (() => {
+        const total = items.reduce((n, i) => n + i.sizeBytes, 0);
+        const unused = items.filter((i) => i.usedBy.length === 0);
+        const unusedBytes = unused.reduce((n, i) => n + i.sizeBytes, 0);
+        const part = total / (storageLimitGb * 1024 ** 3);
+        return (
+          <div className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-3">
+            <div className="flex flex-wrap justify-between gap-2 text-sm">
+              <span className="font-semibold text-ink-900">{`Storage used: ${sizeLabel(total)} of ${storageLimitGb} GB (${items.length} files)`}</span>
+              <span className={part >= 0.8 ? "font-semibold text-[#a3263a]" : "text-stone-600"}>{`${Math.max(part * 100, total ? 0.1 : 0).toFixed(1)}%`}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-stone-200">
+              <div className={`h-full rounded-full ${part >= 0.8 ? "bg-[#c8264f]" : part >= 0.6 ? "bg-[#e8a20c]" : "bg-[#1f8a5b]"}`} style={{ width: `${Math.min(100, Math.max(1, part * 100))}%` }} />
+            </div>
+            <p className="text-xs text-stone-600">
+              {unused.length > 0
+                ? `${unused.length} ${unused.length === 1 ? "file is" : "files are"} not used anywhere on the website (${sizeLabel(unusedBytes)}). Pick “Unused” below to review and delete them. Files in use can never be deleted.`
+                : "Every file is in use on the website."}{" "}
+              Live from Supabase storage; press Refresh to update.
+            </p>
+          </div>
+        );
+      })()}
 
       {items.length > 0 && (
         <div className="space-y-3">

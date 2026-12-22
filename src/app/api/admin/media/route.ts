@@ -1,3 +1,4 @@
+import { FILE_IN_TEXT, fileKey } from "@/lib/media-usage";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
@@ -47,7 +48,12 @@ async function usageIndex(): Promise<Map<string, string[]>> {
   const admin = createSupabaseAdminClient();
   const { data } = await admin.from("trips").select("title, hero_image_url, gallery_urls, video_links");
   const index = new Map<string, string[]>();
-  const add = (url: string, title: string) => index.set(url, [...(index.get(url) ?? []), title]);
+  // Keyed by the file's own path, so every way of writing its link counts (full link, resized copy, …).
+  const add = (url: string, title: string) => {
+    const key = fileKey(url);
+    const now = index.get(key) ?? [];
+    if (!now.includes(title)) index.set(key, [...now, title]);
+  };
   for (const t of data ?? []) {
     const title = String(t.title);
     if (t.hero_image_url) add(String(t.hero_image_url), `${title} (main photo)`);
@@ -88,8 +94,29 @@ async function usageIndex(): Promise<Map<string, string[]>> {
     };
     walk(row.value, label);
   }
+  // Safety net: every link anywhere else (all other settings, every field of trips, day plans,
+  // offers and reviews) also counts, so a file in use is never offered for deletion.
+  const anywhere = (v: unknown, name: string): void => {
+    if (typeof v === "string") {
+      for (const m of v.matchAll(FILE_IN_TEXT)) add(m[0], name);
+    } else if (Array.isArray(v)) v.forEach((x) => anywhere(x, name));
+    else if (v && typeof v === "object") Object.values(v).forEach((x) => anywhere(x, name));
+  };
+  const [allSettings, allTrips, days, allPromos, reviews] = await Promise.all([
+    admin.from("site_settings").select("key, value"),
+    admin.from("trips").select("*"),
+    admin.from("itinerary_days").select("*"),
+    admin.from("promotions").select("*"),
+    admin.from("reviews").select("*"),
+  ]);
+  for (const row of allSettings.data ?? []) anywhere(row.value, `Website setting “${String(row.key).replace(/_/g, " ")}”`);
+  for (const t of allTrips.data ?? []) anywhere(t, `Trip “${String((t as { title?: unknown }).title ?? "")}”`);
+  for (const d of days.data ?? []) anywhere(d, "A trip's day plan");
+  for (const p of allPromos.data ?? []) anywhere(p, `Offer “${String((p as { title?: unknown }).title ?? "")}”`);
+  for (const r of reviews.data ?? []) anywhere(r, "A review");
   return index;
 }
+
 
 export async function GET() {
   try {
@@ -100,9 +127,18 @@ export async function GET() {
   if (!storageReady()) return NextResponse.json({ ready: false, items: [] });
 
   const admin = createSupabaseAdminClient();
-  const { data, error } = await admin.storage
-    .from(BUCKET)
-    .list(FOLDER, { limit: 500, sortBy: { column: "created_at", order: "desc" } });
+  // Every file, in pages of 1000 (the library is never cut short).
+  const data: { name: string; metadata: unknown; created_at?: string | null }[] = [];
+  let error: { message: string } | null = null;
+  for (let offset = 0; offset < 20_000; offset += 1000) {
+    const page = await admin.storage.from(BUCKET).list(FOLDER, { limit: 1000, offset, sortBy: { column: "created_at", order: "desc" } });
+    if (page.error) {
+      error = page.error;
+      break;
+    }
+    data.push(...(page.data ?? []));
+    if ((page.data ?? []).length < 1000) break;
+  }
   if (error) {
     return NextResponse.json({ ready: false, items: [], error: `Media storage is not ready: ${error.message}` });
   }
@@ -120,7 +156,7 @@ export async function GET() {
         sizeBytes: Number(meta.size ?? 0),
         contentType: String(meta.mimetype ?? ""),
         createdAt: f.created_at ?? null,
-        usedBy: usage.get(url) ?? [],
+        usedBy: usage.get(fileKey(path)) ?? [],
       };
     });
   return NextResponse.json({ ready: true, items });
@@ -196,8 +232,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Unknown file." }, { status: 400 });
   }
   const admin = createSupabaseAdminClient();
-  const url = admin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-  const usedBy = (await usageIndex()).get(url) ?? [];
+  const usedBy = (await usageIndex()).get(fileKey(path)) ?? [];
   if (usedBy.length > 0) {
     return NextResponse.json({ error: `Still used by: ${usedBy.join(", ")}. Remove it there first.` }, { status: 409 });
   }
