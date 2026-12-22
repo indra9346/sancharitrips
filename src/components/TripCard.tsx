@@ -6,6 +6,7 @@ import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { NotifyMe } from "@/components/NotifyMe";
 import { CardSlides } from "@/components/CardSlides";
+import { HangTag } from "@/components/HangTag";
 import { TripCardVideo } from "@/components/TripCardVideo";
 import { formatINR } from "@/lib/currency";
 import { OfferPrice } from "@/components/OfferPrice";
@@ -71,6 +72,8 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
       </Link>
 
       <div className={`flex flex-1 flex-col ${compact ? "p-3.5 sm:p-4" : "p-4 sm:p-5"}`}>
+        {/* The place name on a kraft tag hanging from a gold eyelet at the photo's edge. */}
+        <HangTag text={place} />
         {/* Status and seats of the next date: under the picture, so they never cover its words. */}
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           {next && seats ? (
@@ -85,7 +88,7 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           {next?.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2.5 py-1 text-[11px] font-semibold text-[#a3263a]">Women only</span>}
           {trip.isSampleDemo && <span className="rounded-full bg-forest-950/80 px-2.5 py-1 text-[11px] font-medium text-cream-100">Sample itinerary</span>}
         </div>
-        <p className="th-accent text-xs font-bold tracking-wide">{place}</p>
+        <p className="tag-off-only th-accent text-xs font-bold tracking-wide">{place}</p>
         <h3 className={`th-text mt-1 font-display leading-snug font-semibold ${compact ? "line-clamp-2 text-lg" : "text-xl"}`}>
           <Link href={tripHref} className="card-tap-link hover:text-copper-700">
             {trip.title}

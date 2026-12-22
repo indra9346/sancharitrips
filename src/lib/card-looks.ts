@@ -113,6 +113,8 @@ export interface CardLooks {
   layouts: Record<LayoutSection, CardLayout>;
   /** The owner's pictures and films behind page titles. */
   banners: BannerLook;
+  /** Kraft name tags hanging from a gold eyelet on the trip cards. */
+  tags: { show: boolean; swing: boolean };
   types: Record<CardType, CardLook>;
 }
 
@@ -191,7 +193,7 @@ function each(fn: (t: CardType) => CardLook): CardLooks["types"] {
 }
 
 export function defaultCardLooks(): CardLooks {
-  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, types: CARD_SETS.colourful.make() };
+  return { enabled: true, strength: "medium", festival: "keep", own: [], rows: { auto: true, speed: "normal" }, layouts: defaultLayouts(), banners: { ...DEFAULT_BANNER_LOOK }, tags: { show: true, swing: true }, types: CARD_SETS.colourful.make() };
 }
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
@@ -217,6 +219,7 @@ export function mergeCardLooks(raw: unknown): CardLooks {
     rows: { auto: typeof obj(r.rows).auto === "boolean" ? (obj(r.rows).auto as boolean) : d.rows.auto, speed: pick(obj(r.rows).speed, Object.keys(ROW_SPEEDS) as RowSpeed[], d.rows.speed) },
     layouts: mergeLayouts(r.layouts),
     banners: mergeBannerLook(r.banners),
+    tags: { show: typeof obj(r.tags).show === "boolean" ? (obj(r.tags).show as boolean) : true, swing: typeof obj(r.tags).swing === "boolean" ? (obj(r.tags).swing as boolean) : true },
     types: each((t) => {
       const x = obj(types[t]);
       const base = d.types[t];
@@ -402,9 +405,9 @@ export const LAYOUT_FORMAT_LABELS: Record<(typeof LAYOUT_FORMATS)[number], strin
   mosaic: "Mosaic: tall and wide cards mixed",
   timeline: "Journey timeline: a road with stops left and right",
   stack: "Card deck: cards overlap, the one you point at comes forward",
-  postcard: "Postcards: white border, stitch line and a stamp",
-  polaroid: "Photo wall: white-framed prints, slightly tilted",
-  ticket: "Boarding passes: torn ticket edge between photo and words",
+  postcard: "Postcards (moving row): white border, stitch line and a stamp",
+  polaroid: "Photo prints (moving row): white frames, slightly tilted",
+  ticket: "Boarding passes (moving row): torn ticket edge between photo and words",
 };
 export const CARD_SIZES = ["small", "medium", "large"] as const;
 export const PHOTO_SHAPES = { wide: "16 / 9", cinema: "21 / 9", photo: "4 / 3", square: "1 / 1", tall: "3 / 4" } as const;

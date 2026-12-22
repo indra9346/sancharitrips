@@ -1358,11 +1358,11 @@ body:has(.fest-pattern) { isolation: isolate; }
 .card-section[data-format="polaroid"] [data-card] { background: #fffefc !important; border: 0 !important; padding: 0.7rem 0.7rem 0; box-shadow: 0 2px 4px rgb(0 0 0 / 0.08), 0 18px 30px -16px rgb(0 0 0 / 0.45) !important; border-radius: 0.35rem !important; }
 .card-section[data-format="polaroid"] [data-card] > .aspect-\[16\/9\] { border-radius: 0.15rem; }
 .card-section[data-format="polaroid"] [data-card]::before { content: ""; position: absolute; top: 0.15rem; right: auto; left: 50%; z-index: 3; height: 1.3rem; width: 4.5rem; translate: -50% 0; background: rgb(245 222 179 / 0.75); rotate: -3deg; border-radius: 2px; }
-.card-section[data-format="polaroid"] .card-grid > :nth-child(3n + 1) { rotate: -1.6deg; }
-.card-section[data-format="polaroid"] .card-grid > :nth-child(3n + 2) { rotate: 1.2deg; translate: 0 8px; }
-.card-section[data-format="polaroid"] .card-grid > :nth-child(3n) { rotate: -0.6deg; }
-.card-section[data-format="polaroid"] .card-grid > :hover { rotate: 0deg; z-index: 2; }
-.card-section[data-format="polaroid"] .card-grid > * { transition: rotate 300ms ease, translate 300ms ease; }
+.card-section[data-format="polaroid"] [data-card]:nth-child(3n + 1) { rotate: -1.6deg; }
+.card-section[data-format="polaroid"] [data-card]:nth-child(3n + 2) { rotate: 1.2deg; translate: 0 8px; }
+.card-section[data-format="polaroid"] [data-card]:nth-child(3n) { rotate: -0.6deg; }
+.card-section[data-format="polaroid"] [data-card]:hover { rotate: 0deg; z-index: 2; }
+.card-section[data-format="polaroid"] [data-card] { transition: rotate 300ms ease, translate 300ms ease; }
 /* Boarding passes: a torn, perforated edge between photo and words, cut-out notches at the sides. */
 .card-section[data-format="ticket"] [data-card]:has(> .aspect-\[16\/9\]) > :nth-child(2) {
   position: relative;
@@ -1394,3 +1394,61 @@ body:has(.fest-pattern) { isolation: isolate; }
 [data-card="date"] .card-title { min-height: 2lh; }
 .trip-compact dl { min-height: 4.6rem; }
 .card-section[data-noslides] .card-slides { display: none; }
+
+/* ---------- Hanging name tags (components/HangTag.tsx; pictures made in Google Flow) ----------
+   A gold eyelet punched into the card at the photo's lower edge; the jute thread runs from it to
+   the kraft tag, which carries the place name like a title card and sways a little. */
+.hang-wrap { position: relative; display: block; height: 72px; margin: -0.85rem 0 0.5rem; pointer-events: none; }
+.sm\:p-5 > .hang-wrap, .sm\:p-4 > .hang-wrap { margin-top: -0.85rem; }
+@media (min-width: 640px) { .sm\:p-4 > .hang-wrap { margin-top: -1rem; } .sm\:p-5 > .hang-wrap { margin-top: -1.25rem; } }
+.hang-hole {
+  position: absolute;
+  top: -9px;
+  left: 10px;
+  z-index: 3;
+  height: 18px;
+  width: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(10 26 24 / 0.92) 0 33%, rgb(10 26 24 / 0) 36%), url("/media/tags/eyelet.webp") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.45));
+}
+.hang-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 72px;
+  border-style: solid;
+  border-width: 0 8px 0 70px;
+  border-image: url("/media/tags/kraft-tag.webp") 0 15 0 139 fill / 0 8px 0 70px stretch;
+  padding: 30px 4px 5px 0;
+  transform-origin: 19px 0;
+  filter: drop-shadow(0 4px 5px rgb(40 24 8 / 0.28));
+}
+.hang-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-display, inherit);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4a2f16;
+  text-shadow: 0 1px 0 rgb(255 240 210 / 0.45);
+}
+.hang-long .hang-text { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 9.5rem; font-size: 0.64rem; line-height: 1.12; letter-spacing: 0.03em; }
+html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size: 0.9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .store-shell:not([data-tag-swing="off"]) .hang-tag, .card-sample .hang-tag { animation: tag-sway 4.6s ease-in-out infinite alternate; }
+  [data-card]:nth-child(2n) .hang-tag { animation-duration: 5.4s; animation-delay: -1.3s; }
+  [data-card]:nth-child(3n) .hang-tag { animation-duration: 4.1s; animation-delay: -2.2s; }
+  [data-card]:hover .hang-tag { animation-duration: 1.6s; }
+}
+@keyframes tag-sway { from { rotate: -3deg; } to { rotate: 2.5deg; } }
+.store-shell[data-tags="off"] .hang-wrap { display: none; }
+.store-shell[data-tags="off"] .tag-off-only { display: block; }
+.tag-off-only { display: none; }

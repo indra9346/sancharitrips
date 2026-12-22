@@ -6,6 +6,9 @@ import type { CardLayout } from "@/lib/card-looks";
  * a list, a zig-zag or one big card first; with the card size, photo shape, fit and focus, zoom,
  * films and buttons chosen there. Styled in globals.css (.card-section).
  */
+/** These slide in a moving row; the others are laid out on the page. */
+const MOVING = new Set(["row", "postcard", "polaroid", "ticket"]);
+
 export function CardSection({ layout, label, speed = 0, children }: { layout: CardLayout; label: string; speed?: number; children: React.ReactNode }) {
   const l = layout;
   return (
@@ -22,7 +25,7 @@ export function CardSection({ layout, label, speed = 0, children }: { layout: Ca
       data-noslides={l.slides ? undefined : ""}
       style={{ "--pc": l.phoneCols, "--dc": l.desktopCols } as React.CSSProperties}
     >
-      {l.format === "row" ? (
+      {MOVING.has(l.format) ? (
         <TripRow label={label} speed={speed}>
           {children}
         </TripRow>

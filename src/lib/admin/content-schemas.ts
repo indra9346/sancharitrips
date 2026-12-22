@@ -604,6 +604,7 @@ export const cardLooksSchema = z
         slides: z.boolean(),
       })
     ),
+    tags: z.object({ show: z.boolean(), swing: z.boolean() }),
     banners: z.object({ fit: z.enum(PHOTO_FITS), focus: z.enum(Object.keys(PHOTO_FOCUS) as [keyof typeof PHOTO_FOCUS]), motion: z.boolean(), dim: z.number().int().min(0).max(70) }),
     own: z
       .array(

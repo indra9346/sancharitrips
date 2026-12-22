@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { MediaNotice } from "@/components/admin/SiteMediaManager";
 import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
 import { CardSection } from "@/components/CardSection";
+import { HangTag } from "@/components/HangTag";
 import {
   CARD_COMBOS,
   CARD_DESIGNS,
@@ -153,6 +154,14 @@ export function CardLooksManager({ editor, canEdit }: { editor: Editor; canEdit:
       <>
       <div className="grid gap-4 sm:grid-cols-2">
         <Switch
+          label="Hanging name tags on trip cards"
+          description="A kraft paper tag with the place name hangs by a thread from a gold eyelet under the photo."
+          value={s.tags.show}
+          isDisabled={off}
+          onChange={(show) => change({ tags: { ...s.tags, show } })}
+        />
+        <Switch label="Tags sway gently" value={s.tags.swing} isDisabled={off || !s.tags.show} onChange={(swing) => change({ tags: { ...s.tags, swing } })} />
+        <Switch
           label="Trip rows move by themselves"
           description="The rows slide one card at a time, smoothly, with a short pause. They wait while a visitor touches or points at them."
           value={s.rows.auto}
@@ -280,6 +289,7 @@ function SampleCard({ type, i }: { type: CardType; i: number }) {
     <div data-card={type} className={`${themed ? "card-theme" : "tile tile-lagoon"} ${photo ? "" : "p-4 pt-5"}`}>
       {photo && <div aria-hidden="true" className="aspect-[16/9] bg-gradient-to-br from-stone-300 to-stone-500" />}
       <div className={photo ? "p-4" : ""}>
+        {type === "trip" && <HangTag text={PLACES[i]} />}
         {!photo && (
           <span className="tile-num mb-2 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/85 shadow-sm">
             <MapPin className="h-5 w-5" aria-hidden="true" />
@@ -330,14 +340,14 @@ function LayoutsPart({ s, section, setSection, off, change }: { s: CardLooks; se
             <Selector
               label="Columns on computers"
               value={String(l.desktopCols)}
-              isDisabled={off || ["row", "zigzag", "timeline", "stack"].includes(l.format)}
+              isDisabled={off || ["row", "zigzag", "timeline", "stack", "postcard", "polaroid", "ticket"].includes(l.format)}
               onChange={(v) => edit({ desktopCols: Number(v) as CardLayout["desktopCols"] })}
               options={["1", "2", "3", "4"].map((value) => ({ value, label: value === "1" ? "1 column" : `${value} columns` }))}
             />
             <Selector
               label="Columns on phones"
               value={String(l.phoneCols)}
-              isDisabled={off || !["grid", "mosaic", "postcard", "polaroid", "ticket"].includes(l.format)}
+              isDisabled={off || !["grid", "mosaic"].includes(l.format)}
               onChange={(v) => edit({ phoneCols: Number(v) as CardLayout["phoneCols"] })}
               options={[
                 { value: "1", label: "1 column" },

@@ -78,7 +78,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <LanguageProvider>
-    <div className="store-shell flex min-h-screen flex-col">
+    <div className="store-shell flex min-h-screen flex-col" data-tags={settings.cardLooks.tags.show ? undefined : "off"} data-tag-swing={settings.cardLooks.tags.swing ? undefined : "off"}>
       {/* Kannada visitors: mark the page before it paints, so English never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY_LANG_SCRIPT }} />
       {cardCss && <style dangerouslySetInnerHTML={{ __html: cardCss }} />}
