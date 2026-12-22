@@ -1452,3 +1452,8 @@ html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size:
 .store-shell[data-tags="off"] .hang-wrap { display: none; }
 .store-shell[data-tags="off"] .tag-off-only { display: block; }
 .tag-off-only { display: none; }
+
+/* No empty space in cards: with the button switched off nothing is left where it was, and in a
+   row of equal-height cards the price box grows instead of leaving a bare gap under it. */
+.card-section[data-nobutton] .trip-compact .mt-auto:not(:has(button)) { display: none; }
+.trip-compact dl { flex-grow: 1; align-content: center; }

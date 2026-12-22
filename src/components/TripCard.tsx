@@ -73,7 +73,7 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
 
       <div className={`flex flex-1 flex-col ${compact ? "p-3.5 sm:p-4" : "p-4 sm:p-5"}`}>
         {/* The place name on a kraft tag hanging from a gold eyelet at the photo's edge. */}
-        <HangTag text={place} />
+        <HangTag text={place.split("/")[0].trim()} />
         {/* Status and seats of the next date: under the picture, so they never cover its words. */}
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           {next && seats ? (
