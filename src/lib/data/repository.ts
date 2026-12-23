@@ -40,6 +40,8 @@ import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
 import { mergeCardLooks } from "@/lib/card-looks";
+import { cdnDeep } from "@/lib/media-cdn";
+import { loadBackup, saveBackup } from "@/lib/data/backup";
 import { mergeHosting } from "@/lib/hosting";
 import { mergeFestivalSettings } from "@/lib/festival-theme";
 import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
@@ -103,9 +105,10 @@ function cleanTranslations(value: unknown): Record<string, string> {
  * category keeps its trip while the saved list still names the old address.
  * Read once per page render: generateMetadata and the page body share the query.
  */
-export const getSiteSettings = cache(async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean }> => {
+export const getSiteSettings = cache(async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean; fromBackup?: string }> => {
   const raw = await getRawSiteSettings();
-  const settings = cleanSettingsForVisitors(raw.settings);
+  // Uploaded photos and videos come through our own CDN path (lib/media-cdn.ts), not Supabase.
+  const settings = cdnDeep(cleanSettingsForVisitors(raw.settings));
   return {
     ...raw,
     settings: {
@@ -119,7 +122,7 @@ export const getSiteSettings = cache(async (): Promise<{ settings: SiteSettings;
 });
 
 /** Site settings exactly as saved (the admin editor uses this, so saving never changes text silently). */
-export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean }> => {
+const loadRawSettingsLive = async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean }> => {
   if (!isSupabaseConfigured()) {
     return { settings: getDemoState().settings, isDemoFallback: true };
   }
@@ -164,6 +167,23 @@ export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettin
   } catch {
     return { settings: getDemoState().settings, isDemoFallback: true };
   }
+};
+
+/**
+ * Site settings: live from Supabase (and a copy kept in the backup), or, when Supabase fails, the
+ * last good copy from the backup (lib/data/backup.ts), marked `fromBackup` with when it was saved.
+ */
+export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettings; isDemoFallback: boolean; fromBackup?: string }> => {
+  const live = await loadRawSettingsLive();
+  if (!isSupabaseConfigured()) return live;
+  if (!live.isDemoFallback) {
+    await saveBackup("settings", live.settings);
+    return live;
+  }
+  const copy = await loadBackup<SiteSettings>("settings");
+  // The owner can switch the backup off (Admin → Database & hosting); the switch travels in the copy.
+  if (!copy || copy.data?.hosting?.backupAuto === false) return live;
+  return { settings: copy.data, isDemoFallback: false, fromBackup: copy.savedAt };
 });
 
 /** Owner's site pictures and videos (one read per page render, shared by every banner on it). */
@@ -191,11 +211,12 @@ export async function getPublishedTripsWithDetails(opts: { includeStarted?: bool
       })
     ),
   };
-  return opts.includeStarted ? res : { ...res, trips: withoutStartedDepartures(res.trips) };
+  const out = opts.includeStarted ? res : { ...res, trips: withoutStartedDepartures(res.trips) };
+  return { ...out, trips: cdnDeep(out.trips) };
 }
 
 /** One database read per page render (generateMetadata and the page body share it). */
-const loadPublishedTripsWithDetails = cache(async (): Promise<{
+const loadTripsLive = async (): Promise<{
   trips: TripWithDetails[];
   isDemoFallback: boolean;
 }> => {
@@ -314,6 +335,19 @@ const loadPublishedTripsWithDetails = cache(async (): Promise<{
   } catch {
     return { trips: getDemoTripsWithDetails(), isDemoFallback: true };
   }
+};
+
+/** Published trips: live (and copied to the backup), or the backup's last good copy when Supabase fails. */
+const loadPublishedTripsWithDetails = cache(async (): Promise<{ trips: TripWithDetails[]; isDemoFallback: boolean; fromBackup?: string }> => {
+  const live = await loadTripsLive();
+  if (!isSupabaseConfigured()) return live;
+  if (!live.isDemoFallback) {
+    await saveBackup("trips", live.trips);
+    return live;
+  }
+  const [copy, settingsCopy] = await Promise.all([loadBackup<TripWithDetails[]>("trips"), loadBackup<SiteSettings>("settings")]);
+  if (!copy || !Array.isArray(copy.data) || copy.data.length === 0 || settingsCopy?.data?.hosting?.backupAuto === false) return live;
+  return { trips: copy.data, isDemoFallback: false, fromBackup: copy.savedAt };
 });
 
 export async function getPublishedTripBySlug(slug: string): Promise<{

@@ -26,6 +26,18 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
   const [storage, setStorage] = useState<{ bytes: number; files: number; at: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  /** When each backup copy was last saved (lib/data/backup.ts). */
+  const [backup, setBackup] = useState<{ configured: boolean; copies: { name: string; savedAt: string | null }[] } | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetch("/api/admin/backup", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => live && j && setBackup(j))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [refreshTick]);
 
   const check = useCallback(async (withStorage = false) => {
     try {
@@ -148,6 +160,28 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         {h.checkedOn ? `Egress and database size as you read them in Supabase on ${h.checkedOn}.` : "Type egress and database size from Supabase's usage page below and save."} Only Supabase can measure those two; update them when you check Supabase.
       </p>
 
+      <div className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+        <p className="flex items-center gap-2 font-semibold text-ink-900">
+          <Database className="h-4 w-4 text-forest-900" aria-hidden="true" /> Automatic backup (Vercel)
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${h.backupAuto ? "bg-[#dcf3e3] text-[#12603e]" : "bg-stone-200 text-stone-600"}`}>{h.backupAuto ? "On" : "Off"}</span>
+        </p>
+        <p className="text-xs text-stone-600">
+          If Supabase stops answering (for example when its plan limit blocks the project), the website shows the last good copy of trips, dates, prices, offers and settings, and tells visitors that booking is paused and to WhatsApp you. It switches back to Supabase by itself the moment Supabase answers. Bookings, My Trips and Admin always need Supabase.
+        </p>
+        {backup && (
+          <ul className="text-xs text-ink-900">
+            {backup.configured
+              ? backup.copies.map((c) => (
+                  <li key={c.name}>
+                    {`${{ trips: "Trips and dates", settings: "Website settings", promotions: "Offers" }[c.name] ?? c.name}: `}
+                    {c.savedAt ? `saved ${new Date(c.savedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "not saved yet (saved when Supabase next answers)"}
+                  </li>
+                ))
+              : "The backup storage is not connected on this copy of the site."}
+          </ul>
+        )}
+      </div>
+
       <div className="flex flex-wrap gap-2">
         <a href={`${h.orgUrl}/usage`} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
           <ExternalLink className="h-4 w-4" aria-hidden="true" /> See usage in Supabase
@@ -176,6 +210,15 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
             <NumberInput label="Database size (MB)" value={h.databaseMb} min={0} step={1} onChange={(v) => edit({ databaseMb: Number(v) || 0, checkedOn: today })} />
             <NumberInput label="File storage (GB)" value={h.storageGb} min={0} step={0.01} onChange={(v) => edit({ storageGb: Number(v) || 0, checkedOn: today })} />
             <TextInput label="Your Supabase organisation link" value={h.orgUrl} onChange={(v) => edit({ orgUrl: v.trim().replace(/\/+(usage|billing)?\/?$/, "") })} />
+            <Selector
+              label="When Supabase fails"
+              value={h.backupAuto ? "on" : "off"}
+              onChange={(v) => edit({ backupAuto: v === "on" })}
+              options={[
+                { value: "on", label: "Show the backup copy automatically (recommended)" },
+                { value: "off", label: "Show nothing from the backup" },
+              ]}
+            />
           </div>
           <div className="mt-3 flex items-center gap-3">
             <Button variant="primary" label={busy ? "Saving…" : "Save"} isDisabled={busy || !draft} onClick={() => void save()} />

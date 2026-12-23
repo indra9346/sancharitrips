@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { calendarDays, calendarDepartures, calendarMonths, monthWeeks, shortPrice, type CalendarDeparture, type DayTone } from "@/lib/calendar";
 import { formatINR } from "@/lib/currency";
 import { formatTripDates, formatTripLength } from "@/lib/trip-dates";
+import { seatSummary } from "@/lib/trip-facts";
 import type { TripWithDetails } from "@/lib/types";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -15,8 +16,8 @@ const TONE: Record<DayTone, { cell: string; dot: string; label: string }> = {
   full: { cell: "border-stone-200 bg-stone-100 text-stone-500", dot: "bg-stone-400", label: "Sold out" },
   closed: { cell: "border-stone-200 bg-stone-100 text-stone-500", dot: "bg-stone-400", label: "Booking closed" },
 };
-const seatsText = (d: CalendarDeparture) =>
-  d.tone === "closed" ? "Booking closed" : d.seatsRemaining <= 0 ? "Sold out" : d.seatsRemaining === d.maxCapacity ? `${d.seatsRemaining} seats open` : d.seatsRemaining <= 2 ? `Only ${d.seatsRemaining} ${d.seatsRemaining === 1 ? "seat" : "seats"} left` : `${d.seatsRemaining} of ${d.maxCapacity} seats open`;
+// Seats in the site's one wording (lib/trip-facts.ts seatSummary), the same as cards and trip pages.
+const seatsText = (d: CalendarDeparture) => (d.tone === "closed" ? "Booking closed" : seatSummary(d).label);
 
 /**
  * Departure calendar: this month and the next two, weeks starting on Monday. Each day shows how

@@ -18,9 +18,11 @@ export interface HostingSettings {
   checkedOn: string;
   /** The organisation's page in the Supabase dashboard. */
   orgUrl: string;
+  /** When Supabase fails, the website shows the backup's last good copy (lib/data/backup.ts). */
+  backupAuto: boolean;
 }
 
-export const DEFAULT_HOSTING: HostingSettings = { plan: "free", renewDay: 0, egressGb: 0, databaseMb: 0, storageGb: 0, checkedOn: "", orgUrl: DEFAULT_SUPABASE_ORG };
+export const DEFAULT_HOSTING: HostingSettings = { plan: "free", renewDay: 0, egressGb: 0, databaseMb: 0, storageGb: 0, checkedOn: "", orgUrl: DEFAULT_SUPABASE_ORG, backupAuto: true };
 
 const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v * 100) / 100) : 0);
 export const isSupabaseOrgUrl = (v: unknown): v is string => typeof v === "string" && /^https:\/\/supabase\.com\/dashboard\/org\/[a-z0-9]{6,40}$/.test(v);
@@ -29,6 +31,7 @@ export function mergeHosting(raw: unknown): HostingSettings {
   const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   return {
     plan: r.plan === "pro" ? "pro" : "free",
+    backupAuto: typeof r.backupAuto === "boolean" ? r.backupAuto : true,
     renewDay: typeof r.renewDay === "number" && Number.isInteger(r.renewDay) && r.renewDay >= 0 && r.renewDay <= 28 ? r.renewDay : 0,
     egressGb: num(r.egressGb, 100_000),
     databaseMb: num(r.databaseMb, 1_000_000),

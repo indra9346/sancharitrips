@@ -4,6 +4,8 @@
  * 202611130003_promotions.sql); visitors read through RLS and never see the counters.
  * Without a database (preview mode) offers live in memory so the screens can be tried.
  */
+import { cdnDeep } from "@/lib/media-cdn";
+import { loadBackup, saveBackup } from "@/lib/data/backup";
 import { getPublishedTripsWithDetails } from "@/lib/data/repository";
 import { isServiceRoleConfigured, isSupabaseConfigured } from "@/lib/env";
 import { offersWithOpenTrips } from "@/lib/offer-rules";
@@ -182,6 +184,11 @@ export async function getPopupChoice(): Promise<PopupChoice | null> {
  * An offer made for one trip steps aside while that trip has no date open to book (lib/offer-rules).
  */
 export async function getLivePromotions(): Promise<Promotion[]> {
+  // Offer pictures and films come through our own CDN path (lib/media-cdn.ts), not Supabase.
+  return cdnDeep(await liveOffersWithTrips());
+}
+
+async function liveOffersWithTrips(): Promise<Promotion[]> {
   const live = await withUsableCoupons(await loadLivePromotions());
   if (!live.some((p) => p.tripId)) return live;
   try {
@@ -272,6 +279,12 @@ async function withUsableCoupons(list: Promotion[]): Promise<Promotion[]> {
   });
 }
 
+/** Supabase failed: the offers from the backup's last good copy, still only those live right now. */
+async function offersFromBackup(): Promise<Promotion[]> {
+  const copy = await loadBackup<Promotion[]>("promotions");
+  return Array.isArray(copy?.data) ? copy.data.filter((p) => isLiveNow({ ...p, isActive: true })) : [];
+}
+
 async function loadLivePromotions(): Promise<Promotion[]> {
   if (!hasDatabase()) {
     return preview.filter((p) => isLiveNow(p)).sort(byOrder);
@@ -287,17 +300,19 @@ async function loadLivePromotions(): Promise<Promotion[]> {
     if (error && /coupon_id/.test(error.message)) ({ data, error } = await list(PUBLIC_COLUMNS.replace(" coupon_id,", "")));
     if (error) {
       console.error("[promotions] live list failed:", error.message);
-      return [];
+      return offersFromBackup();
     }
     const live = (data ?? [])
       .map((r) => mapPromotion(r as unknown as Record<string, unknown>))
       .filter((p) => isLiveNow({ ...p, isActive: true }))
       .sort(byOrder);
     const made = await createdAtOf(live.map((p) => p.id));
-    return live.map((p) => ({ ...p, createdAt: made.get(p.id) ?? null }));
+    const out = live.map((p) => ({ ...p, createdAt: made.get(p.id) ?? null }));
+    await saveBackup("promotions", out);
+    return out;
   } catch (err) {
     console.error("[promotions] live list failed:", err);
-    return [];
+    return offersFromBackup();
   }
 }
 

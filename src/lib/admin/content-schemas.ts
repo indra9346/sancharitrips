@@ -807,6 +807,7 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
       storageGb: z.number().min(0).max(100_000),
       checkedOn: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
       orgUrl: z.string().refine(isSupabaseOrgUrl, "Paste your Supabase organisation link, like https://supabase.com/dashboard/org/abc123"),
+      backupAuto: z.boolean().default(true),
     }),
   }),
 ]);

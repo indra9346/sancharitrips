@@ -44,7 +44,7 @@ export const revalidate = 3600; // edits/bookings refresh pages on demand (refre
 
 /** Customer-facing storefront chrome. The admin panel never uses this layout or links. */
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const [{ isDemoFallback, settings }, promotions, popupChoice] = await Promise.all([getSiteSettings(), getLivePromotions(), getPopupChoice()]);
+  const [{ isDemoFallback, settings, fromBackup }, promotions, popupChoice] = await Promise.all([getSiteSettings(), getLivePromotions(), getPopupChoice()]);
   // The offer the owner picked to pop up (Admin → Offers & ads), only while that offer is live.
   // With a pick, only that offer pops up; without one the pop-up is automatic (newest first).
   const pickedOffer = popupChoice ? promotions.find((p) => p.id === popupChoice.promotionId) : undefined;
@@ -94,6 +94,20 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <ScrollReveal mode={settings.cardLooks.motion.sections} />
       <PromoTopBar promotions={forPlacement(promotions, "top_bar")} ticker={settings.adTicker} />
       <SiteHeader isDemoMode={isDemoFallback} festival={festival} />
+      {/* Supabase is not answering: the site shows the backup copy (lib/data/backup.ts). */}
+      {fromBackup && (
+        <p role="status" className="bg-[#fff3df] px-4 py-2 text-center text-sm font-semibold text-[#8a4a00]">
+          Online booking is paused for a short while. Trips and dates are shown as last updated; to book, please{" "}
+          {whatsappUrl ? (
+            <a href={whatsappUrl} className="underline underline-offset-2">
+              message us on WhatsApp
+            </a>
+          ) : (
+            "message us on WhatsApp"
+          )}
+          .
+        </p>
+      )}
       {festival.themes.length > 0 && <FestivalLine {...festival} />}
       {/* Festival lights and garlands hang here; takes no room of its own. */}
       <div id="festival-garland" className="relative z-30 h-0" />

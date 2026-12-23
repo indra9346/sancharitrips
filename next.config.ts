@@ -28,6 +28,12 @@ const nextConfig: NextConfig = {
   // Local profiling only (dev, or a local build with JS_PROFILING=1): allows the browser's
   // JS Self-Profiling API and ships source maps, to find slow code. Never set on Vercel.
   ...(process.env.JS_PROFILING === "1" ? { productionBrowserSourceMaps: true } : {}),
+  // /media-cdn/… → the public Supabase Storage file (see headers() and lib/media-cdn.ts).
+  async rewrites() {
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return [];
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
+    return [{ source: "/media-cdn/:path*", destination: `${base}/storage/v1/object/public/:path*` }];
+  },
   async headers() {
     // Pictures, videos and logos in /public: phones keep them for 7 days (and may use a copy up
     // to 30 days old while quietly checking for a new one), instead of re-asking on every page.
@@ -49,6 +55,17 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: security },
       { source: "/media/:path*", headers: longCache },
       { source: "/brand/:path*", headers: longCache },
+      // Uploaded photos and videos (lib/media-cdn.ts): Vercel's CDN keeps each file for 30 days and
+      // phones for 7, so Supabase sends a file about once instead of on every visit. Files get a
+      // new name on every upload, so a kept copy is never out of date.
+      {
+        source: "/media-cdn/:path*",
+        headers: [
+          { key: "x-vercel-enable-rewrite-caching", value: "1" },
+          { key: "CDN-Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=86400, stale-if-error=2592000" },
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" },
+        ],
+      },
       { source: "/icon.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/apple-icon.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/favicon.ico", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
