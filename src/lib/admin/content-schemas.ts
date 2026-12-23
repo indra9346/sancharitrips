@@ -1,4 +1,5 @@
 import { isSupabaseOrgUrl } from "@/lib/hosting";
+import { DEFAULT_MAINTENANCE, MAINTENANCE_MODES, MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE } from "@/lib/maintenance";
 import { MAX_VOICE_TEXT, SOUND_STYLES } from "@/lib/date-alerts";
 import { CARD_SIZES, PAUSE_CHOICES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
 import { CARD_COMBOS, CARD_DESIGNS, CARD_ENTERS, CARD_HOVERS, CARD_MODES, CARD_PATTERNS, CARD_STRENGTHS, CARD_WORDS, MAX_MIX, MAX_OWN_COMBOS, isComboId } from "@/lib/card-looks";
@@ -808,6 +809,15 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
       checkedOn: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
       orgUrl: z.string().refine(isSupabaseOrgUrl, "Paste your Supabase organisation link, like https://supabase.com/dashboard/org/abc123"),
       backupAuto: z.boolean().default(true),
+      maintenance: z
+        .object({
+          mode: z.enum(MAINTENANCE_MODES),
+          title: z.string().trim().min(1, "Write a heading for the maintenance notice").max(MAX_MAINTENANCE_TITLE),
+          message: z.string().trim().min(1, "Write a message for the maintenance notice").max(MAX_MAINTENANCE_MESSAGE),
+          backBy: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+          pauseBooking: z.boolean(),
+        })
+        .default(DEFAULT_MAINTENANCE),
     }),
   }),
 ]);

@@ -8,6 +8,8 @@ import { LazyFestival } from "@/components/festival/LazyFestival";
 import { MobileBar } from "@/components/MobileBar";
 import { EARLY_LANG_SCRIPT, LanguageProvider } from "@/components/i18n/LanguageProvider";
 import type { ChatAssistantConfig } from "@/components/assistant/chat-config";
+import { BookingPauseProvider } from "@/components/maintenance/BookingPause";
+import { MaintenanceNotice } from "@/components/maintenance/MaintenanceNotice";
 import { NavProgress } from "@/components/motion/NavProgress";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { PromoPopup } from "@/components/promo/PromoPopup";
@@ -20,6 +22,7 @@ import { forPlacement, getLivePromotions, getPopupChoice } from "@/lib/data/prom
 import { getSiteSettings } from "@/lib/data/repository";
 import { bannerCss, cardLooksCss } from "@/lib/card-looks";
 import { festivalForPage } from "@/lib/festival-theme";
+import { backLine, maintenanceState } from "@/lib/maintenance";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 
 /**
@@ -58,6 +61,10 @@ export default async function StoreLayout({ children }: { children: React.ReactN
   // Festival theme (Admin → Festival themes): only the live one, or one starting within a day.
   const festival = festivalForPage(settings.festivalThemes);
 
+  // Maintenance notice (lib/maintenance.ts): by itself while Supabase is not answering, or by hand.
+  const notice = settings.hosting.maintenance;
+  const maintenance = maintenanceState(notice, Boolean(fromBackup));
+
   // Chat guide (Admin → Website text → Chat guide). Only public, display-ready fields go to the browser.
   const assistant = mergeAssistantSettings((settings as { assistant?: unknown }).assistant);
   const chatConfig: ChatAssistantConfig | null = assistant.enabled
@@ -80,6 +87,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
 
   return (
     <LanguageProvider>
+    <BookingPauseProvider paused={maintenance.paused} whatsappUrl={whatsappUrl ?? null}>
     <div className="store-shell flex min-h-screen flex-col" data-tags={settings.cardLooks.tags.show ? undefined : "off"} data-tag-swing={settings.cardLooks.tags.swing ? undefined : "off"} data-motion={settings.cardLooks.motion.sections} data-pages={settings.cardLooks.motion.pages ? undefined : "still"}>
       {/* Kannada visitors: mark the page before it paints, so English never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY_LANG_SCRIPT }} />
@@ -94,19 +102,23 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <ScrollReveal mode={settings.cardLooks.motion.sections} />
       <PromoTopBar promotions={forPlacement(promotions, "top_bar")} ticker={settings.adTicker} />
       <SiteHeader isDemoMode={isDemoFallback} festival={festival} />
-      {/* Supabase is not answering: the site shows the backup copy (lib/data/backup.ts). */}
-      {fromBackup && (
-        <p role="status" className="bg-[#fff3df] px-4 py-2 text-center text-sm font-semibold text-[#8a4a00]">
-          Online booking is paused for a short while. Trips and dates are shown as last updated; to book, please{" "}
-          {whatsappUrl ? (
-            <a href={whatsappUrl} className="underline underline-offset-2">
-              message us on WhatsApp
-            </a>
-          ) : (
-            "message us on WhatsApp"
-          )}
-          .
-        </p>
+      {maintenance.show ? (
+        <MaintenanceNotice title={notice.title} message={notice.message} back={backLine(notice.backBy)} paused={maintenance.paused} whatsappUrl={maintenance.paused ? whatsappLink("Hi Sanchari team, I would like to book a trip.") ?? null : whatsappUrl ?? null} />
+      ) : (
+        // Notice switched off in Admin while Supabase is not answering: say why booking is closed.
+        maintenance.paused && (
+          <p role="status" className="bg-[#fff3df] px-4 py-2 text-center text-sm font-semibold text-[#8a4a00]">
+            Online booking is paused for a short while. Trips and dates are shown as last updated; to book, please{" "}
+            {whatsappUrl ? (
+              <a href={whatsappUrl} className="underline underline-offset-2">
+                message us on WhatsApp
+              </a>
+            ) : (
+              "message us on WhatsApp"
+            )}
+            .
+          </p>
+        )
       )}
       {festival.themes.length > 0 && <FestivalLine {...festival} />}
       {/* Festival lights and garlands hang here; takes no room of its own. */}
@@ -128,10 +140,11 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         adsPurchaseLabel={mergeAnalyticsSettings(settings.analytics).googleAdsPurchaseLabel}
       />
       {festival.themes.length > 0 && (
-        <LazyFestival {...festival} whatsapp={Object.fromEntries(festival.themes.map((t) => [t.id, whatsappLink(t.popup.whatsappMessage || message) ?? null]))} />
+        <LazyFestival {...festival} themes={maintenance.paused ? festival.themes.map((t) => ({ ...t, popup: { ...t.popup, show: false } })) : festival.themes} whatsapp={Object.fromEntries(festival.themes.map((t) => [t.id, whatsappLink(t.popup.whatsappMessage || message) ?? null]))} />
       )}
-      <PromoPopup promotions={forPlacement(promotions, "popup")} picked={pickedPopup} />
+      {!maintenance.paused && <PromoPopup promotions={forPlacement(promotions, "popup")} picked={pickedPopup} />}
     </div>
+    </BookingPauseProvider>
     </LanguageProvider>
   );
 }

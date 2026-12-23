@@ -131,6 +131,8 @@ const RULES: Rule[] = [
   [/^Hold (\d+) Seats? & Continue to Payment$/, (m) => `${m[1]} ${m[1] === "1" ? "ಸೀಟನ್ನು" : "ಸೀಟುಗಳನ್ನು"} ಹಿಡಿದಿಟ್ಟು ಪಾವತಿಗೆ ಮುಂದುವರಿಯಿರಿ`],
   [/^(\d+) (?:people|persons|travellers|travelers)$/, (m) => `${m[1]} ಜನ`],
   [/^(\d+) (?:person|traveller|traveler)$/, (m) => `${m[1]} ಜನ`],
+  // Maintenance notice (lib/maintenance.ts backLine)
+  [/^Back in about (\d+) days?$/, (m) => `ಸುಮಾರು ${m[1]} ${m[1] === "1" ? "ದಿನದಲ್ಲಿ" : "ದಿನಗಳಲ್ಲಿ"} ಹಿಂತಿರುಗುತ್ತೇವೆ`],
   // Trip length and days
   [/^Day (\d+)$/, (m) => `ದಿನ ${m[1]}`],
   [/^(\d+) days?$/i, (m) => `${m[1]} ದಿನ${m[1] === "1" ? "" : "ಗಳು"}`],

@@ -1,4 +1,5 @@
 import { get, head, put } from "@vercel/blob";
+import { unstable_cache } from "next/cache";
 
 /**
  * Automatic backup of the public website data in Vercel Blob (private store "sanchari-backup").
@@ -51,6 +52,18 @@ export async function loadBackup<T>(name: string): Promise<Backup<T> | null> {
   } catch (err) {
     console.warn(`[backup] could not read ${name}:`, err instanceof Error ? err.message : err);
     return null;
+  }
+}
+
+/**
+ * A page made from a saved copy is made again within 5 minutes (some pages normally keep for an
+ * hour), so the live data and booking return soon after Supabase does. Never throws.
+ */
+export async function refreshSoon(): Promise<void> {
+  try {
+    await unstable_cache(async () => true, ["backup-in-use"], { revalidate: 300 })();
+  } catch {
+    // Outside a page (tests, scripts) there is no page cache to shorten.
   }
 }
 

@@ -18,13 +18,19 @@ This file explains what the website is, how it is built, what was done up to now
      the hard stop. On the Free plan there is no spend cap to remove.
    - Check from a terminal (read only): request `GET {NEXT_PUBLIC_SUPABASE_URL}/rest/v1/trips?select=slug&limit=1`
      with the anon key: `402` = still blocked, `200` = back.
-2. **The newest version is pushed but not live.** Commits `0d97c31` (glass Next-trip card) and
-   `a754f2e` (Vercel media cache + automatic backup) failed to deploy only because the build
-   cannot read Supabase. The live site runs `b2d970e`. As soon as Supabase answers `200`:
-   - redeploy (push any commit, or redeploy the latest deployment in Vercel), wait for READY;
-   - open the home page, a trip page and `/calendar`; check Vercel runtime errors;
-   - Admin → Database & hosting → "Automatic backup" should show trips/settings/offers "saved …"
-     within ~10 minutes of traffic (copies are written whenever Supabase answers).
+2. **Maintenance mode is on, by itself, while Supabase does not answer** (23 Dec 2026).
+   - `src/lib/maintenance.ts` + `src/components/maintenance/`: a small strip under the menu ("Site under
+     maintenance", days left), trips stay open to browse, the booking form becomes "Book on WhatsApp"
+     (date, seats, pick-up, total written into the message; nothing is saved), enquiry forms become a
+     WhatsApp card, `/api/bookings/hold` answers 503. Controls: Admin → Overview → Database & hosting →
+     Maintenance notice (automatic / show now / never, heading, message, "back by" day, pause booking).
+   - Trips come from Supabase → Vercel Blob backup → `src/lib/data/recovered.json` (the 31 real trips,
+     read back from the live pages on 23 Dec; photos in `public/recovered`). The last one is only used
+     until the Blob backup has saved once. The owner's policy, FAQ, blog and home page wording was not
+     recoverable: defaults or a "back after the upgrade" line show until Supabase returns.
+   - When Supabase answers `200`: pages rebuild within 5 minutes and the strip leaves by itself. Check the
+     home page, a trip page, a booking, and that "Automatic backup" shows "saved …" in Admin. Add any
+     WhatsApp bookings taken meanwhile by hand, so their seats are not sold twice.
 3. **Data the owner should fix in Admin** (found, not changed by the agent):
    - Udupi 24–25 Dec 2026 is a *private whole-car* date (`private_charter`), but the home "Next
      trip" card offers it as "6 seats open". Decide the date type in Admin → Dates & seats.

@@ -3,6 +3,8 @@
  * last saw in Supabase, the monthly renewal day, and one-tap links to Supabase's own usage and
  * billing pages (Supabase takes payment only there, by card). Saved as the `hosting` setting.
  */
+import { DEFAULT_MAINTENANCE, mergeMaintenance, type MaintenanceSettings } from "@/lib/maintenance";
+
 export const FREE_LIMITS = { egressGb: 5, databaseMb: 500, storageGb: 1, users: 50_000 } as const;
 export const PRO_LIMITS = { egressGb: 250, databaseMb: 8192, storageGb: 100, users: 100_000 } as const;
 export const DEFAULT_SUPABASE_ORG = "https://supabase.com/dashboard/org/zuqrnlsfysgjzlwxdmsf";
@@ -20,9 +22,11 @@ export interface HostingSettings {
   orgUrl: string;
   /** When Supabase fails, the website shows the backup's last good copy (lib/data/backup.ts). */
   backupAuto: boolean;
+  /** "Site under maintenance" notice (lib/maintenance.ts). */
+  maintenance: MaintenanceSettings;
 }
 
-export const DEFAULT_HOSTING: HostingSettings = { plan: "free", renewDay: 0, egressGb: 0, databaseMb: 0, storageGb: 0, checkedOn: "", orgUrl: DEFAULT_SUPABASE_ORG, backupAuto: true };
+export const DEFAULT_HOSTING: HostingSettings = { plan: "free", renewDay: 0, egressGb: 0, databaseMb: 0, storageGb: 0, checkedOn: "", orgUrl: DEFAULT_SUPABASE_ORG, backupAuto: true, maintenance: DEFAULT_MAINTENANCE };
 
 const num = (v: unknown, max: number) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v * 100) / 100) : 0);
 export const isSupabaseOrgUrl = (v: unknown): v is string => typeof v === "string" && /^https:\/\/supabase\.com\/dashboard\/org\/[a-z0-9]{6,40}$/.test(v);
@@ -32,6 +36,7 @@ export function mergeHosting(raw: unknown): HostingSettings {
   return {
     plan: r.plan === "pro" ? "pro" : "free",
     backupAuto: typeof r.backupAuto === "boolean" ? r.backupAuto : true,
+    maintenance: mergeMaintenance(r.maintenance),
     renewDay: typeof r.renewDay === "number" && Number.isInteger(r.renewDay) && r.renewDay >= 0 && r.renewDay <= 28 ? r.renewDay : 0,
     egressGb: num(r.egressGb, 100_000),
     databaseMb: num(r.databaseMb, 1_000_000),

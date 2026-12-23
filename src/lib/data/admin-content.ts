@@ -103,7 +103,9 @@ function mapTrip(row: Record<string, unknown>): Trip {
 }
 
 export async function getAdminContent(): Promise<AdminContentSnapshot> {
-  const { settings } = await getRawSiteSettings();
+  const { settings, fromBackup } = await getRawSiteSettings();
+  // Never edit from a saved copy: saving it back could replace newer text in the database.
+  if (fromBackup && canEdit()) throw new Error("Supabase is not answering, so nothing can be edited right now.");
 
   if (!canEdit()) {
     const state = getDemoState();

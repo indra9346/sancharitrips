@@ -1,5 +1,6 @@
 "use client";
 
+import { useBookingPause } from "@/components/maintenance/BookingPause";
 import { BellRing, CheckCircle2 } from "lucide-react";
 import { useId, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
@@ -11,7 +12,12 @@ import { notifyMessage } from "@/lib/date-alerts";
  * My Trips, where the request shows as a date alert that turns green when a date opens
  * (lib/date-alerts.ts). Replaces a booking button that would lead to nothing to book.
  */
-export function NotifyMe({
+/** "Notify me about new dates"; hidden while booking is paused (it needs the database). */
+export function NotifyMe(props: Parameters<typeof NotifyMeForm>[0]) {
+  return useBookingPause() ? null : <NotifyMeForm {...props} />;
+}
+
+function NotifyMeForm({
   tripId,
   tripTitle,
   tripSlug,

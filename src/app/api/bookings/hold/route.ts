@@ -9,6 +9,7 @@ import { signBookingLookupToken } from "@/lib/lookup-token";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { paymentErrorMessage } from "@/lib/payments/upi";
 import { buildUpiInstructions } from "@/lib/payments/upi-qr";
+import { maintenanceState } from "@/lib/maintenance";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { refreshStorefront } from "@/lib/revalidate";
 import { reservedSeatTravelers } from "@/lib/traveler-details";
@@ -40,6 +41,12 @@ export async function POST(request: NextRequest) {
       },
       { status: 400 }
     );
+  }
+
+  // Booking closed for maintenance (lib/maintenance.ts), also for a page opened before it began.
+  const site = await getSiteSettings();
+  if (maintenanceState(site.settings.hosting.maintenance, Boolean(site.fromBackup)).paused) {
+    return NextResponse.json({ error: "Online booking is paused while we upgrade the site. Please message us on WhatsApp to book.", code: "MAINTENANCE" }, { status: 503 });
   }
 
   const method = getPaymentGatewayStatus().provider;

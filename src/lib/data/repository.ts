@@ -41,7 +41,8 @@ import { mergeAnalyticsSettings } from "@/lib/analytics";
 import { mergeAdTicker } from "@/lib/ad-ticker";
 import { mergeCardLooks } from "@/lib/card-looks";
 import { cdnDeep } from "@/lib/media-cdn";
-import { loadBackup, saveBackup } from "@/lib/data/backup";
+import { loadBackup, refreshSoon, saveBackup } from "@/lib/data/backup";
+import { recoveredSettings, recoveredTrips } from "@/lib/data/recovered";
 import { mergeHosting } from "@/lib/hosting";
 import { mergeFestivalSettings } from "@/lib/festival-theme";
 import { mergeCustomerAccounts, type AccountBookingRow } from "@/lib/customer-accounts";
@@ -180,9 +181,10 @@ export const getRawSiteSettings = cache(async (): Promise<{ settings: SiteSettin
     await saveBackup("settings", live.settings);
     return live;
   }
-  const copy = await loadBackup<SiteSettings>("settings");
+  await refreshSoon();
+  const copy = (await loadBackup<SiteSettings>("settings")) ?? recoveredSettings(live.settings);
   // The owner can switch the backup off (Admin → Database & hosting); the switch travels in the copy.
-  if (!copy || copy.data?.hosting?.backupAuto === false) return live;
+  if (copy.data?.hosting?.backupAuto === false) return live;
   return { settings: copy.data, isDemoFallback: false, fromBackup: copy.savedAt };
 });
 
@@ -345,8 +347,10 @@ const loadPublishedTripsWithDetails = cache(async (): Promise<{ trips: TripWithD
     await saveBackup("trips", live.trips);
     return live;
   }
-  const [copy, settingsCopy] = await Promise.all([loadBackup<TripWithDetails[]>("trips"), loadBackup<SiteSettings>("settings")]);
-  if (!copy || !Array.isArray(copy.data) || copy.data.length === 0 || settingsCopy?.data?.hosting?.backupAuto === false) return live;
+  await refreshSoon();
+  const [saved, settingsCopy] = await Promise.all([loadBackup<TripWithDetails[]>("trips"), loadBackup<SiteSettings>("settings")]);
+  if (settingsCopy?.data?.hosting?.backupAuto === false) return live;
+  const copy = saved && Array.isArray(saved.data) && saved.data.length > 0 ? saved : recoveredTrips();
   return { trips: copy.data, isDemoFallback: false, fromBackup: copy.savedAt };
 });
 

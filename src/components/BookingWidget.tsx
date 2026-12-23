@@ -1,5 +1,7 @@
 "use client";
 
+import { useBookingPause } from "@/components/maintenance/BookingPause";
+import { WhatsAppBooking } from "@/components/maintenance/WhatsAppBooking";
 import { AlertCircle, ArrowRight, Check, CheckCircle2, Clock, Minus, Plus, ShieldCheck, Users } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -86,7 +88,14 @@ function TravellerDetailsNext({ href, seats }: { href: string; seats: number }) 
   );
 }
 
-export function BookingWidget({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true, pickupPoints = [], openAccountAfterBooking = false }: BookingWidgetProps) {
+/** Seats and checkout; while booking is paused, the same choices sent over WhatsApp instead. */
+export function BookingWidget(props: BookingWidgetProps) {
+  const pause = useBookingPause();
+  if (pause) return <WhatsAppBooking trip={props.trip} departures={props.departures} pickupPoints={props.pickupPoints ?? []} bookingPolicy={props.bookingPolicy} whatsappUrl={pause.whatsappUrl} />;
+  return <BookingWidgetForm {...props} />;
+}
+
+function BookingWidgetForm({ trip, departures, bookingPolicy, initialSeatMaps, termsAreDraft = true, pickupPoints = [], openAccountAfterBooking = false }: BookingWidgetProps) {
   const router = useRouter();
   /** The booking is done: on to the customer's own account, which opens with the success message. */
   const openAccount = (reference: string, allowed: boolean | undefined) => {

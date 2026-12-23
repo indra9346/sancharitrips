@@ -3,12 +3,15 @@
 import { Button } from "@astryxdesign/core/Button";
 import { NumberInput } from "@astryxdesign/core/NumberInput";
 import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { AlertTriangle, CheckCircle2, CreditCard, Database, ExternalLink, RefreshCw } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Construction, CreditCard, Database, ExternalLink, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Notice, useAdminContent } from "@/components/admin/kit";
 import { localISODate } from "@/lib/dates";
 import { FREE_LIMITS, PRO_LIMITS, mergeHosting, nextRenewal, usageShare, type HostingSettings } from "@/lib/hosting";
+import { MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE, backLine, type MaintenanceMode, type MaintenanceSettings } from "@/lib/maintenance";
 
 type Editor = ReturnType<typeof useAdminContent>;
 type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: number; rows?: { label: string; count: number }[] } | null;
@@ -79,6 +82,9 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
     setNotice(null);
     setDraft({ ...h, ...patch });
   };
+
+  const m = h.maintenance;
+  const editNotice = (patch: Partial<MaintenanceSettings>) => edit({ maintenance: { ...m, ...patch } });
 
   async function save() {
     setBusy(true);
@@ -179,6 +185,56 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
                 ))
               : "The backup storage is not connected on this copy of the site."}
           </ul>
+        )}
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+        <p className="flex flex-wrap items-center gap-2 font-semibold text-ink-900">
+          <Construction className="h-4 w-4 text-forest-900" aria-hidden="true" /> Maintenance notice
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${saved.maintenance.mode === "on" ? "bg-[#fde3e6] text-[#a3263a]" : saved.maintenance.mode === "auto" ? "bg-[#dcf3e3] text-[#12603e]" : "bg-stone-200 text-stone-600"}`}>
+            {{ auto: "Automatic", on: "Showing now", off: "Off" }[saved.maintenance.mode]}
+          </span>
+        </p>
+        <p className="text-xs text-stone-600">
+          Automatic: the notice appears by itself when Supabase stops answering and leaves by itself, within about 5 minutes, once it answers again. It is a small strip under the menu; trips stay open to browse, and trip pages take bookings over WhatsApp.
+        </p>
+        {canEdit && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Selector
+              label="When to show it"
+              value={m.mode}
+              onChange={(v) => editNotice({ mode: v as MaintenanceMode })}
+              options={[
+                { value: "auto", label: "Automatically, when Supabase stops (recommended)" },
+                { value: "on", label: "Show it now" },
+                { value: "off", label: "Never show it" },
+              ]}
+            />
+            <div>
+              <label htmlFor="maintenance-back" className="block text-sm font-medium text-ink-900">Back by (leave empty to hide)</label>
+              <input
+                id="maintenance-back"
+                type="date"
+                value={m.backBy}
+                onChange={(e) => editNotice({ backBy: e.target.value })}
+                className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm"
+              />
+              <p className="mt-1 text-xs text-stone-600">{m.backBy ? `Visitors read: ${backLine(m.backBy)}` : "No day is shown."}</p>
+            </div>
+            <TextInput label="Heading" value={m.title} onChange={(v) => editNotice({ title: v.slice(0, MAX_MAINTENANCE_TITLE) })} />
+            <TextArea label="Message" rows={2} value={m.message} onChange={(v) => editNotice({ message: v.slice(0, MAX_MAINTENANCE_MESSAGE) })} />
+            {m.mode === "on" && (
+              <Switch
+                label="Also pause online booking"
+                description="Bookings and enquiries go to your WhatsApp while the notice shows."
+                value={m.pauseBooking}
+                onChange={(v) => editNotice({ pauseBooking: v })}
+              />
+            )}
+            <div className="flex items-end gap-3 sm:col-span-2">
+              <Button variant="primary" label={busy ? "Saving…" : "Save notice"} isDisabled={busy || !draft} onClick={() => void save()} />
+            </div>
+          </div>
         )}
       </div>
 

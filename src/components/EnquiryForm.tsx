@@ -1,5 +1,6 @@
 "use client";
 
+import { PausedCard, useBookingPause } from "@/components/maintenance/BookingPause";
 import { CalendarHeart, CheckCircle2, MessageCircleQuestion, Route, Users } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cleanPlaceText, PLAN_PLACE_EVENT, planMessageFor } from "@/lib/places/plan-prefill";
@@ -17,7 +18,14 @@ const KINDS: { value: Kind; label: string; hint: string; icon: typeof Users }[] 
  * "Ask us" form for what the calendar can't book: private dates, bigger groups, custom routes.
  * Lands in the admin Enquiries inbox; staff reply on WhatsApp.
  */
-export function EnquiryForm({
+/** The enquiry form; while booking is paused (it needs the database), a WhatsApp card instead. */
+export function EnquiryForm(props: Parameters<typeof EnquiryFields>[0]) {
+  const pause = useBookingPause();
+  if (pause) return <PausedCard pause={pause} about={props.tripTitle} title="Plan it with us on WhatsApp" compact={props.compact} />;
+  return <EnquiryFields {...props} />;
+}
+
+function EnquiryFields({
   tripId = null,
   tripTitle,
   defaultKind = "private_date",

@@ -1604,3 +1604,10 @@ html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size:
   z-index: 0 !important;
   background: radial-gradient(120% 70% at 12% -10%, rgb(255 255 255 / 0.32), transparent 55%) !important;
 }
+
+/* Maintenance notice (components/maintenance): the emblem melts into the same dark blue; only the
+   warning light pulses, by opacity, so it costs nothing. */
+.maint-emblem { mix-blend-mode: lighten; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 96%, transparent); }
+.maint-glow { position: absolute; left: 50%; top: 13%; width: 46%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgb(255 158 60 / 0.6), rgb(255 140 40 / 0.18) 45%, transparent 70%); mix-blend-mode: screen; animation: maint-pulse 1.8s ease-in-out infinite; pointer-events: none; }
+@keyframes maint-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .maint-glow { animation: none; opacity: 0.6; } }
