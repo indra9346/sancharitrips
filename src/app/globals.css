@@ -1511,3 +1511,96 @@ html[lang="kn"] .hang-text { letter-spacing: 0; text-transform: none; font-size:
 }
 @keyframes hero-drift { to { translate: 0 18%; } }
 @keyframes results-in { from { opacity: 0; translate: 0 14px; } }
+
+/* ---------- "Liquid glass" ticket on the home hero (components/home/NextTripTicket.tsx) ----------
+   One piece of frosted glass: a deep tint under the frost keeps white text readable over the
+   moving film, a bright edge catches the light on top, and a soft sheen sweeps across now and then.
+   The same on touch screens (where the old two-part card lost its frost). */
+.glass-ticket {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  color: #fff;
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 0.26) 0%, rgb(255 255 255 / 0.08) 38%, rgb(255 255 255 / 0.04) 62%, rgb(255 255 255 / 0.12) 100%),
+    rgb(8 40 42 / 0.5);
+  border: 1px solid rgb(255 255 255 / 0.42);
+  backdrop-filter: blur(22px) saturate(1.7) brightness(0.92);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7) brightness(0.92);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / 0.65),
+    inset 0 -1px 0 rgb(255 255 255 / 0.12),
+    inset 0 0 28px rgb(255 255 255 / 0.06),
+    0 30px 60px -28px rgb(2 20 22 / 0.8),
+    0 2px 6px rgb(2 20 22 / 0.18);
+  text-shadow: 0 1px 2px rgb(2 22 24 / 0.55);
+  transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 320ms ease;
+}
+/* The light catching the top-left curve of the glass. */
+.glass-ticket::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 70% at 12% -10%, rgb(255 255 255 / 0.32), transparent 55%);
+}
+/* A soft sheen that glides across every few seconds. */
+.glass-ticket::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -60%;
+  z-index: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.16), transparent);
+  transform: translateX(0) rotate(12deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glass-ticket::after { animation: glass-sheen 7s ease-in-out 2s infinite; }
+  @media (hover: hover) {
+    .glass-ticket:hover { transform: translateY(-3px); box-shadow: inset 0 1.5px 0 rgb(255 255 255 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.14), 0 36px 70px -28px rgb(2 20 22 / 0.85); }
+  }
+}
+@keyframes glass-sheen { 0%, 70% { transform: translateX(0) rotate(12deg); } 100% { transform: translateX(420%) rotate(12deg); } }
+.glass-chip {
+  border-radius: 9999px;
+  padding: 0.3rem 0.7rem;
+  background: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.28);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.glass-chip-hot { background: rgb(232 96 15 / 0.85); border-color: rgb(255 200 150 / 0.6); }
+/* The tear line between the trip and the price, with two half-moon bites at the edges. */
+.glass-tear {
+  position: relative;
+  z-index: 1;
+  height: 0;
+  margin: 0 1.25rem;
+  border-top: 2px dashed rgb(255 255 255 / 0.45);
+}
+.glass-tear::before,
+.glass-tear::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  height: 20px;
+  width: 20px;
+  border-radius: 9999px;
+  background: rgb(8 40 42 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+}
+.glass-tear::before { left: -2.05rem; }
+.glass-tear::after { right: -2.05rem; }
+/* The glass ticket keeps its own edge and light even while a festival dresses the other cards. */
+.store-shell main .glass-ticket { border-color: rgb(255 255 255 / 0.42) !important; }
+.store-shell main .glass-ticket::before {
+  inset: 0 !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  z-index: 0 !important;
+  background: radial-gradient(120% 70% at 12% -10%, rgb(255 255 255 / 0.32), transparent 55%) !important;
+}
