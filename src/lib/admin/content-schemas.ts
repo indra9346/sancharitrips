@@ -1,3 +1,4 @@
+import { SEO_DESCRIPTION_MAX, SEO_PAGES_MAX, SEO_PATH, SEO_TITLE_MAX } from "@/lib/seo-settings";
 import { isSupabaseOrgUrl } from "@/lib/hosting";
 import { DEFAULT_MAINTENANCE, MAINTENANCE_MODES, MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE } from "@/lib/maintenance";
 import { MAX_VOICE_TEXT, SOUND_STYLES } from "@/lib/date-alerts";
@@ -37,7 +38,7 @@ import { ICON_KEYS, JOURNEY_STEP_KEYS, THEME_KEYS, TILE_COLOURS } from "@/lib/ho
 import { BANNER_PAGES, MAX_TEAM, MAX_TRIP_PHOTOS, MAX_VEHICLE_PHOTOS, isSiteMediaLink, isVideoLink, type BannerPage } from "@/lib/site-media";
 import { MAX_TICKER_LINES, MAX_TICKER_TEXT, TICKER_SPEEDS, isTickerLink } from "@/lib/ad-ticker";
 import { MAX_WELCOME_NOTE } from "@/lib/customer-accounts";
-import { cleanAdsId, cleanAdsLabel, cleanVerificationCode } from "@/lib/analytics";
+import { cleanMeasurementId, cleanAdsId, cleanAdsLabel, cleanVerificationCode } from "@/lib/analytics";
 import { cleanGoogleReviewUrl } from "@/lib/home-content";
 import { z } from "zod";
 
@@ -532,8 +533,8 @@ export const analyticsSettingsSchema = z.object({
   gaMeasurementId: z
     .string()
     .trim()
-    .transform((v) => v.toUpperCase())
-    .refine((v) => v === "" || /^G-[A-Z0-9]{6,14}$/.test(v), "Measurement ID looks like G-XXXXXXXXXX (from Google Analytics → Admin → Data streams). Leave empty to switch analytics off."),
+    .refine((v) => v === "" || cleanMeasurementId(v) !== "", "Measurement ID looks like G-XXXXXXXXXX (from Google Analytics → Admin → Data streams). Leave empty to switch analytics off.")
+    .transform((v) => cleanMeasurementId(v)),
   googleSiteVerification: z
     .string()
     .trim()
@@ -794,6 +795,14 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
   z.object({ key: z.literal("site_media"), value: siteMediaSchema }),
   z.object({ key: z.literal("developer_credit"), value: developerCreditSchema }),
   z.object({ key: z.literal("analytics"), value: analyticsSettingsSchema }),
+  z.object({
+    key: z.literal("seo"),
+    value: z.object({
+      pages: z
+        .record(z.string().regex(SEO_PATH, "Page address looks wrong"), z.object({ title: z.string().trim().max(SEO_TITLE_MAX), description: z.string().trim().max(SEO_DESCRIPTION_MAX) }))
+        .refine((p) => Object.keys(p).length <= SEO_PAGES_MAX, "Too many pages"),
+    }),
+  }),
   z.object({ key: z.literal("ad_ticker"), value: adTickerSchema }),
   z.object({ key: z.literal("festival_themes"), value: festivalSettingsSchema }),
   z.object({ key: z.literal("card_looks"), value: cardLooksSchema }),

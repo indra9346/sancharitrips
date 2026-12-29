@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { TripsCatalogClient } from "@/components/TripsCatalogClient";
+import { seoMetadata } from "@/lib/page-seo";
 import { rowTiming } from "@/lib/card-looks";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
-import { jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 // Same data and refresh rhythm as /trips: rebuilt at most every 5 minutes and right after bookings
 // or Admin edits, so seats and prices here always match the trip list.
 export const revalidate = 300;
 
-export function generateMetadata(): Metadata {
-  return pageMetadata({
-    title: "Departure Calendar: Road Trips from Bangalore",
+export async function generateMetadata(): Promise<Metadata> {
+  return seoMetadata({
+    title: "Trip Calendar: Road Trips from Bangalore",
     description: "All open dates of Sanchari Trips' small-group road trips from Bengaluru on one calendar: trips leaving each day, lowest price, seats left. Tap a date to book.",
     path: "/calendar",
   });

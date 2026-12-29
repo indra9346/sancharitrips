@@ -32,6 +32,7 @@ import { TripBookBar } from "@/components/MobileBar";
 import { NotifyMe } from "@/components/NotifyMe";
 import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
 import { TrackView } from "@/components/analytics/TrackView";
+import { seoMetadata } from "@/lib/page-seo";
 import { rupees, tripItem } from "@/lib/analytics";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
 import { formatINR } from "@/lib/currency";
@@ -58,7 +59,6 @@ import {
   clip,
   faqJsonLd,
   jsonLdText,
-  pageMetadata,
   sameTripSlug,
   tripImageAlt,
   tripJsonLd,
@@ -147,7 +147,7 @@ export async function generateMetadata({
   // title and description leave the figure out rather than print a disputed one.
   const itineraryDays = item.itinerary.length;
   const description = tripSeoDescription(trip, price.fromPaise, settings.bookingPolicy.maxGroupSize || 6, itineraryDays);
-  return pageMetadata({
+  return seoMetadata({
     // A free trip (the creator giveaway) goes by its own name, never as a bookable "Karnataka Trip".
     title: price.fromPaise > 0 ? tripSeoTitle(trip, trips.map((t) => t.trip), itineraryDays) : trip.title,
     description: price.fromPaise > 0 ? description : clip(trip.summary || description),

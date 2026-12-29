@@ -731,6 +731,7 @@ function createInitialDemoState(): DemoDatabaseState {
     siteMedia: EMPTY_SITE_MEDIA,
     developerCredit: DEFAULT_DEVELOPER_CREDIT,
     analytics: { gaMeasurementId: "", googleSiteVerification: "", bingSiteVerification: "", googleAdsId: "", googleAdsPurchaseLabel: "" },
+    seo: { pages: {} },
     adTicker: { enabled: true, speed: "normal", lines: [] },
     tripExtras: {},
     confirmedDepartures: [],

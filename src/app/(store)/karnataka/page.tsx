@@ -3,15 +3,16 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { GuideLinks, GuideNote, PlanSection, guideH2 } from "@/components/guide/GuideParts";
+import { seoMetadata } from "@/lib/page-seo";
 import { getPublishedTripsWithDetails } from "@/lib/data/repository";
 import { KARNATAKA_DISTRICTS, KARNATAKA_PLACES } from "@/lib/places/karnataka-places";
 import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
-import { ANY_DAY_LINE, BRAND_NAME, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { ANY_DAY_LINE, BRAND_NAME, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 // Live trips show at the foot of the page: same freshness as the trips page.
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
-export const metadata: Metadata = pageMetadata({ title: GUIDE_HUB.title, description: GUIDE_HUB.description, path: GUIDE_HUB.path });
+export const generateMetadata = (): Promise<Metadata> => seoMetadata({ title: GUIDE_HUB.title, description: GUIDE_HUB.description, path: GUIDE_HUB.path });
 
 /**
  * The Karnataka guide hub: every region, district and kind of place in the fact-checked place

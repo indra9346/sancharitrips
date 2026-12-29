@@ -50,6 +50,12 @@ export const PAGE_SEO = {
       // if that post is hidden or deleted.
       "Videos and stories from Sanchari Trips’ small-group road trips from Bengaluru in a six-seat car, plus practical tips such as what to pack for a day trip.",
   },
+  videos: {
+    path: "/videos",
+    title: "Karnataka Trip Videos from Bangalore",
+    description:
+      "Watch short films from Sanchari Trips road trips out of Bengaluru: coffee country, Western Ghats treks and the Karnataka coast, in one six-seat car.",
+  },
   about: {
     path: "/about",
     title: "About Us: Small-Group Karnataka Road Trips",
@@ -719,16 +725,8 @@ export function blogPostingJsonLd(post: Pick<BlogPost, "id" | "title" | "excerpt
     image,
     author: org,
     publisher: { ...org, logo: { "@type": "ImageObject", url: absoluteUrl("/brand/sanchari-logo.png") } },
-    ...(post.videoUrl && {
-      video: {
-        "@type": "VideoObject",
-        name: post.title,
-        description: post.excerpt || post.title,
-        contentUrl: absoluteUrl(post.videoUrl),
-        thumbnailUrl: image,
-        uploadDate: published,
-      },
-    }),
+    // The film itself is described on its watch page (lib/site-videos.ts), where Google can index it.
+    ...(post.videoUrl && post.posterUrl && { video: { "@id": `${absoluteUrl(`/videos/${post.id}`)}#video` } }),
   };
 }
 

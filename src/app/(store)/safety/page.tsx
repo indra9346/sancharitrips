@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { ShieldCheck, Lock, Users, BedDouble } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
+import { seoMetadata } from "@/lib/page-seo";
 import { getSiteSettings } from "@/lib/data/repository";
-import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.safety);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.safety);
 
 export default async function SafetyPage() {
   const { settings } = await getSiteSettings();

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
@@ -33,6 +34,7 @@ import {
   X,
   Palette,
   PartyPopper,
+  Search,
 } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -75,6 +77,9 @@ import type {
   WaitlistEntry,
 } from "@/lib/types";
 
+/** Loaded only when opened: it carries the list of guide pages. */
+const SeoManager = dynamic(() => import("@/components/admin/SeoManager").then((m) => m.SeoManager), { ssr: false });
+
 interface OpsData {
   bookings: AdminBookingRow[];
   departures: (PublicDepartureAvailability & { tripTitle: string })[];
@@ -110,6 +115,7 @@ type SectionKey =
   | "trips"
   | "offers"
   | "festivals"
+  | "seo"
   | "cards"
   | "creators"
   | "website"
@@ -150,6 +156,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
       { key: "creators", label: "Creators & coupons", icon: Ticket },
       { key: "trips", label: "Trips", icon: Map },
       { key: "website", label: "Text & policies", icon: FileText },
+      { key: "seo", label: "SEO & Google tag", icon: Search },
       { key: "sitemedia", label: "Pictures & videos", icon: MonitorPlay },
       { key: "blog", label: "Blog & videos", icon: Clapperboard },
       { key: "reviews", label: "Reviews", icon: Star },
@@ -600,6 +607,7 @@ function Workspace({
           {section === "creators" && <CreatorsManager refreshTick={refreshTick} role={actor.staffRole} trips={data.trips} />}
           {section === "trips" && <TripsManager editor={editor} />}
           {section === "website" && <SiteContentManager editor={editor} />}
+          {section === "seo" && <SeoManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "blog" && <BlogManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "reviews" && <ReviewsManager editor={editor} />}
           {section === "media" && <MediaLibrary refreshTick={refreshTick} storageLimitGb={(editor.content?.settings as { hosting?: { plan?: string } } | undefined)?.hosting?.plan === "pro" ? 100 : 1} canEdit={canMutate && Boolean(editor.content?.editable)} />}

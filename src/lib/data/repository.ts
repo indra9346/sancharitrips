@@ -38,6 +38,7 @@ import { travelerDetailsComplete, travelerDetailsLock } from "@/lib/traveler-det
 import { mergeBlogPosts } from "@/lib/blog";
 import { mergeDeveloperCredit } from "@/lib/developer-credit";
 import { mergeAnalyticsSettings } from "@/lib/analytics";
+import { mergeSeo } from "@/lib/seo-settings";
 import { mergeAdTicker } from "@/lib/ad-ticker";
 import { mergeCardLooks } from "@/lib/card-looks";
 import { cdnDeep } from "@/lib/media-cdn";
@@ -156,6 +157,7 @@ const loadRawSettingsLive = async (): Promise<{ settings: SiteSettings; isDemoFa
         siteMedia: mergeSiteMedia(map.get("site_media")),
         developerCredit: mergeDeveloperCredit(map.get("developer_credit")),
         analytics: mergeAnalyticsSettings(map.get("analytics")),
+        seo: mergeSeo(map.get("seo")),
         adTicker: mergeAdTicker(map.get("ad_ticker")),
         festivalThemes: mergeFestivalSettings(map.get("festival_themes")),
         cardLooks: mergeCardLooks(map.get("card_looks")),

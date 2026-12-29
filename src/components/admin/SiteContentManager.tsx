@@ -16,7 +16,7 @@ import { Notice, Panel, useAdminContent } from "@/components/admin/kit";
 import { DEFAULT_DEVELOPER_CREDIT_URL, isHttpsUrl, mergeDeveloperCredit } from "@/lib/developer-credit";
 import { MAX_TICKER_LINES, MAX_TICKER_TEXT, mergeAdTicker } from "@/lib/ad-ticker";
 import { MAX_WELCOME_NOTE } from "@/lib/customer-accounts";
-import { cleanAdsId, cleanAdsLabel, cleanVerificationCode, mergeAnalyticsSettings } from "@/lib/analytics";
+import { cleanAdsId, cleanAdsLabel, cleanMeasurementId, cleanVerificationCode, mergeAnalyticsSettings } from "@/lib/analytics";
 import type { SiteSettings } from "@/lib/types";
 
 type Editor = ReturnType<typeof useAdminContent>;
@@ -418,10 +418,10 @@ export function CustomerAccountsForm({ initial, editor, canEdit }: { initial: Si
   );
 }
 
-function AnalyticsForm({ initial, editor, canEdit }: { initial: SiteSettings["analytics"]; editor: Editor; canEdit: boolean }) {
+export function AnalyticsForm({ initial, editor, canEdit }: { initial: SiteSettings["analytics"]; editor: Editor; canEdit: boolean }) {
   const [f, setF] = useState(initial);
-  const id = f.gaMeasurementId.trim().toUpperCase();
-  const ok = id === "" || /^G-[A-Z0-9]{6,14}$/.test(id);
+  const id = cleanMeasurementId(f.gaMeasurementId);
+  const ok = f.gaMeasurementId.trim() === "" || id !== "";
   return (
     <div className="space-y-4">
       <Banner
@@ -431,8 +431,8 @@ function AnalyticsForm({ initial, editor, canEdit }: { initial: SiteSettings["an
         collapsible={false}
       />
       <TextInput
-        label="GA4 measurement ID"
-        description="Google Analytics → Admin → Data streams → your website → Measurement ID. Leave empty to keep analytics off: then nothing is loaded and nothing is sent."
+        label="Google tag (gtag) or GA4 measurement ID"
+        description="Paste the whole Google tag or just its G- ID: Google Analytics → Admin → Data streams → your website. Leave empty to keep analytics off: then nothing is loaded and nothing is sent."
         placeholder="G-XXXXXXXXXX"
         value={f.gaMeasurementId}
         isDisabled={!canEdit}
@@ -494,7 +494,7 @@ function AnalyticsForm({ initial, editor, canEdit }: { initial: SiteSettings["an
         editor={editor}
         keyName="analytics"
         value={{
-          gaMeasurementId: id,
+          gaMeasurementId: id || f.gaMeasurementId.trim(),
           googleSiteVerification: cleanVerificationCode(f.googleSiteVerification),
           bingSiteVerification: cleanVerificationCode(f.bingSiteVerification),
           googleAdsId: cleanAdsId(f.googleAdsId),

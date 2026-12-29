@@ -4,6 +4,7 @@ import { ArrowRight, CalendarDays, Car, IndianRupee, MapPin, Route, ShieldCheck,
 import { PageBanner } from "@/components/banners/PageBanner";
 import { GuideLinks } from "@/components/guide/GuideParts";
 import { TripRows } from "@/components/TripRows";
+import { seoMetadata } from "@/lib/page-seo";
 import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
 import { formatINR } from "@/lib/currency";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
@@ -15,7 +16,6 @@ import {
   liveDestinations,
   packagesPageDescription,
   pageBreadcrumb,
-  pageMetadata,
   searchName,
   tripListJsonLd,
   tripPriceInfo,
@@ -26,7 +26,7 @@ export const revalidate = 300; // edits/bookings refresh pages on demand (refres
 
 export async function generateMetadata(): Promise<Metadata> {
   const { trips } = await getPublishedTripsWithDetails();
-  return pageMetadata({
+  return seoMetadata({
     title: PAGE_SEO.packages.title,
     description: packagesPageDescription(liveDestinations(trips)),
     path: PAGE_SEO.packages.path,

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
+import { seoMetadata } from "@/lib/page-seo";
 import { rowTiming } from "@/lib/card-looks";
 import { TripsCatalogClient } from "@/components/TripsCatalogClient";
 import { PromoBanner } from "@/components/promo/PromoBanner";
 import { forPlacement, getLivePromotions } from "@/lib/data/promotions";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
-import { PAGE_SEO, jsonLdText, liveDestinations, pageBreadcrumb, pageMetadata, tripListJsonLd, tripsPageDescription } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, liveDestinations, pageBreadcrumb, tripListJsonLd, tripsPageDescription } from "@/lib/seo";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
 // (lib/revalidate.ts). Not more often: every rebuild is a paid write on the host and a database read.
@@ -15,7 +16,7 @@ export const revalidate = 300; // edits/bookings refresh pages on demand (refres
 export async function generateMetadata(): Promise<Metadata> {
   const { trips } = await getPublishedTripsWithDetails();
   // ?q=, ?mode=, ?category= and ?lang= all share this one canonical address.
-  return pageMetadata({
+  return seoMetadata({
     title: PAGE_SEO.trips.title,
     description: tripsPageDescription(liveDestinations(trips)),
     path: PAGE_SEO.trips.path,

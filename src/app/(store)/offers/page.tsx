@@ -5,14 +5,15 @@ import { PageBanner } from "@/components/banners/PageBanner";
 import { guideH2 } from "@/components/guide/GuideParts";
 import { OfferTerms, PromoCta } from "@/components/promo/PromoBanner";
 import { TripRows } from "@/components/TripRows";
+import { seoMetadata } from "@/lib/page-seo";
 import { getLivePromotions } from "@/lib/data/promotions";
 import { getPublishedTripsWithDetails } from "@/lib/data/repository";
-import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 // Offers start and end on a schedule (Admin → Offers & ads): refresh at least once a minute.
 export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
-export const metadata: Metadata = pageMetadata({
+export const generateMetadata = (): Promise<Metadata> => seoMetadata({
   title: PAGE_SEO.offers.title,
   description: PAGE_SEO.offers.description,
   path: PAGE_SEO.offers.path,

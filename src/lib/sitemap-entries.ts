@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { visiblePosts } from "@/lib/blog";
 import { GUIDE_HUB, GUIDE_PAGES, GUIDE_UPDATED_ON } from "@/lib/places/guide";
+import { absoluteUrl } from "@/lib/seo";
+import { siteVideos } from "@/lib/site-videos";
 import type { TripWithDetails } from "@/lib/types";
 import type { BlogPost } from "@/lib/blog";
 
@@ -14,6 +16,7 @@ export const STATIC_SITEMAP_ROUTES = [
   "/private-car-trips",
   "/offers",
   "/blog",
+  "/videos",
   "/about",
   "/safety",
   "/policies",
@@ -70,6 +73,8 @@ export function buildSitemap(input: {
     url: `${baseUrl}/trips/${trip.slug}`,
     changeFrequency: "weekly" as const,
     priority: 0.9,
+    // The trip's own photos, so Google Images can show them.
+    images: [...new Set([trip.heroImageUrl, ...trip.galleryUrls].filter((u) => u?.trim()))].slice(0, 8).map((u) => absoluteUrl(u)),
   }));
 
   // The Karnataka guide: its facts change only when the place list does (GUIDE_UPDATED_ON, a real day).
@@ -87,7 +92,26 @@ export function buildSitemap(input: {
     priority: 0.6,
   }));
 
-  return [...staticRoutes, ...tripRoutes, ...guideRoutes, ...blogRoutes];
+  // One watch page per video, with the details Google asks for in a video sitemap.
+  const videoRoutes = siteVideos(input.posts).map((v) => ({
+    url: `${baseUrl}/videos/${v.slug}`,
+    lastModified: new Date(`${v.uploadDate}T12:00:00Z`),
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+    videos: [
+      {
+        title: v.title,
+        description: v.description,
+        thumbnail_loc: absoluteUrl(v.poster),
+        content_loc: absoluteUrl(v.src),
+        ...(v.seconds && { duration: v.seconds }),
+        publication_date: `${v.uploadDate}T12:00:00+05:30`,
+        family_friendly: "yes" as const,
+      },
+    ],
+  }));
+
+  return [...staticRoutes, ...tripRoutes, ...guideRoutes, ...blogRoutes, ...videoRoutes];
 }
 
 const xmlEscape = (text: string) =>
@@ -103,8 +127,22 @@ export function sitemapXml(entries: MetadataRoute.Sitemap): string {
       lastmod ? `<lastmod>${xmlEscape(lastmod)}</lastmod>` : "",
       e.changeFrequency ? `<changefreq>${e.changeFrequency}</changefreq>` : "",
       typeof e.priority === "number" ? `<priority>${e.priority}</priority>` : "",
+      ...(e.images ?? []).map((src) => `<image:image><image:loc>${xmlEscape(src)}</image:loc></image:image>`),
+      ...(e.videos ?? []).map((v) =>
+        [
+          "<video:video>",
+          `<video:thumbnail_loc>${xmlEscape(v.thumbnail_loc)}</video:thumbnail_loc>`,
+          `<video:title>${xmlEscape(v.title)}</video:title>`,
+          `<video:description>${xmlEscape(v.description)}</video:description>`,
+          `<video:content_loc>${xmlEscape(String(v.content_loc))}</video:content_loc>`,
+          v.duration ? `<video:duration>${v.duration}</video:duration>` : "",
+          v.publication_date ? `<video:publication_date>${xmlEscape(String(v.publication_date))}</video:publication_date>` : "",
+          v.family_friendly ? `<video:family_friendly>${v.family_friendly}</video:family_friendly>` : "",
+          "</video:video>",
+        ].join("")
+      ),
       "</url>",
     ].join("");
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join("\n")}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n${rows.join("\n")}\n</urlset>\n`;
 }

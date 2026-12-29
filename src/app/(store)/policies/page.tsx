@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { PageBanner } from "@/components/banners/PageBanner";
+import { seoMetadata } from "@/lib/page-seo";
 import { cleanAdsId, cleanMeasurementId } from "@/lib/analytics";
 import { getSiteSettings } from "@/lib/data/repository";
-import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.policies);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.policies);
 
 export default async function PoliciesPage() {
   const { settings } = await getSiteSettings();

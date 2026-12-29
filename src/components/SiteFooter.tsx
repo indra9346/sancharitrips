@@ -80,7 +80,8 @@ export function SiteFooter({
             <li><Link href="/offers" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Offers</Link></li>
             <li><Link href="/trips?mode=private" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Book the whole car</Link></li>
             <li><Link href="/about" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">About Sanchari</Link></li>
-            <li><Link href="/blog" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Blog &amp; trip videos</Link></li>
+            <li><Link href="/blog" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Blog &amp; stories</Link></li>
+            <li><Link href="/videos" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Trip videos</Link></li>
             <li><Link href="/safety" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Safety &amp; comfort</Link></li>
             <li><Link href="/my-trips" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">My Trips</Link></li>
             <li><Link href="/booking-lookup" className="inline-flex min-h-9 items-center hover:text-white md:min-h-0">Find my booking</Link></li>

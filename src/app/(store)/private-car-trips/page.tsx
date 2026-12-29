@@ -4,15 +4,16 @@ import { ArrowRight, CalendarHeart, Route, Users } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { guideH2 } from "@/components/guide/GuideParts";
+import { seoMetadata } from "@/lib/page-seo";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
 import { isBookable } from "@/lib/departure-rules";
 import { GUIDE_HUB } from "@/lib/places/guide";
-import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 // Which dates still have the whole car free changes with every booking.
 export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
-export const metadata: Metadata = pageMetadata({
+export const generateMetadata = (): Promise<Metadata> => seoMetadata({
   title: PAGE_SEO.privateCar.title,
   description: PAGE_SEO.privateCar.description,
   path: PAGE_SEO.privateCar.path,

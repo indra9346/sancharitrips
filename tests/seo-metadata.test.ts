@@ -456,7 +456,8 @@ describe("other JSON-LD", () => {
     expect(ld.mainEntityOfPage).toMatch(/\/blog\/a-sanchari-weekend$/);
     expect(ld.author).toMatchObject({ "@type": "Organization", name: BRAND_NAME });
     expect(ld.publisher.logo.url).toMatch(/sanchari-logo\.png$/);
-    expect(ld.video).toMatchObject({ "@type": "VideoObject", contentUrl: expect.stringMatching(/\/v\.mp4$/) });
+    // The film is described in full on its own watch page; the story only points to it.
+    expect(ld.video["@id"]).toMatch(/\/videos\/a-sanchari-weekend#video$/);
   });
 });
 

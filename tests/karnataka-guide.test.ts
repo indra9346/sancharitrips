@@ -171,7 +171,7 @@ describe("guide wiring", () => {
   it("prints a valid sitemap document", () => {
     const xml = sitemapXml([...map, { url: `${BASE}/x?a=1&b=2` }]);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true);
-    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(xml).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"');
     expect(xml).toContain(`<loc>${BASE}/karnataka/kodagu</loc><lastmod>${GUIDE_UPDATED_ON}</lastmod>`);
     expect(xml).toContain("<loc>https://www.sancharitrips.com/x?a=1&amp;b=2</loc>");
     expect(xml.match(/<url>/g)).toHaveLength(map.length + 1);

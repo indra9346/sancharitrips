@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { GuideGroups, GuideLinks, GuideNote, KannadaName, PlanSection, guideH2 } from "@/components/guide/GuideParts";
+import { seoMetadata } from "@/lib/page-seo";
 import { getPublishedTripsWithDetails } from "@/lib/data/repository";
 import { GUIDE_HUB, GUIDE_PAGES, guidePage, guidePagesOfKind, tripsForPlaces, type GuidePage } from "@/lib/places/guide";
-import { NOT_FOUND_METADATA, breadcrumbJsonLd, guideListJsonLd, jsonLdText, pageMetadata } from "@/lib/seo";
+import { NOT_FOUND_METADATA, breadcrumbJsonLd, guideListJsonLd, jsonLdText } from "@/lib/seo";
 
 // Live trips (and their prices) show on these pages: same freshness as the trips page.
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
@@ -21,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const page = guidePage(slug);
   if (!page) return NOT_FOUND_METADATA;
-  return pageMetadata({ title: page.title, description: page.description, path: page.path });
+  return seoMetadata({ title: page.title, description: page.description, path: page.path });
 }
 
 /** Links to the neighbouring guide pages: the same region's districts, the other regions, the other kinds of place. */

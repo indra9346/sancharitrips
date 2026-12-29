@@ -23,7 +23,8 @@ export type EventParams = Record<string, string | number | boolean | null | unde
 /** A valid Google Ads tag ID ("AW-123456789"), or "" for anything else. */
 export function cleanAdsId(value: unknown): string {
   const id = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return /^AW-\d{6,14}$/.test(id) ? id : "";
+  if (/^AW-\d{6,14}$/.test(id)) return id;
+  return (/GTAG|GOOGLETAGMANAGER/.test(id) && /[^A-Z0-9](AW-\d{6,14})(?!\d)/.exec(id)?.[1]) || "";
 }
 
 /**
@@ -60,7 +61,9 @@ declare global {
 /** A valid GA4 measurement ID ("G-XXXXXXXXXX"), or "" for anything else. */
 export function cleanMeasurementId(value: unknown): string {
   const id = typeof value === "string" ? value.trim().toUpperCase() : "";
-  return /^G-[A-Z0-9]{6,14}$/.test(id) ? id : "";
+  if (/^G-[A-Z0-9]{6,14}$/.test(id)) return id;
+  // The owner may paste the whole Google tag (the <script> lines): only its ID is kept.
+  return (/GTAG|GOOGLETAGMANAGER/.test(id) && /[^A-Z0-9](G-[A-Z0-9]{6,14})(?![A-Z0-9])/.exec(id)?.[1]) || "";
 }
 
 /**

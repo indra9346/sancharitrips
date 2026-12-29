@@ -55,6 +55,10 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: security },
       { source: "/media/:path*", headers: longCache },
       { source: "/brand/:path*", headers: longCache },
+      // Decorative films (festival strips, banner and background loops) are not videos to search
+      // for. Google was listing them in Search Console as "Video isn't on a watch page". The real
+      // videos have their own pages (/videos/…).
+      { source: "/media/:dir(festival|journey|motion|my-trips)/:file(.*\\.mp4)", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       // Uploaded photos and videos (lib/media-cdn.ts): Vercel's CDN keeps each file for 30 days and
       // phones for 7, so Supabase sends a file about once instead of on every visit. Files get a
       // new name on every upload, so a kept copy is never out of date.

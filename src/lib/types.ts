@@ -352,6 +352,8 @@ export interface SiteSettings {
   customerAccounts: import("@/lib/customer-accounts").CustomerAccountSettings;
   /** Supabase plan, last-seen usage and renewal day (Admin → Overview → Database & hosting). */
   hosting: import("@/lib/hosting").HostingSettings;
+  /** The owner's own search titles and descriptions (Admin → SEO & Google tag). */
+  seo: import("@/lib/seo-settings").SeoSettings;
   /** Google Analytics 4 for the booking funnel (Admin → Website text → Analytics). Empty ID = nothing loaded. */
   analytics: AnalyticsSettings;
   legalDrafts: {

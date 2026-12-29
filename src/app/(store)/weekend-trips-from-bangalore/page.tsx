@@ -5,14 +5,15 @@ import { PageBanner } from "@/components/banners/PageBanner";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { GuideLinks, guideH2 } from "@/components/guide/GuideParts";
 import { TripRows } from "@/components/TripRows";
+import { seoMetadata } from "@/lib/page-seo";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
 import { GUIDE_HUB, guidePagesOfKind } from "@/lib/places/guide";
-import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata, tripListJsonLd } from "@/lib/seo";
+import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, tripListJsonLd } from "@/lib/seo";
 
 // Live trips and dates: same freshness as the trips page.
 export const revalidate = 300; // edits/bookings refresh pages on demand (refreshStorefront); 5 min also drops dates whose booking cut-off passed, so "From" prices never go stale
 
-export const metadata: Metadata = pageMetadata({
+export const generateMetadata = (): Promise<Metadata> => seoMetadata({
   title: PAGE_SEO.weekend.title,
   description: PAGE_SEO.weekend.description,
   path: PAGE_SEO.weekend.path,

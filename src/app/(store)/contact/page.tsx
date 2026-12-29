@@ -1,11 +1,12 @@
 import { Mail, MapPin, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { PageBanner } from "@/components/banners/PageBanner";
+import { seoMetadata } from "@/lib/page-seo";
 import { getSiteSettings } from "@/lib/data/repository";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
-import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.contact);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.contact);
 
 export default async function ContactPage() {
   const { settings } = await getSiteSettings();

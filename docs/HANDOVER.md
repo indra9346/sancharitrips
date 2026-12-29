@@ -39,6 +39,12 @@ This file explains what the website is, how it is built, what was done up to now
    - Badami, Pattadakal & Aihole has the two **Kabini** photos as its gallery photos.
    - Hanging name tags were switched **off** in Admin → Card designs on 22 Dec (13:02 IST) by staff.
 
+4. **SEO (29 Dec 2026).** Admin → SEO & Google tag (`SeoManager.tsx`): Google tag (paste the whole gtag or the
+   `G-` ID), ownership codes, own title/description per page (`seo` setting, `lib/seo-settings.ts`, applied by
+   `seoMetadata` in `lib/page-seo.ts`; use it instead of `pageMetadata` for public pages). Each video has a watch
+   page `/videos/<slug>` (`lib/site-videos.ts`); decorative films send `X-Robots-Tag: noindex` (next.config.ts).
+   The sitemap lists trip photos and videos. No GA4 ID is set yet (needs the owner's ID).
+
 ---
 
 ## 1. The business and the site

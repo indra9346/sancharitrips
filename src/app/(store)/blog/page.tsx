@@ -3,15 +3,16 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays, Clock } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
 import { BlogCardImage, BlogCover } from "@/components/blog/BlogCover";
+import { seoMetadata } from "@/lib/page-seo";
 import { visiblePosts, type BlogPost } from "@/lib/blog";
 import { blogCoverLink } from "@/lib/blog-link";
 import { blogPlainText } from "@/lib/blog-format";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
-import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.blog);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.blog);
 
 const DATE = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const postDate = (iso: string) => DATE.format(new Date(`${iso}T12:00:00Z`));

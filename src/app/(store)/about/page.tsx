@@ -3,11 +3,12 @@ import Link from "next/link";
 import { TeamSection } from "@/components/home/TrustSections";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import { PageCanvas } from "@/components/PageCanvas";
+import { seoMetadata } from "@/lib/page-seo";
 import { getSiteSettings } from "@/lib/data/repository";
 import { BUILT_IN_MEDIA } from "@/lib/site-media";
-import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { ANY_DAY_LINE, BRAND_NAME, PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.about);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.about);
 
 export default async function AboutPage() {
   const { settings } = await getSiteSettings();

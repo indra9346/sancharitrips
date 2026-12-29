@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { BlogCover } from "@/components/blog/BlogCover";
+import { seoMetadata } from "@/lib/page-seo";
 import { visiblePosts } from "@/lib/blog";
 import { blogCoverLink } from "@/lib/blog-link";
 import { BlogBody } from "@/components/blog/BlogBody";
@@ -10,7 +11,7 @@ import { PageCanvas } from "@/components/PageCanvas";
 import { getPublishedTripsWithDetails, getSiteSettings } from "@/lib/data/repository";
 import { GuideLinks } from "@/components/guide/GuideParts";
 import { GUIDE_HUB, guidesNamedIn } from "@/lib/places/guide";
-import { blogPostingJsonLd, blogSeoTitle, breadcrumbJsonLd, clip, jsonLdText, pageMetadata, sameTripSlug } from "@/lib/seo";
+import { blogPostingJsonLd, blogSeoTitle, breadcrumbJsonLd, clip, jsonLdText, sameTripSlug } from "@/lib/seo";
 
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // A 404 for an unknown or hidden story (a real HTTP 404 thanks to generateStaticParams above).
   if (!post) notFound();
   const published = `${post.publishedOn}T12:00:00+05:30`;
-  return pageMetadata({
+  return seoMetadata({
     ...blogSeoTitle(post.title),
     ogTitle: post.title,
     description: clip(post.excerpt || post.title),
@@ -91,6 +92,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ id: s
           </a>
         ) : (
           <BlogCover videoUrl={post.videoUrl} posterUrl={post.posterUrl} title={post.title} priority />
+        )}
+        {post.videoUrl && post.posterUrl && (
+          <Link href={`/videos/${post.id}`} className="inline-flex min-h-10 items-center text-sm font-semibold text-forest-900 underline underline-offset-2">
+            Watch the video on its own page
+          </Link>
         )}
         {post.body && <BlogBody text={post.body} />}
         {/* The heading keeps a real width (never squeezed to one letter per line, e.g. in Kannada);

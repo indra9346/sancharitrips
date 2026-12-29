@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { PageBanner } from "@/components/banners/PageBanner";
+import { seoMetadata } from "@/lib/page-seo";
 import { getSiteSettings } from "@/lib/data/repository";
-import { PAGE_SEO, faqJsonLd, hasWeekendFaq, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, faqJsonLd, hasWeekendFaq, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 /** The description mentions "do trips run only on weekends" only once a visible FAQ answers it. */
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = await getSiteSettings();
   const faqs = settings.faqs.filter((f) => f.question.trim() && f.answer.trim());
-  return pageMetadata({
+  return seoMetadata({
     title: PAGE_SEO.faqs.title,
     description: hasWeekendFaq(faqs) ? PAGE_SEO.faqs.description : PAGE_SEO.faqs.descriptionWithoutWeekendFaq,
     path: PAGE_SEO.faqs.path,

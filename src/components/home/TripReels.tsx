@@ -1,9 +1,12 @@
 "use client";
 
 import { Play } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 export interface TripReel {
+  /** Its own page: /videos/<slug>. */
+  slug?: string;
   src: string;
   poster: string;
   title: string;
@@ -104,7 +107,15 @@ function ReelCard({ reel }: { reel: TripReel }) {
           </button>
         )}
       </div>
-      <figcaption className="mt-2 px-1 text-sm font-semibold text-forest-900">{reel.title}</figcaption>
+      <figcaption className="mt-2 px-1 text-sm font-semibold text-forest-900">
+        {reel.slug ? (
+          <Link href={`/videos/${reel.slug}`} className="inline-flex min-h-10 items-center hover:text-copper-700 hover:underline">
+            {reel.title}
+          </Link>
+        ) : (
+          reel.title
+        )}
+      </figcaption>
     </figure>
   );
 }

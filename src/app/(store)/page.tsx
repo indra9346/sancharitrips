@@ -8,7 +8,8 @@ import { NextTripTicket, NoTripTicket } from "@/components/home/NextTripTicket";
 import { PhotoSection, TeamSection, TrustPromises } from "@/components/home/TrustSections";
 import { TripReels } from "@/components/home/TripReels";
 import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
-import { TRIP_REELS, tripReelsJsonLd } from "@/lib/trip-reels";
+import { seoMetadata } from "@/lib/page-seo";
+import { TRIP_REELS } from "@/lib/trip-reels";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { FestivalBanner } from "@/components/festival/FestivalBanner";
@@ -30,7 +31,7 @@ import { isOptimizableImage } from "@/lib/media";
 import { buildClickToWhatsAppUrl } from "@/lib/messaging/provider";
 import type { TripWithDetails } from "@/lib/types";
 import { getDestinationWeather } from "@/lib/weather-server";
-import { HOME_DESCRIPTION, HOME_TITLE, businessJsonLd, jsonLdText, pageMetadata, tripPriceInfo } from "@/lib/seo";
+import { HOME_DESCRIPTION, HOME_TITLE, businessJsonLd, jsonLdText, tripPriceInfo } from "@/lib/seo";
 import { visiblePosts } from "@/lib/blog";
 import type { Metadata } from "next";
 import { LiveWeatherBadge } from "@/components/living/LiveWeatherBadge";
@@ -47,7 +48,7 @@ export const revalidate = 300; // edits/bookings refresh pages on demand (refres
 
 // The one address Google should list for the home page (not ?lang=kn, not the old vercel.app link).
 // Brand first in the home title: the strongest signal for people searching "sancharitrips".
-export const metadata: Metadata = pageMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true });
+export const generateMetadata = (): Promise<Metadata> => seoMetadata({ title: HOME_TITLE, description: HOME_DESCRIPTION, path: "/", absoluteTitle: true });
 
 /** Dates a visitor can still book (not cancelled, not left yet, booking cut-off not passed). */
 const isOpen = (d: TripWithDetails["departures"][number]) => isBookable(d);
@@ -626,7 +627,6 @@ export default async function HomePage() {
       {/* Short reels from real trips: phone-feed style, play while on screen (Admin → Home page → Reels). */}
       {home.reelsSection.show && (
         <section id="reels" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-14 sm:px-6" aria-labelledby="reels-heading">
-          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdText(tripReelsJsonLd()) }} />
           <div className="mb-6 space-y-2">
             {home.reelsSection.eyebrow && <p className="text-xs font-semibold uppercase tracking-wide text-copper-700">{home.reelsSection.eyebrow}</p>}
             <h2 id="reels-heading" className="font-display text-2xl font-semibold text-forest-900 sm:text-3xl">

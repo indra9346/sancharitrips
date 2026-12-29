@@ -1,12 +1,13 @@
 import { BadgeCheck, Camera, Sparkles, Ticket } from "lucide-react";
 import type { Metadata } from "next";
 import { CreatorApplyForm } from "@/components/CreatorApplyForm";
+import { seoMetadata } from "@/lib/page-seo";
 import { followersLabel, getPublicTiers, rewardLabel } from "@/lib/data/creators";
-import { PAGE_SEO, jsonLdText, pageBreadcrumb, pageMetadata } from "@/lib/seo";
+import { PAGE_SEO, jsonLdText, pageBreadcrumb } from "@/lib/seo";
 
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
-export const metadata: Metadata = pageMetadata(PAGE_SEO.creators);
+export const generateMetadata = (): Promise<Metadata> => seoMetadata(PAGE_SEO.creators);
 
 export default async function CreatorsPage() {
   const tiers = await getPublicTiers();
