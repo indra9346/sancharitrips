@@ -2161,3 +2161,7 @@ html[data-lang="kn"] .bar-book-name { letter-spacing: 0; }
 
 /* Speed: sections below the first screen are not laid out or painted until they come near. */
 main > section.sec-route, main > section.sec-contour, main > section[class*="theme-"] { content-visibility: auto; contain-intrinsic-size: auto 720px; }
+
+/* A trip-type row on the home page waiting to load (about one card row tall). */
+.lazy-row-space { min-height: 26rem; }
+@media (min-width: 640px) { .lazy-row-space { min-height: 24rem; } }

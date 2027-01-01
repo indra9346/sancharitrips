@@ -18,6 +18,8 @@ import { PromoBanner } from "@/components/promo/PromoBanner";
 import { festivalForPage } from "@/lib/festival-theme";
 import { CardSection } from "@/components/CardSection";
 import { TripRows } from "@/components/TripRows";
+import { LazyRow } from "@/components/home/LazyRow";
+import { loadHomeRow } from "./home-rows";
 import { rowTiming } from "@/lib/card-looks";
 import { formatINR } from "@/lib/currency";
 import { DateStatus } from "@/components/DateStatus";
@@ -442,7 +444,7 @@ export default async function HomePage() {
                     {`All ${v.category.name} trips`} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
-                <TripRows trips={v.trips} section="homeTrips" label={v.category.name} limit={12} weather={weatherBySlug} soon={false} />
+                <LazyRow slugs={v.trips.map((t) => t.trip.slug)} label={v.category.name} load={loadHomeRow} />
               </div>
             </section>
           ))}
