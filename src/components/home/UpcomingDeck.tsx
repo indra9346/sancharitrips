@@ -2,7 +2,7 @@
 
 import { ArrowRight, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { latinQuery, normalize, typoDistance } from "@/lib/places/search";
 
 /** One open date of one trip, prepared on the server (home page) so the card needs no data fetch. */
@@ -191,14 +191,151 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
             ))}
           </div>
           {n > 1 && (
-            <div className="deck-dots">
-              {next.map((i, k) => (
-                <button key={i.id} type="button" aria-label={`${i.day} ${i.month}: ${i.place}`} aria-current={k === at} onClick={() => setAt(k)} className="deck-dot" data-on={k === at ? "" : undefined} />
-              ))}
-            </div>
+            <DeckWheel
+              count={n}
+              at={at}
+              label={`${next[at]?.day} ${next[at]?.month}: ${next[at]?.place}`}
+              onStep={(d) => {
+                pause();
+                setAt((a) => (a + d + n) % n);
+              }}
+            />
           )}
         </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * A small scroll wheel, like the one on a mouse, beside the trip row: roll the mouse wheel over it,
+ * or drag it up and down with a finger, and the next four dates step one by one. Its ridges turn
+ * with the finger, every step gives a light tick of vibration on phones that support it, and while
+ * it is in use the page neither scrolls nor opens a trip. Arrow keys work when it has focus.
+ */
+function DeckWheel({ count, at, label, onStep }: { count: number; at: number; label: string; onStep: (d: number) => void }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const haptic = useRef<HTMLLabelElement | null>(null);
+  const [roll, setRoll] = useState(0);
+  const stepRef = useRef(onStep);
+  stepRef.current = onStep;
+
+  // One step: the callback, the ridges move on, and a tick (Android: vibrate; iPhone: the system
+  // switch's own haptic, through a hidden switch control).
+  const tick = useCallback((d: number) => {
+    stepRef.current(d);
+    setRoll((r) => r + d * 9);
+    try {
+      if (typeof navigator.vibrate === "function") navigator.vibrate(8);
+      else haptic.current?.click();
+    } catch {
+      /* no haptics here */
+    }
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let acc = 0;
+    let last = 0;
+    // Must not be passive: the page must not scroll while the wheel turns.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      acc += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const now = performance.now();
+      if (Math.abs(acc) >= 30 && now - last > 140) {
+        tick(acc > 0 ? 1 : -1);
+        acc = 0;
+        last = now;
+      }
+    };
+    let startY = 0;
+    let moved = 0;
+    let dragging = false;
+    const onDown = (e: PointerEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragging = true;
+      startY = e.clientY;
+      moved = 0;
+      el.setPointerCapture(e.pointerId);
+      el.dataset.grab = "";
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      e.preventDefault();
+      const dy = e.clientY - startY;
+      setRoll((r) => r + (dy - moved) * 0.6);
+      moved = dy;
+      if (Math.abs(dy) >= 18) {
+        // Drag up shows the next date, like pushing a wheel forward.
+        tick(dy < 0 ? 1 : -1);
+        startY = e.clientY;
+        moved = 0;
+      }
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!dragging) return;
+      dragging = false;
+      delete el.dataset.grab;
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+    };
+    const stop = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("pointerdown", onDown);
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+    el.addEventListener("click", stop);
+    el.addEventListener("touchmove", stop, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      el.removeEventListener("click", stop);
+      el.removeEventListener("touchmove", stop);
+    };
+  }, [tick]);
+
+  return (
+    <div
+      ref={ref}
+      role="slider"
+      tabIndex={0}
+      aria-label="Scroll through the upcoming dates"
+      aria-valuemin={1}
+      aria-valuemax={count}
+      aria-valuenow={at + 1}
+      aria-valuetext={label}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+          e.preventDefault();
+          tick(1);
+        }
+        if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          tick(-1);
+        }
+      }}
+      className="deck-wheel"
+    >
+      <span className="deck-wheel-ridges" style={{ backgroundPositionY: `${roll}px` }} aria-hidden="true" />
+      <span className="deck-wheel-dots" aria-hidden="true">
+        {Array.from({ length: count }, (_, k) => (
+          <span key={k} className="deck-dot" data-on={k === at ? "" : undefined} />
+        ))}
+      </span>
+      {/* iPhone haptics: tapping a system switch gives a tick (hidden, not for reading). */}
+      <label ref={haptic} className="sr-only" aria-hidden="true">
+        {/* @ts-expect-error - "switch" is Safari's own attribute */}
+        <input type="checkbox" switch="" tabIndex={-1} />
+      </label>
+    </div>
   );
 }

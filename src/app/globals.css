@@ -2044,3 +2044,27 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
   -webkit-backdrop-filter: blur(10px) saturate(1.4);
 }
 .deck-count { color: #fff !important; text-shadow: 0 1px 2px rgb(0 0 0 / 0.4) !important; }
+
+/* The hero box's scroll wheel (UpcomingDeck → DeckWheel). */
+.deck-dots { display: none; }
+.deck-wheel {
+  position: absolute; right: 0.4rem; top: 50%; translate: 0 -50%; z-index: 3;
+  width: 1.5rem; height: calc(100% - 0.5rem); min-height: 2.9rem; border-radius: 9999px;
+  display: grid; place-items: center; overflow: hidden; cursor: ns-resize; touch-action: none; user-select: none;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.28) 50%, rgb(255 255 255 / 0.1));
+  border: 1px solid rgb(255 255 255 / 0.45);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.18), inset 0 -2px 4px rgb(255 255 255 / 0.2);
+  transition: scale 160ms ease, box-shadow 160ms ease;
+}
+.deck-wheel:hover, .deck-wheel[data-grab] { scale: 1.08; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), 0 0 0 3px rgb(245 165 36 / 0.35); }
+.deck-wheel:focus-visible { outline: 2px solid #f5a524; outline-offset: 2px; }
+.deck-wheel-ridges {
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.32) 0 1.5px, transparent 1.5px 9px);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
+  transition: background-position 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.deck-wheel[data-grab] .deck-wheel-ridges { transition: none; }
+.deck-wheel-dots { position: relative; display: flex; flex-direction: column; gap: 0.22rem; }
+.deck-row { padding-right: 2.2rem; }
