@@ -94,7 +94,7 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
   const shownItem = searching ? hits[0] : next[at];
   useEffect(() => {
     if (!shownItem) return;
-    const pick = { place: shownItem.place, href: `/trips/${shownItem.slug}?date=${shownItem.id}#book` };
+    const pick = { place: shownItem.place, href: `/trips/${shownItem.slug}?date=${shownItem.id}` };
     try {
       sessionStorage.setItem("s_pick", JSON.stringify(pick));
     } catch {

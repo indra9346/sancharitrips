@@ -49,7 +49,7 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
           {/* The main action, raised in the middle: books the trip showing in the home page's
               "Upcoming trips" box (its place is named here), or opens the calendar of dates. */}
           <Link
-            href={pick?.href ?? "/calendar"}
+            href={pick ? pick.href.replace(/#.*$/, "") : "/calendar"}
             aria-current={!pick && on("/calendar") ? "page" : undefined}
             className="bar-book"
             aria-label={pick ? `Book now: ${pick.place}` : "Book now"}
