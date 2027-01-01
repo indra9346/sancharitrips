@@ -191,7 +191,24 @@ export function HeroCinematic({
 const videoType = (src: string) => (/\.webm(\?|#|$)/i.test(src) ? "video/webm" : "video/mp4");
 
 /** Poster still with art direction: the portrait frame on phones, the wide frame from 768px. */
+/** The built-in film's stills come ready-sized (served straight from disk, no resizing wait). */
+const READY: Record<string, string> = {
+  "/media/motion/hero-loop-mobile-poster.jpg": "/media/motion/hero-loop-mobile-poster-480.webp 480w, /media/motion/hero-loop-mobile-poster-720.webp 720w",
+  "/media/motion/hero-loop-poster.jpg": "/media/motion/hero-loop-poster-1024.webp 1024w, /media/motion/hero-loop-poster-1600.webp 1600w",
+};
+
 function HeroPoster({ src, mobileSrc }: { src: string; mobileSrc?: string }) {
+  if (mobileSrc && READY[src] && READY[mobileSrc]) {
+    return (
+      <picture>
+        <source media="(min-width: 768px)" srcSet={READY[src]} sizes="100vw" type="image/webp" />
+        <source media="(max-width: 767px)" srcSet={READY[mobileSrc]} sizes="100vw" type="image/webp" />
+        {/* The page's largest picture (what Google times as "LCP"): fetch it first, never lazily. */}
+        {/* eslint-disable-next-line jsx-a11y/alt-text, @next/next/no-img-element */}
+        <img src={mobileSrc} alt="" loading="eager" fetchPriority="high" decoding="async" className={styles.heroMedia} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      </picture>
+    );
+  }
   if (!mobileSrc) {
     return <Image src={src} alt="" fill priority fetchPriority="high" sizes="100vw" className={styles.heroMedia} />;
   }
