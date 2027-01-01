@@ -11,6 +11,8 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 RUN --mount=type=secret,id=siteenv,target=/app/.env.production \
     NODE_OPTIONS=--max-old-space-size=2560 npm run build
+# Only what running the site needs (smaller image, quicker upload).
+RUN npm prune --omit=dev --no-audit --no-fund && rm -rf .next/cache
 
 FROM node:22-bookworm-slim
 WORKDIR /app

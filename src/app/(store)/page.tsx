@@ -4,7 +4,8 @@ import Link from "next/link";
 import { HeroCinematic, Reveal } from "@/components/motion";
 import { EnquiryForm } from "@/components/EnquiryForm";
 import { HomeIcon } from "@/components/home/icons";
-import { NextTripTicket, NoTripTicket } from "@/components/home/NextTripTicket";
+import { NoTripTicket } from "@/components/home/NextTripTicket";
+import { UpcomingDeck, type DeckItem } from "@/components/home/UpcomingDeck";
 import { PhotoSection, TeamSection, TrustPromises } from "@/components/home/TrustSections";
 import { TripReels } from "@/components/home/TripReels";
 import { GoogleReviewBox } from "@/components/home/GoogleReviewBox";
@@ -15,7 +16,6 @@ import type { LiveWeather } from "@/components/living/weather";
 import { FestivalBanner } from "@/components/festival/FestivalBanner";
 import { PromoBanner } from "@/components/promo/PromoBanner";
 import { festivalForPage } from "@/lib/festival-theme";
-import { RoadTripMinimap } from "@/components/three/RoadTripMinimap";
 import { CardSection } from "@/components/CardSection";
 import { TripRows } from "@/components/TripRows";
 import { rowTiming } from "@/lib/card-looks";
@@ -39,7 +39,7 @@ import { isBookable } from "@/lib/departure-rules";
 import { BUILT_IN_MEDIA, resolveHero, resolveJourney } from "@/lib/site-media";
 import { JourneyReel } from "@/components/JourneyReel";
 import { HeroJourneySteps } from "@/components/HeroJourneySteps";
-import { formatTripDates, formatTripDay } from "@/lib/trip-dates";
+import { formatTripDates, formatTripDay, formatTripLength } from "@/lib/trip-dates";
 import { nextOpenDeparture, seatSummary, splitByDate } from "@/lib/trip-facts";
 
 // Served from the CDN; rebuilt at most every 5 minutes, and immediately after bookings / admin edits
@@ -93,6 +93,40 @@ export default async function HomePage() {
   // The next trip a visitor can book: the earliest date with a seat free (the ticket on the first screen).
   const nextUp = openDates.find((x) => x.dep.seatsRemaining > 0) ?? null;
 
+  // The first card: every upcoming date with a seat free, one after another (components/home/UpcomingDeck).
+  const MONTH_NAMES = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+  const ALIASES: Record<string, string> = { chikmagalur: "chikkamagaluru", coorg: "kodagu madikeri", kodagu: "coorg madikeri", gokarna: "beach", udupi: "beach coast", hampi: "heritage ruins", dandeli: "rafting", murudeshwara: "beach temple", jog: "falls waterfall" };
+  const deckItems: DeckItem[] = openDates
+    .filter((x) => x.dep.seatsRemaining > 0)
+    .slice(0, 24)
+    .map(({ dep, trip }) => {
+      const unit = dep.priceOverridePaise ?? trip.basePricePaise;
+      const strike = strikePricePaise(trip, dep, unit);
+      const s = seatSummary(dep);
+      const [y, m, d] = dep.startDate.split("-").map(Number);
+      const weekday = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" });
+      const place = trip.destination.split(",")[0].split("/")[0].trim();
+      const base = `${trip.title} ${trip.destination} ${trip.region ?? ""} ${trip.slug.replace(/-/g, " ")} ${MONTH_NAMES[m - 1]} ${weekday} ${["Fri", "Sat", "Sun"].includes(weekday) ? "weekend" : "weekday"} ${trip.durationDays === 1 ? "one day 1 day" : ""} ${dep.departureType === "women_only" ? "women only" : ""}`.toLowerCase();
+      const extra = Object.entries(ALIASES).filter(([k]) => base.includes(k)).map(([, v]) => v).join(" ");
+      return {
+        id: dep.departureId,
+        slug: trip.slug,
+        place,
+        title: trip.title,
+        when: formatTripDates(dep.startDate, dep.endDate, { weekday: true }),
+        day: String(d),
+        month: formatTripDay(dep.startDate).replace(/^.*?(\p{L}+)\s*$/u, "$1"),
+        weekday,
+        length: formatTripLength(trip.durationDays, trip.durationNights),
+        seats: s.label,
+        tone: s.tone,
+        price: formatINR(unit),
+        strike: strike && strike > unit ? formatINR(strike) : null,
+        womenOnly: dep.departureType === "women_only",
+        find: ` ${base.replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ")} ${extra} `,
+      };
+    });
+
   // Live weather at every destination (cached 15 min), looked up while the page is built.
   const weatherPairs = await Promise.all(
     trips.map(
@@ -100,7 +134,6 @@ export default async function HomePage() {
     )
   );
   const weatherBySlug = new Map(weatherPairs);
-  const nextUnitPaise = nextUp ? nextUp.dep.priceOverridePaise ?? nextUp.trip.basePricePaise : 0;
 
   // Categories from Admin, each with its live trips. Published trips not in any category are
   // collected under "More trips", so nothing the owner publishes is ever hidden.
@@ -195,14 +228,9 @@ export default async function HomePage() {
         <HeroCinematic {...resolveHero(settings.siteMedia)} />
         <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-5 px-4 pt-5 pb-6 sm:px-6 md:grid-cols-[1.08fr_0.92fr] md:gap-y-6 md:pt-10 md:pb-8">
           <div className="max-w-xl space-y-3 [text-shadow:0_1px_3px_rgb(10_40_30/0.45)] md:space-y-5 md:self-end">
-            {/* Route minimap: beside the heading on phones, top right from md up */}
-            <RoadTripMinimap
-              labels={[nextUp?.trip.pickupCity || "Bengaluru", nextUp?.trip.destination.split(",")[0] ?? "Karnataka"]}
-              className="float-right mb-1 ml-3 w-[92px] min-[380px]:w-[108px] md:absolute md:top-8 md:right-6 md:m-0 md:w-[168px]"
-            />
             <Reveal onLoad>
               {/* The page's main heading for Google: who and what we are. A small chip; the slogan below is a styled paragraph. */}
-              <h1 className="glass inline-flex max-w-[calc(100%-6.6rem)] items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white [font-family:inherit] min-[380px]:max-w-[calc(100%-7.6rem)] md:max-w-none md:rounded-full">
+              <h1 className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white [font-family:inherit]  md:rounded-full">
                 <Compass className="h-3.5 w-3.5 shrink-0 text-saffron-500" aria-hidden="true" />
                 {home.heroChip}
               </h1>
@@ -228,24 +256,8 @@ export default async function HomePage() {
 
           {/* The next trip, as a seat ticket: on phones it sits right under the headline. */}
           <Reveal onLoad delay={220} className="flex justify-center md:col-start-2 md:row-span-2 md:row-start-1 md:items-end md:justify-end md:pt-[13.25rem]">
-            {nextUp ? (
-              <NextTripTicket
-                from={nextUp.trip.pickupCity || "Bengaluru"}
-                destination={nextUp.trip.destination.split(",")[0].trim()}
-                tripTitle={nextUp.trip.title}
-                tripSlug={nextUp.trip.slug}
-                departureId={nextUp.dep.departureId}
-                startDate={nextUp.dep.startDate}
-                endDate={nextUp.dep.endDate}
-                durationDays={nextUp.trip.durationDays}
-                durationNights={nextUp.trip.durationNights}
-                seatsRemaining={nextUp.dep.seatsRemaining}
-                maxCapacity={nextUp.dep.maxCapacity}
-                pricePaise={nextUnitPaise}
-                strikePaise={strikePricePaise(nextUp.trip, nextUp.dep, nextUnitPaise)}
-                isConfirmed={nextUp.dep.isConfirmed}
-                womenOnly={nextUp.dep.departureType === "women_only"}
-              />
+            {deckItems.length > 0 ? (
+              <UpcomingDeck items={deckItems} from={nextUp?.trip.pickupCity || "Bengaluru"} />
             ) : (
               <NoTripTicket notifyHref={home.planSection.show ? "#plan" : "/contact"} />
             )}
