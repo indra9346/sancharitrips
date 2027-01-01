@@ -2117,3 +2117,36 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
 .btn-ocean:hover { background-color: rgb(10 82 92 / 0.95) !important; filter: none; }
 /* Pale amber note boxes: lighter and clear. */
 .store-shell main .bg-saffron-500\/10 { background-color: rgb(245 165 36 / 0.08) !important; backdrop-filter: blur(8px); }
+.gcard-next { flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: #0d5f6b; }
+/* Category cards share the trip card's frame exactly (no theme wash behind them). */
+body .gcard[data-card="category"] { background-color: var(--g-bg) !important; }
+.bar-book { line-height: 1.1; }
+.bar-book-place { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 700; opacity: 0.95; animation: place-in 380ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes place-in { from { opacity: 0; translate: 0 4px; } to { opacity: 0.95; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .bar-book-place { animation: none; } }
+
+/* ───────── Phone bar "Book now": a temple gateway (gopuram), one fixed size for every place ───────── */
+a.bar-book.bar-book {
+  position: relative; display: block; width: 110px; height: 73px; margin-top: -1.15rem; padding: 0; border: 0;
+  background: none !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+  filter: drop-shadow(0 0 0 #fffefc) drop-shadow(0 -2px 0 #fffefc) drop-shadow(0 6px 10px rgb(120 40 0 / 0.35));
+  -webkit-tap-highlight-color: transparent; translate: none;
+}
+.bar-book-shape {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 40%),
+    repeating-linear-gradient(180deg, transparent 0 7px, rgb(120 40 0 / 0.13) 7px 8px) 0 0 / 100% 32px no-repeat,
+    rgb(226 98 24 / 0.94);
+  /* A curved temple tower (shikhara) with a small kalasha finial on a rounded base. Fixed 110 × 73. */
+  clip-path: path("M12 73 Q0 73 0 61 L0 37 Q0 32 5 32 L10 32 C15 19 35 10 49 8.5 L50.5 4.5 Q55 -1.5 59.5 4.5 L61 8.5 C75 10 95 19 100 32 L105 32 Q110 32 110 37 L110 61 Q110 73 98 73 Z");
+  transition: filter 150ms ease;
+}
+.bar-book:active .bar-book-shape { filter: brightness(0.92); }
+.bar-book-text {
+  position: absolute; left: 0; right: 0; bottom: 0.3rem; top: 40%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  color: #fff; text-shadow: 0 1px 0 rgb(120 40 0 / 0.3); font-size: 11px; font-weight: 800; line-height: 1.15;
+}
+.bar-book-text svg { margin-top: -1.15rem; margin-bottom: 0.15rem; }
+.bar-book .bar-book-place { display: block; width: 100%; padding: 0 0.45rem; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 700; opacity: 0.95; }

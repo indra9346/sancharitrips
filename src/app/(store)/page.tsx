@@ -264,23 +264,13 @@ export default async function HomePage() {
           </Reveal>
 
           <div className="space-y-4 md:col-start-1 md:row-start-2 md:self-start">
-            <Reveal onLoad delay={280} className="flex flex-wrap items-center gap-2.5">
-              <Link href="/trips" className="btn-sunset min-h-12 flex-1 px-5 text-sm min-[420px]:flex-none sm:px-6">
+            <Reveal onLoad delay={280} className="flex flex-wrap items-center justify-center gap-2.5">
+              {/* In the middle, easy to reach with a thumb. */}
+              <Link href="/trips" className="btn-sunset min-h-13 w-full max-w-[18rem] px-6 text-base">
                 Explore trips
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="glass inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold text-white transition hover:bg-white/20 min-[420px]:flex-none"
-                >
-                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                  WhatsApp us
-                </a>
-              )}
-              <Link href="/trips?mode=private" className="inline-flex min-h-11 w-full items-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white min-[640px]:w-auto min-[640px]:pl-1">
+              <Link href="/trips?mode=private" className="inline-flex min-h-11 w-full items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white">
                 Book the whole car for your group
               </Link>
             </Reveal>
@@ -316,24 +306,16 @@ export default async function HomePage() {
             </div>
             <CardSection layout={settings.cardLooks.layouts.homeKinds} label="Kinds of trips" timing={timing}>
               {categoryViews.map((v) => (
-                <Link
-                  key={v.category.id}
-                  data-card="category"
-                  href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`}
-                  className={`card-theme card-lift theme-${v.category.theme} group flex h-full flex-col`}
-                >
-                  <div className="relative aspect-[16/9] overflow-hidden">
+                <article key={v.category.id} data-card="category" className="gcard card-tap group">
+                  <div className="gcard-photo">
                     <Image
                       src={v.photo}
                       alt=""
                       fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      sizes="(max-width: 640px) 80vw, (max-width: 1024px) 45vw, 24vw"
                       unoptimized={!isOptimizableImage(v.photo)}
                       className="object-cover"
                     />
-                    <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[11px] font-bold text-ink-900">
-                      {v.trips.length} {v.trips.length === 1 ? "trip" : "trips"}
-                    </span>
                     {v.trips[0] && (
                       <LiveWeatherBadge
                         slug={v.trips[0].trip.slug}
@@ -344,28 +326,29 @@ export default async function HomePage() {
                       />
                     )}
                   </div>
-                  <div className="flex flex-1 flex-col gap-2 p-3.5">
-                    <h3 className="th-text font-display text-lg leading-tight font-semibold">{v.category.name}</h3>
-                    {v.category.description && <p className="line-clamp-2 text-xs leading-relaxed text-ink-900/80">{v.category.description}</p>}
-                    <ul className="flex flex-wrap gap-1.5">
+                  <div className="gcard-body">
+                    <p className="gcard-kicker">
+                      <span className="truncate">{v.trips.length === 1 ? "1 trip" : `${v.trips.length} trips`}</span>
+                    </p>
+                    <h3 className="gcard-title">
+                      <Link href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`} className="card-tap-link">
+                        {v.category.name}
+                      </Link>
+                    </h3>
+                    <ul className="gcard-facts">
                       {v.trips.slice(0, 2).map((t) => (
-                        <li key={t.trip.id} className="th-chip rounded-full px-2 py-0.5 text-[11px] font-semibold">
-                          {`${t.trip.destination.split(",")[0]}, ${t.trip.durationDays} ${t.trip.durationDays === 1 ? "day" : "days"}`}
-                        </li>
+                        <li key={t.trip.id}>{`${t.trip.destination.split(",")[0].split("/")[0].trim()} · ${t.trip.durationDays}D`}</li>
                       ))}
                     </ul>
-                    <div className="mt-auto flex flex-wrap items-end justify-between gap-1 border-t border-black/5 pt-2.5">
-                      <span className="text-sm font-bold text-ink-900">
-                        <span className="text-[11px] font-medium text-stone-600">from </span>
-                        {formatINR(v.fromPaise)}
-                        <span className="text-[11px] font-medium text-stone-600"> / seat</span>
-                      </span>
-                      <span className="th-accent text-[11px] font-semibold">
-                        {v.next ? `Next: ${formatTripDay(v.next.date)}` : "New dates soon"}
-                      </span>
+                    <div className="gcard-foot">
+                      <p className="gcard-price-box">
+                        <span className="gcard-from">from</span>
+                        <span className="gcard-price">{formatINR(v.fromPaise)}</span>
+                      </p>
+                      <span className="gcard-next">{v.next ? `Next: ${formatTripDay(v.next.date)}` : "New dates soon"}</span>
                     </div>
                   </div>
-                </Link>
+                </article>
               ))}
             </CardSection>
 

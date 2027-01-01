@@ -20,6 +20,18 @@ const isTripPage = (pathname: string) => /^\/trips\/[^/]+\/?$/.test(pathname);
 export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string | null }) {
   void _whatsappUrl; // WhatsApp stays in the floating button above the bar.
   const pathname = usePathname() ?? "";
+  const [pick, setPick] = useState<{ place: string; href: string } | null>(null);
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("s_pick");
+      if (saved) setPick(JSON.parse(saved));
+    } catch {
+      /* nothing saved */
+    }
+    const onPick = (e: Event) => setPick((e as CustomEvent<{ place: string; href: string }>).detail);
+    window.addEventListener("sanchari:pick", onPick);
+    return () => window.removeEventListener("sanchari:pick", onPick);
+  }, []);
   if (isTripPage(pathname)) return null;
   const on = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const tone = (active: boolean) => (active ? "text-copper-700" : "text-forest-900");
@@ -34,10 +46,18 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
           </Link>
         </li>
         <li className="flex items-start justify-center">
-          {/* The main action, raised in the middle: pick a date and book (the calendar of every open date). */}
-          <Link href="/calendar" aria-current={on("/calendar") ? "page" : undefined} className="bar-book">
-            <CalendarCheck className="h-5 w-5" aria-hidden="true" />
-            Book now
+          {/* The main action, raised in the middle: books the trip showing in the home page's
+              "Upcoming trips" box (its place is named here), or opens the calendar of dates. */}
+          <Link href={pick?.href ?? "/calendar"} aria-current={!pick && on("/calendar") ? "page" : undefined} className="bar-book" aria-label={pick ? `Book now: ${pick.place}` : "Book now"}>
+            {/* A temple gateway (gopuram): stepped tower, finial on top; always the same size. */}
+            <span className="bar-book-shape" aria-hidden="true" />
+            <span className="bar-book-text">
+              <CalendarCheck className="h-[18px] w-[18px]" aria-hidden="true" />
+              <span>Book now</span>
+              <span key={pick?.place ?? "-"} className="bar-book-place">
+                {pick?.place ?? "Pick a date"}
+              </span>
+            </span>
           </Link>
         </li>
         <li>

@@ -18,6 +18,9 @@ export function CardSlides({ urls: all, sizes, seed = 0 }: { urls: string[]; alt
   const urls = all.filter((u) => !broken.has(u));
   // -1 = the card's own photo (underneath) is showing.
   const [at, setAt] = useState(-1);
+  // The photo that was showing: it stays fully visible underneath until the new one has faded in
+  // over it, so nothing pale ever shows between two photos.
+  const [prev, setPrev] = useState(-1);
   const [started, setStarted] = useState(false);
   const count = urls.length;
 
@@ -33,7 +36,10 @@ export function CardSlides({ urls: all, sizes, seed = 0 }: { urls: string[]; alt
       timer = window.setTimeout(tick, every);
       if (!visible || document.hidden || el.offsetParent === null) return;
       setStarted(true);
-      setAt((i) => (i + 1 >= count ? -1 : i + 1));
+      setAt((i) => {
+        setPrev(i);
+        return i + 1 >= count ? -1 : i + 1;
+      });
     };
     const io = new IntersectionObserver(
       ([e]) => {
@@ -51,7 +57,7 @@ export function CardSlides({ urls: all, sizes, seed = 0 }: { urls: string[]; alt
 
   if (count === 0) return null;
   const shown = at >= count ? -1 : at;
-  const keep = new Set([shown, (shown + 1) % count, shown === -1 ? count - 1 : shown - 1]);
+  const keep = new Set([shown, (shown + 1) % count, prev]);
   return (
     <div ref={ref} className="card-slides pointer-events-none absolute inset-0" aria-hidden="true">
       {started &&
@@ -67,7 +73,9 @@ export function CardSlides({ urls: all, sizes, seed = 0 }: { urls: string[]; alt
               unoptimized={!isOptimizableImage(url)}
               onLoad={() => setReady((r) => (r.has(url) ? r : new Set(r).add(url)))}
               onError={() => setBroken((b) => new Set(b).add(url))}
-              className={`object-cover transition-opacity duration-1000 ease-in-out ${i === shown && ready.has(url) ? "opacity-100" : "opacity-0"}`}
+              className={`object-cover transition-opacity duration-1000 ease-in-out ${
+                i === shown && ready.has(url) ? "z-[2] opacity-100" : i === prev && shown !== -1 ? "z-[1] opacity-100" : "z-0 opacity-0"
+              }`}
             />
           ) : null
         )}

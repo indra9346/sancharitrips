@@ -26,7 +26,7 @@ export function CardSection({ layout, label, timing = null, children }: { layout
       style={{ "--pc": l.phoneCols, "--dc": l.desktopCols } as React.CSSProperties}
     >
       {MOVING.has(l.format) ? (
-        <TripRow label={label} timing={timing && l.pause ? { ...timing, pause: l.pause * 1000 } : timing}>
+        <TripRow label={label} timing={l.auto === false || !timing ? null : l.pause ? { ...timing, pause: l.pause * 1000 } : timing}>
           {children}
         </TripRow>
       ) : (

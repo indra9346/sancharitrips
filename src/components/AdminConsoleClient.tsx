@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidingRowsManager } from "@/components/admin/SlidingRowsManager";
 import dynamic from "next/dynamic";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
@@ -13,6 +14,7 @@ import {
   FileText,
   Images,
   MonitorPlay,
+  GalleryHorizontal,
   IndianRupee,
   Inbox,
   KeyRound,
@@ -120,6 +122,7 @@ type SectionKey =
   | "reviews"
   | "media"
   | "sitemedia"
+  | "sliding"
   | "upi"
   | "staff"
   | "account"
@@ -154,6 +157,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
       { key: "website", label: "Text & policies", icon: FileText },
       { key: "seo", label: "SEO & Google tag", icon: Search },
       { key: "sitemedia", label: "Pictures & videos", icon: MonitorPlay },
+      { key: "sliding", label: "Sliding rows", icon: GalleryHorizontal },
       { key: "blog", label: "Blog & videos", icon: Clapperboard },
       { key: "reviews", label: "Reviews", icon: Star },
       { key: "media", label: "Media library", icon: Images },
@@ -609,6 +613,7 @@ function Workspace({
           {section === "media" && <MediaLibrary refreshTick={refreshTick} storageLimitGb={(editor.content?.settings as { hosting?: { plan?: string } } | undefined)?.hosting?.plan === "pro" ? 100 : 1} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
+          {section === "sliding" && <SlidingRowsManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "upi" && canMutate && (
             <AdminUpiSettings
               refreshTick={refreshTick}

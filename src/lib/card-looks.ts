@@ -456,6 +456,8 @@ export interface CardLayout {
   slides: boolean;
   /** Seconds each card stays in this section's moving row; 0 = the whole site's setting. */
   pause: number;
+  /** This section's row moves by itself (Admin → Sliding rows). Visitors can always swipe it. */
+  auto: boolean;
 }
 export interface BannerLook {
   fit: (typeof PHOTO_FITS)[number];
@@ -465,7 +467,7 @@ export interface BannerLook {
   /** Darkening under the words, 0–70 %. */
   dim: number;
 }
-export const layout = (p: Partial<CardLayout> = {}): CardLayout => ({ format: "row", phoneCols: 1, desktopCols: 3, size: "medium", shape: "wide", fit: "fill", focus: "center", zoom: true, video: true, button: true, slides: true, pause: 0, ...p });
+export const layout = (p: Partial<CardLayout> = {}): CardLayout => ({ format: "row", phoneCols: 1, desktopCols: 3, size: "medium", shape: "wide", fit: "fill", focus: "center", zoom: true, video: true, button: true, slides: true, pause: 0, auto: true, ...p });
 /** Whole-site layout sets: one tap sets every section (Admin → Card designs → Layouts). */
 export const LAYOUT_SETS: Record<string, { name: string; note: string; make: () => Record<LayoutSection, CardLayout> }> = {
   rows: { name: "Moving rows", note: "Every section swipes sideways", make: () => defaultLayouts() },
@@ -553,6 +555,7 @@ export function mergeLayouts(raw: unknown): Record<LayoutSection, CardLayout> {
           video: bool(x.video, b.video),
           button: bool(x.button, b.button),
           slides: bool(x.slides, b.slides),
+          auto: bool(x.auto, b.auto),
           pause: typeof x.pause === "number" && (x.pause === 0 || (PAUSE_CHOICES as readonly number[]).includes(x.pause)) ? x.pause : b.pause,
         },
       ];

@@ -88,6 +88,19 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
     return () => window.clearInterval(t);
   }, [n, hold, searching]);
 
+  // Two-way link with the phone bar: its "Book now" names the trip showing here and books it.
+  const shownItem = searching ? hits[0] : next[at];
+  useEffect(() => {
+    if (!shownItem) return;
+    const pick = { place: shownItem.place, href: `/trips/${shownItem.slug}?date=${shownItem.id}#book` };
+    try {
+      sessionStorage.setItem("s_pick", JSON.stringify(pick));
+    } catch {
+      /* private mode */
+    }
+    window.dispatchEvent(new CustomEvent("sanchari:pick", { detail: pick }));
+  }, [shownItem]);
+
   const pause = () => {
     setHold(true);
     window.clearTimeout(release.current);

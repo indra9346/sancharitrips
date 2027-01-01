@@ -104,7 +104,9 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
       c.setAttribute("aria-hidden", "true");
       c.setAttribute("inert", "");
       c.querySelectorAll("dialog, [id]").forEach((x) => (x.tagName === "DIALOG" ? x.remove() : x.removeAttribute("id")));
-      c.querySelectorAll("video").forEach((v) => v.remove());
+      c.querySelectorAll("video, .card-slides").forEach((v) => v.remove());
+      // Copies show the card's main photo straight away (no late, pale load when they slide in).
+      c.querySelectorAll("img").forEach((im) => im.setAttribute("loading", "eager"));
       return c;
     };
     const first = real[0];
