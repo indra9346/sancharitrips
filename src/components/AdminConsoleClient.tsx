@@ -32,7 +32,6 @@ import {
   UserCog,
   Users,
   X,
-  Palette,
   PartyPopper,
   Search,
 } from "lucide-react";
@@ -53,7 +52,6 @@ import { SiteContentManager } from "@/components/admin/SiteContentManager";
 import { HostingCard } from "@/components/admin/HostingCard";
 import { DateAlertsPanel } from "@/components/admin/DateAlertsPanel";
 import { TestBookingsPanel } from "@/components/admin/TestBookingsPanel";
-import { CardLooksManager } from "@/components/admin/CardLooksManager";
 import { FestivalManager } from "@/components/admin/FestivalManager";
 import { SiteMediaManager } from "@/components/admin/SiteMediaManager";
 import { MyPasswordForm, StaffManager } from "@/components/admin/StaffManager";
@@ -116,7 +114,6 @@ type SectionKey =
   | "offers"
   | "festivals"
   | "seo"
-  | "cards"
   | "creators"
   | "website"
   | "blog"
@@ -152,7 +149,6 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
     items: [
       { key: "offers", label: "Offers & ads", icon: Megaphone },
       { key: "festivals", label: "Festival themes", icon: PartyPopper },
-      { key: "cards", label: "Card designs", icon: Palette },
       { key: "creators", label: "Creators & coupons", icon: Ticket },
       { key: "trips", label: "Trips", icon: Map },
       { key: "website", label: "Text & policies", icon: FileText },
@@ -612,7 +608,6 @@ function Workspace({
           {section === "reviews" && <ReviewsManager editor={editor} />}
           {section === "media" && <MediaLibrary refreshTick={refreshTick} storageLimitGb={(editor.content?.settings as { hosting?: { plan?: string } } | undefined)?.hosting?.plan === "pro" ? 100 : 1} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "festivals" && <FestivalManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
-          {section === "cards" && <CardLooksManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "sitemedia" && <SiteMediaManager editor={editor} canEdit={canMutate && Boolean(editor.content?.editable)} />}
           {section === "upi" && canMutate && (
             <AdminUpiSettings
