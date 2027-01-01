@@ -42,7 +42,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
       <FestivalStrip {...festival}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 xl:max-w-7xl xl:gap-3">
         {/* The logo always goes to the home page; on the home page itself it glides back to the top. */}
-        <Link
+        <Link prefetch={false}
           href="/"
           onClick={(e) => {
             setMenuOpen(false);
@@ -60,6 +60,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
             alt=""
             width={514}
             height={614}
+            sizes="48px"
             priority
             className="site-logo-mark h-11 w-auto transition-transform duration-300 group-hover:-rotate-6 min-[380px]:h-12 sm:h-[52px]"
           />
@@ -79,7 +80,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
           {NAV_LINKS.map((item, i) => {
             const active = pathname === item.href.split("?")[0] && !item.href.includes("?");
             return (
-              <Link
+              <Link prefetch={false}
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
@@ -98,7 +99,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
 
         <div className="hidden shrink-0 items-center gap-2 xl:flex">
           <LanguageToggle />
-          <Link href="/trips" className="btn-sunset nav-cta whitespace-nowrap px-5 py-2.5 text-sm">
+          <Link prefetch={false} href="/trips" className="btn-sunset nav-cta whitespace-nowrap px-5 py-2.5 text-sm">
             Grab your seat
           </Link>
         </div>
@@ -122,7 +123,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
           <ul className="flex flex-col gap-1">
             {NAV_LINKS.map((item) => (
               <li key={item.href}>
-                <Link
+                <Link prefetch={false}
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
                   className="block rounded-xl px-3 py-2.5 text-sm font-medium text-ink-900 hover:bg-lagoon-100"
@@ -132,7 +133,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
               </li>
             ))}
             <li className="pt-2">
-              <Link href="/trips" onClick={() => setMenuOpen(false)} className="btn-sunset w-full px-5 py-3 text-sm">
+              <Link prefetch={false} href="/trips" onClick={() => setMenuOpen(false)} className="btn-sunset w-full px-5 py-3 text-sm">
                 Grab your seat
               </Link>
             </li>

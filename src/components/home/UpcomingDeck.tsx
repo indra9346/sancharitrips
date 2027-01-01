@@ -41,7 +41,7 @@ const EVERY = 2600;
 
 function Row({ i }: { i: DeckItem }) {
   return (
-    <Link href={`/trips/${i.slug}?date=${i.id}#book`} className="deck-row" draggable={false}>
+    <Link prefetch={false} href={`/trips/${i.slug}?date=${i.id}#book`} className="deck-row" draggable={false}>
       <span className="deck-pill">
         <b>{i.day}</b>
         {i.month}
@@ -147,7 +147,7 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
           {hits.length === 0 ? (
             <p className="deck-empty">
               No trips match your search.{" "}
-              <Link href="/trips" className="underline underline-offset-4">
+              <Link prefetch={false} href="/trips" className="underline underline-offset-4">
                 See all trips
               </Link>
             </p>
@@ -160,7 +160,7 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
               ))}
               {hits.length > SHOW && (
                 <li>
-                  <Link href="/trips" className="deck-more">
+                  <Link prefetch={false} href="/trips" className="deck-more">
                     {`See all ${hits.length} dates`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </li>

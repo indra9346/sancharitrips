@@ -173,7 +173,7 @@ export default async function HomePage() {
   const dateCard = ({ dep, trip }: (typeof openDates)[number]) => {
     const seats = seatSummary(dep);
     return (
-        <Link
+        <Link prefetch={false}
           key={dep.departureId}
           data-card="date"
           href={`/trips/${trip.slug}?date=${dep.departureId}#book`}
@@ -266,11 +266,11 @@ export default async function HomePage() {
           <div className="space-y-2 sm:space-y-4 md:col-start-1 md:row-start-2 md:self-start">
             <Reveal onLoad delay={280} className="flex flex-wrap items-center justify-center gap-1 sm:gap-2.5">
               {/* In the middle, easy to reach with a thumb. */}
-              <Link href="/trips" className="btn-sunset min-h-11 w-full max-w-[18rem] px-6 text-base sm:min-h-13">
+              <Link prefetch={false} href="/trips" className="btn-sunset min-h-11 w-full max-w-[18rem] px-6 text-base sm:min-h-13">
                 Explore trips
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/trips?mode=private" className="inline-flex min-h-9 w-full items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white">
+              <Link prefetch={false} href="/trips?mode=private" className="inline-flex min-h-9 w-full items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white">
                 Book the whole car for your group
               </Link>
             </Reveal>
@@ -331,7 +331,7 @@ export default async function HomePage() {
                       <span className="truncate">{v.trips.length === 1 ? "1 trip" : `${v.trips.length} trips`}</span>
                     </p>
                     <h3 className="gcard-title">
-                      <Link href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`} className="card-tap-link">
+                      <Link prefetch={false} href={v.category.id === "more" ? "/trips" : `/trips?category=${encodeURIComponent(v.category.id)}`} className="card-tap-link">
                         {v.category.name}
                       </Link>
                     </h3>
@@ -368,7 +368,7 @@ export default async function HomePage() {
                   );
                   const cls = `tile tile-${c.colour} card-lift flex flex-col items-start gap-2 p-4 sm:flex-row sm:gap-3`;
                   return c.href ? (
-                    <Link key={c.title} data-card="info" href={c.href} className={cls}>
+                    <Link prefetch={false} key={c.title} data-card="info" href={c.href} className={cls}>
                       {inner}
                     </Link>
                   ) : (
@@ -399,23 +399,23 @@ export default async function HomePage() {
                 </p>
               )}
             </div>
-            <Link href="/trips" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
+            <Link prefetch={false} href="/trips" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
               Filter all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
           <TripRows trips={trips} section="homeTrips" label="Upcoming trips" limit={12} weather={weatherBySlug} />
           <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1">
-            <Link href="/trips" className="btn-ocean min-h-11 px-5 text-sm">
+            <Link prefetch={false} href="/trips" className="btn-ocean min-h-11 px-5 text-sm">
               View all trips <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link href="/calendar" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+            <Link prefetch={false} href="/calendar" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
               Departure calendar <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-            <Link href="/karnataka-tour-packages" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+            <Link prefetch={false} href="/karnataka-tour-packages" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
               Karnataka tour packages <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             {hasStories && (
-              <Link href="/blog" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
+              <Link prefetch={false} href="/blog" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-forest-900 hover:text-copper-700">
                 Latest stories <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             )}
@@ -438,7 +438,7 @@ export default async function HomePage() {
                     </h2>
                     {v.category.description && <p className="max-w-2xl text-sm text-stone-600">{v.category.description}</p>}
                   </div>
-                  <Link href={`/trips?category=${encodeURIComponent(v.category.id)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
+                  <Link prefetch={false} href={`/trips?category=${encodeURIComponent(v.category.id)}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-forest-900 px-4 text-sm font-semibold text-forest-900 hover:bg-forest-900 hover:text-cream-50">
                     {`All ${v.category.name} trips`} <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
@@ -486,7 +486,7 @@ export default async function HomePage() {
                 <h3 className="font-display text-lg font-semibold text-ink-900">{item.title}</h3>
                 {item.body && <p className="text-sm leading-relaxed text-ink-900/75">{item.body}</p>}
                 {item.href && (
-                  <Link href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
+                  <Link prefetch={false} href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
                     Learn more <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 )}
@@ -512,7 +512,7 @@ export default async function HomePage() {
                   <p className="font-display text-xl leading-snug font-semibold text-peach-100 sm:text-2xl">{home.beyondSection.tagline}</p>
                 )}
                 {home.beyondSection.buttonLabel && (
-                  <Link href={home.planSection.show ? "#plan" : "/contact"} className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:bg-white/20">
+                  <Link prefetch={false} href={home.planSection.show ? "#plan" : "/contact"} className="glass inline-flex min-h-12 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:bg-white/20">
                     {home.beyondSection.buttonLabel}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
@@ -529,7 +529,7 @@ export default async function HomePage() {
                     <h3 className="font-display text-lg font-semibold text-ink-900">{item.title}</h3>
                     {item.body && <p className="text-sm leading-relaxed text-ink-900/75">{item.body}</p>}
                     {item.href && (
-                      <Link href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
+                      <Link prefetch={false} href={item.href} className="card-tap-link tile-num inline-flex min-h-9 items-center gap-1 text-xs font-semibold">
                         Learn more <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     )}
@@ -592,10 +592,10 @@ export default async function HomePage() {
               <SectionHead text={{ ...home.safetySection, body: "" }} light />
               {home.safetySection.body && <p className="text-sm leading-relaxed text-white/85">{home.safetySection.body}</p>}
               <div className="flex flex-wrap gap-3 pt-2">
-                <Link href="/safety" className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-forest-900 hover:bg-lagoon-100">
+                <Link prefetch={false} href="/safety" className="inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-semibold text-forest-900 hover:bg-lagoon-100">
                   Read safety &amp; comfort standards
                 </Link>
-                <Link href="/policies" className="glass inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white hover:bg-white/20">
+                <Link prefetch={false} href="/policies" className="glass inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold text-white hover:bg-white/20">
                   View policies
                 </Link>
               </div>

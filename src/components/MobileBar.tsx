@@ -40,7 +40,7 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
     <nav aria-label="Quick actions" data-mobile-bar-root="" className={BAR}>
       <ul className="mx-auto grid max-w-xl grid-cols-3">
         <li>
-          <Link href="/trips" aria-current={on("/trips") ? "page" : undefined} className={`${TAB} ${tone(on("/trips"))}`}>
+          <Link prefetch={false} href="/trips" aria-current={on("/trips") ? "page" : undefined} className={`${TAB} ${tone(on("/trips"))}`}>
             <Compass className="h-5 w-5" aria-hidden="true" />
             Explore
           </Link>
@@ -48,7 +48,7 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
         <li className="relative">
           {/* The main action, raised in the middle: books the trip showing in the home page's
               "Upcoming trips" box (its place is named here), or opens the calendar of dates. */}
-          <Link
+          <Link prefetch={false}
             href={pick ? pick.href.replace(/#.*$/, "") : "/calendar"}
             aria-current={!pick && on("/calendar") ? "page" : undefined}
             className="bar-book"
@@ -59,7 +59,7 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
           </Link>
         </li>
         <li>
-          <Link href="/my-trips" aria-current={on("/my-trips") ? "page" : undefined} className={`${TAB} ${tone(on("/my-trips"))}`}>
+          <Link prefetch={false} href="/my-trips" aria-current={on("/my-trips") ? "page" : undefined} className={`${TAB} ${tone(on("/my-trips"))}`}>
             <Ticket className="h-5 w-5" aria-hidden="true" />
             My Trips
           </Link>
