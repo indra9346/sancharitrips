@@ -344,25 +344,16 @@ export default async function HomePage() {
                       />
                     )}
                   </div>
-                  <div className="flex flex-1 flex-col gap-2.5 p-4">
-                    <h3 className="th-text font-display text-xl leading-tight font-semibold">{v.category.name}</h3>
-                    {v.category.description && <p className="text-xs leading-relaxed text-ink-900/80">{v.category.description}</p>}
+                  <div className="flex flex-1 flex-col gap-2 p-3.5">
+                    <h3 className="th-text font-display text-lg leading-tight font-semibold">{v.category.name}</h3>
+                    {v.category.description && <p className="line-clamp-2 text-xs leading-relaxed text-ink-900/80">{v.category.description}</p>}
                     <ul className="flex flex-wrap gap-1.5">
-                      {v.trips.slice(0, 3).map((t) => (
+                      {v.trips.slice(0, 2).map((t) => (
                         <li key={t.trip.id} className="th-chip rounded-full px-2 py-0.5 text-[11px] font-semibold">
                           {`${t.trip.destination.split(",")[0]}, ${t.trip.durationDays} ${t.trip.durationDays === 1 ? "day" : "days"}`}
                         </li>
                       ))}
                     </ul>
-                    {v.trips[0] && (
-                      <LiveWeatherBadge
-                        slug={v.trips[0].trip.slug}
-                        region={v.trips[0].trip.region}
-                        initial={v.weather}
-                        variant="now"
-                        className="th-text flex items-start gap-1 text-[11px] font-semibold"
-                      />
-                    )}
                     <div className="mt-auto flex flex-wrap items-end justify-between gap-1 border-t border-black/5 pt-2.5">
                       <span className="text-sm font-bold text-ink-900">
                         <span className="text-[11px] font-medium text-stone-600">from </span>

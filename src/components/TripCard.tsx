@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, CalendarDays, Car, Check, Mountain } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { TripQuickView } from "@/components/TripQuickView";
@@ -74,21 +74,43 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           <span className="soon-ribbon" aria-hidden="true">
             Re-opening soon
           </span>
-        ) : (
-          seats && <span className={`pin-seats pin-seats-${seats.tone}`}>{seats.tone === "full" ? "Waitlist open" : seats.label}</span>
-        )}
+        ) : null}
         {strikePaise != null && strikePaise > fromPaise && <span className="pin-off">{`${Math.round((1 - fromPaise / strikePaise) * 100)}% off`}</span>}
       </div>
 
       <div className="gcard-body">
-        <h3 className="gcard-title">{trip.title}</h3>
-        <p className="gcard-meta">
-          <span>{when}</span>
-          <span className="gcard-price">{formatINR(fromPaise)}</span>
+        <p className="gcard-kicker">
+          <span className="truncate">{place}</span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{`${trip.durationDays}D/${trip.durationNights}N`}</span>
         </p>
-        <Link href={tripHref} className="card-tap-link gcard-more">
-          View details
-        </Link>
+        <h3 className="gcard-title">{trip.title}</h3>
+        <ul className="gcard-facts">
+          <li>
+            <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+            {when}
+          </li>
+          <li>
+            <Mountain className="h-3.5 w-3.5" aria-hidden="true" />
+            {trip.difficulty}
+          </li>
+          {wholeCar && (
+            <li>
+              <Car className="h-3.5 w-3.5" aria-hidden="true" />
+              Whole car
+            </li>
+          )}
+        </ul>
+        <div className="gcard-foot">
+          <p className="gcard-price-box">
+            <span className="gcard-from">from</span>
+            <span className="gcard-price">{formatINR(fromPaise)}</span>
+            {strikePaise != null && strikePaise > fromPaise && <s className="gcard-strike">{formatINR(strikePaise)}</s>}
+          </p>
+          <Link href={tripHref} className="card-tap-link gcard-more">
+            View details
+          </Link>
+        </div>
       </div>
 
       <TripQuickView slug={trip.slug} title={trip.title}>

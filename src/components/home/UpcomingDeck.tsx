@@ -49,7 +49,7 @@ function Row({ i }: { i: DeckItem }) {
           {i.place}
         </span>
         <span className="deck-meta">
-          {i.length} · <span className={i.tone === "few" ? "deck-hot" : ""}>{i.seats}</span>
+          {i.length} · {i.weekday}
         </span>
       </span>
       <span className="deck-hit-price">{i.price}</span>
@@ -60,7 +60,7 @@ function Row({ i }: { i: DeckItem }) {
 
 /**
  * The home page's first card: a search box, and under it one slim box the same size that shows the
- * next four trip dates one after another (date, trip, place, seats, price), changing every 2.6 s.
+ * next four trip dates one after another (date, trip, place, length, price), changing every 2.6 s.
  * It waits while a visitor points at it, touches it or tabs into it, never moves for visitors who
  * asked for less motion, and can be swiped or stepped with the dots. Typing lists the matching dates
  * (by trip, place, region or month; typos and Kannada script work); Enter opens the first.

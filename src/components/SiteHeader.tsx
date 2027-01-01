@@ -52,7 +52,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
               window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
             }
           }}
-          className="fest-plate group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
+          className="site-logo fest-plate group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
           aria-label="Sanchari Micro Trips — home"
         >
           <Image
@@ -61,7 +61,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
             width={44}
             height={44}
             priority
-            className="h-10 w-10 transition-transform duration-300 group-hover:-rotate-6 min-[360px]:h-11 min-[360px]:w-11"
+            className="site-logo-mark h-10 w-10 transition-transform duration-300 group-hover:-rotate-6 min-[360px]:h-11 min-[360px]:w-11"
           />
           {/* The logo's own lettering (the official artwork, not typed text). */}
           <Image
@@ -71,7 +71,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
             height={38}
             priority
             data-no-translate
-            className="h-[30px] w-auto min-[360px]:h-[34px] sm:h-9"
+            className="site-logo-word h-[30px] w-auto min-[360px]:h-[34px] sm:h-9"
           />
         </Link>
 

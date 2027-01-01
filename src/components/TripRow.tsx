@@ -12,24 +12,24 @@ import type { RowTiming } from "@/lib/card-looks";
  * touches it, scrolls it or tabs into it, while it is off screen or the tab is hidden, and never
  * moves for visitors who asked for less motion. It can always be swiped, dragged or stepped.
  *
- * The cards are the row's own children (no wrapper), so each card keeps its place for the
- * colours of Admin → Card designs.
+ * The cards are the row's own children (no wrapper). The row loops endlessly (see `settle`).
  */
+const isClone = (k: Element) => k.hasAttribute("data-clone");
+
 export function TripRow({ children, label, timing = null }: { children: React.ReactNode; label: string; timing?: RowTiming | null }) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [at, setAt] = useState(0);
-  const atRef = useRef(0);
-  atRef.current = at;
   const [count, setCount] = useState(0);
   const [fits, setFits] = useState(true);
   const [paused, setPaused] = useState(false);
   const anim = useRef(0);
   const waitUntil = useRef(0);
+  /** The card in place right now (it may be one of the copies at the ends). */
+  const current = useRef<HTMLElement | null>(null);
+  const touching = useRef(false);
 
-  /** Where the row must scroll to put card `i` in its place (centre on phones, left edge on computers). */
-  const stopOf = useCallback((el: HTMLDivElement, i: number) => {
-    const c = el.children[i] as HTMLElement | undefined;
-    if (!c) return 0;
+  /** Where the row must scroll to put a card in its place (centre on phones, left edge on computers). */
+  const stopOf = useCallback((el: HTMLDivElement, c: HTMLElement) => {
     const box = el.getBoundingClientRect();
     const r = c.getBoundingClientRect();
     const centre = getComputedStyle(c).scrollSnapAlign.includes("center");
@@ -38,15 +38,34 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
     return Math.max(0, Math.min(el.scrollWidth - el.clientWidth, x));
   }, []);
 
+  /**
+   * Endless loop: the row carries a few copies of its last cards before the first and of its first
+   * cards after the last. When a copy comes to rest in place, the row jumps, invisibly, to the real
+   * card it copies, so it can keep going the same way for ever.
+   */
+  const settle = useCallback(() => {
+    const el = ref.current;
+    const c = current.current;
+    if (!el || !c || !isClone(c) || touching.current || el.dataset.gliding !== undefined) return;
+    const twin = [...el.children].filter((k) => !isClone(k))[Number(c.dataset.of)] as HTMLElement | undefined;
+    if (!twin) return;
+    el.dataset.gliding = "";
+    el.scrollLeft += twin.offsetLeft - c.offsetLeft;
+    current.current = twin;
+    requestAnimationFrame(() => delete el.dataset.gliding);
+  }, []);
+
   const slideTo = useCallback(
-    (i: number) => {
+    (c: HTMLElement | null | undefined) => {
       const el = ref.current;
-      if (!el) return;
-      const to = stopOf(el, i);
+      if (!el || !c) return;
+      const to = stopOf(el, c);
       const from = el.scrollLeft;
       const glide = timing?.glide ?? 480;
+      current.current = c;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         el.scrollLeft = to;
+        settle();
         return;
       }
       const start = performance.now();
@@ -57,54 +76,99 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
         // Ease out: moves at once, then settles softly.
         el.scrollLeft = from + (to - from) * (1 - (1 - p) ** 4);
         if (p < 1) anim.current = requestAnimationFrame(frame);
-        else delete el.dataset.gliding;
+        else {
+          delete el.dataset.gliding;
+          settle();
+        }
       };
       anim.current = requestAnimationFrame(frame);
     },
-    [stopOf, timing?.glide]
+    [stopOf, settle, timing?.glide]
   );
 
-  // Which card is in place, and how far each card is from it (smaller and softer at the sides).
+  // The copies at both ends (made again whenever the cards change).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.querySelectorAll(":scope > [data-clone]").forEach((k) => k.remove());
+    const real = [...el.children] as HTMLElement[];
+    setCount(real.length);
+    const overflow = el.scrollWidth - el.clientWidth > 8;
+    setFits(!overflow);
+    if (real.length < 2 || !overflow) return;
+    const n = Math.min(real.length, 5);
+    const copy = (k: HTMLElement, i: number) => {
+      const c = k.cloneNode(true) as HTMLElement;
+      c.setAttribute("data-clone", "");
+      c.dataset.of = String(i);
+      c.setAttribute("aria-hidden", "true");
+      c.setAttribute("inert", "");
+      c.querySelectorAll("dialog, [id]").forEach((x) => (x.tagName === "DIALOG" ? x.remove() : x.removeAttribute("id")));
+      c.querySelectorAll("video").forEach((v) => v.remove());
+      return c;
+    };
+    const first = real[0];
+    real.slice(-n).forEach((k, j) => el.insertBefore(copy(k, real.length - n + j), first));
+    real.slice(0, n).forEach((k, i) => el.appendChild(copy(k, i)));
+    el.dataset.gliding = "";
+    el.scrollLeft = stopOf(el, first);
+    current.current = first;
+    requestAnimationFrame(() => delete el.dataset.gliding);
+    return () => el.querySelectorAll(":scope > [data-clone]").forEach((k) => k.remove());
+  }, [children, stopOf]);
+
+  // Which card is in place, and how far each card is from it (the side cards sit smaller, behind).
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     let raf = 0;
+    let rest = 0;
     const measure = () => {
       raf = 0;
       const kids = [...el.children] as HTMLElement[];
-      setCount(kids.length);
-      setFits(el.scrollWidth - el.clientWidth < 8);
       const box = el.getBoundingClientRect();
       const centre = box.left + box.width / 2;
-      let best = 0;
+      const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
+      let best: HTMLElement | null = null;
       let bestD = Infinity;
-      kids.forEach((k, i) => {
+      kids.forEach((k) => {
         const r = k.getBoundingClientRect();
         const d = Math.abs(r.left + r.width / 2 - centre) / Math.max(1, r.width);
-        k.style.setProperty("--near", String(Math.min(1.2, d).toFixed(3)));
-        const edge = getComputedStyle(k).scrollSnapAlign.includes("center") ? d : Math.abs(r.left - box.left - (parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0));
+        k.style.setProperty("--near", Math.min(1.2, d).toFixed(3));
+        k.style.zIndex = String(50 - Math.round(d * 10));
+        const edge = getComputedStyle(k).scrollSnapAlign.includes("center") ? d : Math.abs(r.left - box.left - pad);
         if (edge < bestD) {
           bestD = edge;
-          best = i;
+          best = k;
         }
       });
-      if (el.scrollLeft >= el.scrollWidth - el.clientWidth - 4 && !getComputedStyle(kids[0] ?? el).scrollSnapAlign.includes("center")) best = kids.length - 1;
-      setAt(best);
+      if (!best) return;
+      const b = best as HTMLElement;
+      if (el.dataset.gliding === undefined || !current.current) current.current = b;
+      const real = kids.filter((k) => !isClone(k));
+      setAt(isClone(b) ? Number(b.dataset.of) : Math.max(0, real.indexOf(b)));
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(measure);
+      window.clearTimeout(rest);
+      rest = window.setTimeout(settle, 160);
+    };
+    const onResize = () => {
+      if (current.current) el.scrollLeft = stopOf(el, current.current);
+      onScroll();
     };
     measure();
     el.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(rest);
       el.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
     };
-  }, [children]);
+  }, [children, settle, stopOf]);
 
-  // Moves by itself, one card at a time.
+  // Moves by itself, one card at a time, always forwards (the loop never runs back).
   useEffect(() => {
     const el = ref.current;
     if (!el || !timing || timing.pause <= 0 || paused) return;
@@ -114,14 +178,9 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
     const seen = new IntersectionObserver(([e]) => (visible = Boolean(e?.isIntersecting)), { threshold: 0.35 });
     seen.observe(el);
     const timer = window.setInterval(() => {
-      if (!visible || pointing || reduce.matches || document.hidden || performance.now() < waitUntil.current || el.contains(document.activeElement)) return;
+      if (!visible || pointing || touching.current || reduce.matches || document.hidden || performance.now() < waitUntil.current || el.contains(document.activeElement)) return;
       if (el.scrollWidth - el.clientWidth < 8) return;
-      const kids = el.children.length;
-      const atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 4;
-      const next = atEnd || atRef.current + 1 >= kids ? 0 : atRef.current + 1;
-      atRef.current = next;
-      setAt(next);
-      slideTo(next);
+      slideTo((current.current?.nextElementSibling as HTMLElement | null) ?? (el.firstElementChild as HTMLElement | null));
     }, timing.pause);
     const enter = (e: PointerEvent) => {
       if (e.pointerType === "mouse") pointing = true;
@@ -139,6 +198,25 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
       el.removeEventListener("pointerleave", leave);
     };
   }, [timing, paused, slideTo]);
+
+  // A finger on the row: no loop jump and no moving by itself until it lifts.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const down = () => (touching.current = true);
+    const up = () => {
+      touching.current = false;
+      window.setTimeout(settle, 400);
+    };
+    el.addEventListener("touchstart", down, { passive: true });
+    el.addEventListener("touchend", up, { passive: true });
+    el.addEventListener("touchcancel", up, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", down);
+      el.removeEventListener("touchend", up);
+      el.removeEventListener("touchcancel", up);
+    };
+  }, [settle]);
 
   // A visitor's own swipe or scroll always wins over a slide in progress.
   useEffect(() => {
@@ -218,9 +296,10 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
 
   const step = (d: number) => {
     waitUntil.current = performance.now() + 4000;
-    const next = (at + d + count) % Math.max(1, count);
-    setAt(next);
-    slideTo(next);
+    const c = current.current;
+    const el = ref.current;
+    if (!el || !c) return;
+    slideTo((d > 0 ? c.nextElementSibling : c.previousElementSibling) as HTMLElement | null);
   };
 
   return (

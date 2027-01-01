@@ -10,6 +10,7 @@ import { EARLY_LANG_SCRIPT, LanguageProvider } from "@/components/i18n/LanguageP
 import type { ChatAssistantConfig } from "@/components/assistant/chat-config";
 import { BookingPauseProvider } from "@/components/maintenance/BookingPause";
 import { MaintenanceNotice } from "@/components/maintenance/MaintenanceNotice";
+import { IntroReveal, INTRO_SCRIPT } from "@/components/motion/IntroReveal";
 import { NavProgress } from "@/components/motion/NavProgress";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 import { PromoPopup } from "@/components/promo/PromoPopup";
@@ -91,6 +92,9 @@ export default async function StoreLayout({ children }: { children: React.ReactN
     <div className="store-shell flex min-h-screen flex-col" data-tags={settings.cardLooks.tags.show ? undefined : "off"} data-tag-swing={settings.cardLooks.tags.swing ? undefined : "off"} data-motion={settings.cardLooks.motion.sections} data-pages={settings.cardLooks.motion.pages ? undefined : "still"}>
       {/* Kannada visitors: mark the page before it paints, so English never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: EARLY_LANG_SCRIPT }} />
+      <IntroReveal />
+      {/* Decides before the first paint whether the opening logo plays (once per visit). */}
+      <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
       {cardCss && <style dangerouslySetInnerHTML={{ __html: cardCss }} />}
       <a
         href="#main-content"
