@@ -1,5 +1,7 @@
 "use client";
 
+import { preload } from "react-dom";
+
 import Image, { getImageProps } from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./motion.module.css";
@@ -199,6 +201,9 @@ const READY: Record<string, string> = {
 
 function HeroPoster({ src, mobileSrc }: { src: string; mobileSrc?: string }) {
   if (mobileSrc && READY[src] && READY[mobileSrc]) {
+    // Ask for the right still in the page's <head>, before the browser has read the rest of the page.
+    preload(mobileSrc, { as: "image", fetchPriority: "high", imageSrcSet: READY[mobileSrc], imageSizes: "100vw", media: "(max-width: 767px)" });
+    preload(src, { as: "image", fetchPriority: "high", imageSrcSet: READY[src], imageSizes: "100vw", media: "(min-width: 768px)" });
     return (
       <picture>
         <source media="(min-width: 768px)" srcSet={READY[src]} sizes="100vw" type="image/webp" />
