@@ -1,6 +1,6 @@
 # Sanchari Trips — Handover for the next agent or developer
 
-Written 23 December 2026. Read this first, then `AGENTS.md` (Next.js 16 rules) and `README.md`.
+Written 23 December 2026, updated 1 January 2027 (move to AWS). Read this first, then `AGENTS.md` (Next.js 16 rules) and `README.md`.
 This file explains what the website is, how it is built, what was done up to now, what is
 **unfinished or blocked**, and exactly how to continue safely.
 
@@ -8,29 +8,26 @@ This file explains what the website is, how it is built, what was done up to now
 
 ## 0. Read first: what is urgent right now
 
-1. **Supabase is blocked (since 23 Dec 2026, morning IST).** Every database request answers
-   `402 "Service for this project is restricted … exceed_cached_egress_quota"`. The free plan's
-   5 GB "cached egress" (files sent out: photos, videos, GIFs) ran out.
-   - Effect: bookings, payments, My Trips sign-in, enquiry and "Notify me" forms, and Admin do
-     not work. Visitors still see pages from Vercel's saved copies (frozen as last built).
-   - Fix (owner only, it is billing): Supabase dashboard → organisation → Billing → upgrade to
-     **Pro** ($25/month, 250 GB egress). The spend cap exists only on Pro; turning it off removes
-     the hard stop. On the Free plan there is no spend cap to remove.
-   - Check from a terminal (read only): request `GET {NEXT_PUBLIC_SUPABASE_URL}/rest/v1/trips?select=slug&limit=1`
-     with the anon key: `402` = still blocked, `200` = back.
-2. **Maintenance mode is on, by itself, while Supabase does not answer** (23 Dec 2026).
-   - `src/lib/maintenance.ts` + `src/components/maintenance/`: a small strip under the menu ("Site under
-     maintenance", days left), trips stay open to browse, the booking form becomes "Book on WhatsApp"
-     (date, seats, pick-up, total written into the message; nothing is saved), enquiry forms become a
-     WhatsApp card, `/api/bookings/hold` answers 503. Controls: Admin → Overview → Database & hosting →
-     Maintenance notice (automatic / show now / never, heading, message, "back by" day, pause booking).
-   - Trips come from Supabase → Vercel Blob backup → `src/lib/data/recovered.json` (the 31 real trips,
-     read back from the live pages on 23 Dec; photos in `public/recovered`). The last one is only used
-     until the Blob backup has saved once. The owner's policy, FAQ, blog and home page wording was not
-     recoverable: defaults or a "back after the upgrade" line show until Supabase returns.
-   - When Supabase answers `200`: pages rebuild within 5 minutes and the strip leaves by itself. Check the
-     home page, a trip page, a booking, and that "Automatic backup" shows "saved …" in Admin. Add any
-     WhatsApp bookings taken meanwhile by hand, so their seats are not sold twice.
+1. **Hosting moved to AWS (1 Jan 2027).** Supabase cloud (cached-egress quota) and Vercel Hobby
+   (Fluid Active CPU) both blocked the site; neither takes UPI. The website **and** a self-hosted
+   Supabase now run on one AWS Lightsail server in Mumbai (15.252.150.254), paid by UPI.
+   Everything (server, services, addresses, secrets' locations, update and backup commands) is in
+   **`deploy/aws/README.md`**. Publishing is no longer `git push`: after pushing, run
+   `sh /opt/sanchari-site/update-site.sh` on the server.
+   - **Owner: upgrade the AWS account to a paid plan before 1 Jul 2027** (free-plan accounts are
+     closed when the plan ends). Cost after the $100 credit: about $12 + GST per month.
+   - **Owner: turn on auto-renew for sancharitrips.com at GoDaddy** (it was off on 1 Jan 2027).
+   - Data is the Supabase backup of 30 Dec 2026 (nothing could change after that while blocked).
+   - Vercel projects (`indras-projects-9e694cd4/sancharitrips`, `sanchari6`) and the Vercel Blob
+     backup are no longer in use; the domain no longer points at Vercel. The Blob backup code does
+     nothing without `BLOB_READ_WRITE_TOKEN` (not set on the server); the nightly server backup
+     replaces it.
+2. **Maintenance mode** (`src/lib/maintenance.ts`, `src/components/maintenance/`) still switches on by
+   itself if the database stops answering: a strip under the menu, booking over WhatsApp, enquiry forms
+   become a WhatsApp card, `/api/bookings/hold` answers 503. Controls: Admin → Overview → Database &
+   hosting → Maintenance notice. Fallback trips: `src/lib/data/recovered.json` (31 trips, photos in
+   `public/recovered`). Admin's "Database & hosting" card still talks about Supabase cloud and Vercel
+   (org link, usage); it does not know about the AWS server.
 3. **Data the owner should fix in Admin** (found, not changed by the agent):
    - Udupi 24–25 Dec 2026 is a *private whole-car* date (`private_charter`), but the home "Next
      trip" card offers it as "6 seats open". Decide the date type in Admin → Dates & seats.
@@ -61,9 +58,9 @@ This file explains what the website is, how it is built, what was done up to now
 | Part | What | Where |
 | --- | --- | --- |
 | App | Next.js **16.4.6** App Router, React 19.3, TypeScript, Tailwind 4, Zod 4 | this repo |
-| Database, auth, file storage | Supabase (Postgres + RLS + Storage bucket `media`) | env `NEXT_PUBLIC_SUPABASE_URL` |
-| Hosting | Vercel team `indras-projects-9e694cd4` (id `team_udC68jjQ0LrcS27r8L1qVPLB`), project `sancharitrips` (id `prj_TAW9fklsgsfWkFF49kjxZIBMFfPL`), region `syd1` | deploys from GitHub `indra9346/sancharitrips` branch `main` |
-| Backup storage | Vercel Blob store `sanchari-backup` (id `store_zX8BfEZ7szSFSBcq`, private, syd1); env `BLOB_READ_WRITE_TOKEN` set by Vercel | created 23 Dec 2026 |
+| Database, auth, file storage | Self-hosted Supabase on AWS Lightsail (Postgres 17 + RLS + Storage bucket `media`); was Supabase cloud `dzkzkavadmlobdmstioj` until 1 Jan 2027 | env `NEXT_PUBLIC_SUPABASE_URL` = https://15-252-150-254.sslip.io |
+| Hosting | **AWS Lightsail `sanchari-db`, Mumbai, see `deploy/aws/README.md`** (until 1 Jan 2027: Vercel team `indras-projects-9e694cd4` (id `team_udC68jjQ0LrcS27r8L1qVPLB`), project `sancharitrips` (id `prj_TAW9fklsgsfWkFF49kjxZIBMFfPL`), region `syd1`) | built on the server from GitHub `indra9346/sancharitrips` `main` |
+| Backup storage | Nightly `pg_dumpall` + files in `/opt/backups` on the server (14 days). Unused since the move: Vercel Blob store `sanchari-backup` (id `store_zX8BfEZ7szSFSBcq`, private, syd1); env `BLOB_READ_WRITE_TOKEN` set by Vercel | created 23 Dec 2026 |
 | Git remotes | `origin` pushes to **both** `sancharitripsofficial-lab/mycodebase` and `indra9346/sancharitrips`; `deploy` = indra9346 | `git push origin main` |
 
 Other Vercel accounts the owner has — **do not move the site there**:
@@ -76,7 +73,7 @@ Environment variables (names only; values live in Vercel / `.env.local`, never c
 SANCHARI_SUPABASE_SECRET_KEY, PAYMENT_PROVIDER, NEXT_PUBLIC_WHATSAPP_SUPPORT_NUMBER,
 BOOKING_LOOKUP_SECRET, BLOB_READ_WRITE_TOKEN` (+ optional Razorpay, WhatsApp Cloud, Resend, ADMIN_HOST).
 
-**Warning:** `.env.local` points at the **live** Supabase database. Never submit bookings,
+**Warning:** `.env.local` points at the **live** database (the AWS server). Never submit bookings,
 enquiries or forms from a local copy. Read-only checks are fine.
 
 ## 3. How to work on it
@@ -88,7 +85,7 @@ npx vitest run                    # ~770 tests; on a slow machine split:
 npx vitest run --shard=1/2 --hookTimeout=60000 --testTimeout=60000
 npx vitest run --shard=2/2 --hookTimeout=60000 --testTimeout=60000
 npx next build                    # ~1–8 min; needs Supabase to answer (it prerenders trips)
-git push origin main              # Vercel builds and publishes production automatically
+git push origin main              # then on the server: sh /opt/sanchari-site/update-site.sh
 ```
 
 - Tests that spin up a database in-process (`admin-content`, `owner-operations`, `promotions`,

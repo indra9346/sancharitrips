@@ -1,0 +1,10 @@
+# Sanchari website (appended to volumes/proxy/caddy/Caddyfile on the server).
+www.sancharitrips.com, www.15-252-150-254.sslip.io {
+    encode zstd gzip
+    reverse_proxy site:3000
+    header -server
+}
+
+sancharitrips.com {
+    redir https://www.sancharitrips.com{uri} permanent
+}

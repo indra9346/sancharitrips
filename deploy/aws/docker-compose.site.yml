@@ -1,0 +1,15 @@
+# Sanchari website, run by the same Docker Compose project as Supabase (see README.md).
+services:
+  site:
+    container_name: sanchari-site
+    image: sanchari-site:latest
+    restart: unless-stopped
+    env_file: /opt/sanchari-site/site.env
+    depends_on:
+      api-gw:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
