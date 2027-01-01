@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Plus } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { TripQuickView } from "@/components/TripQuickView";
@@ -19,14 +19,9 @@ import { inclusionHighlights, nextListedDeparture, seatSummary, wholeCarOpen } f
 import { tripPriceInfo } from "@/lib/trip-price";
 import type { TripWithDetails } from "@/lib/types";
 
-/** Paper colours and small tilts of the pinned cards: picked from the trip's name, so a card keeps its look. */
-const PAPERS = 7;
-const TILTS = [-1.4, 0.9, -0.6, 1.3, -1.1, 0.5, 1.0, -0.8];
-const seedOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
-
 /**
- * One trip, the same way on every page, as a short pinned paper card: photo, place, name, next date
- * and starting price. Tapping it opens the full view over the page (TripQuickView) with seats, what
+ * One trip, the same way on every page, as a short glassy card: photo, name, next date, starting
+ * price and "View details". Tapping it opens the full view over the page (TripQuickView) with seats, what
  * is included and the booking button; without JavaScript it opens the trip page. A trip with no
  * date open offers "Notify me" there instead of a booking button that would lead nowhere.
  */
@@ -56,21 +51,13 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
   // The trip's first uploaded film (Admin → Trips → Photos & videos) plays silently in the card.
   const cardVideo = trip.videoLinks.find((v) => classifyVideoLink(v.url).kind === "file")?.url ?? null;
 
-  const seed = seedOf(trip.slug);
   const when = next ? formatTripDates(next.startDate, next.endDate) : "Dates coming soon";
   const length = formatTripLength(trip.durationDays, trip.durationNights);
 
   return (
-    <article
-      data-card="trip"
-      data-soon={next ? undefined : ""}
-      data-paper={seed % PAPERS}
-      style={{ "--tilt": `${TILTS[seed % TILTS.length]}deg` } as React.CSSProperties}
-      className={`pin-card ${themeClass(trip.slug, trip.destination, trip.region)} ${compact ? "trip-compact" : ""} card-tap group`}
-    >
-      <span className="pin-tape" aria-hidden="true" />
+    <article data-card="trip" data-soon={next ? undefined : ""} className={`gcard ${compact ? "trip-compact" : ""} card-tap group`}>
       {/* 16:9, the shape of the trip banners, so their words are never cut. */}
-      <div className="pin-photo">
+      <div className="gcard-photo">
         <LivingPhoto
           variant="card"
           slug={trip.slug}
@@ -78,10 +65,10 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           src={trip.heroImageUrl}
           initialWeather={weather}
           alt={`${trip.destination}: ${trip.title}`}
-          sizes="(max-width: 640px) 84vw, (max-width: 1024px) 45vw, (max-width: 1280px) 31vw, 24vw"
+          sizes="(max-width: 640px) 80vw, (max-width: 1024px) 45vw, (max-width: 1280px) 31vw, 24vw"
           className="object-cover object-center"
         />
-        <CardSlides urls={trip.galleryUrls.filter((u) => u && u !== trip.heroImageUrl).slice(0, 6)} alt={`${trip.destination}: ${trip.title}`} sizes="(max-width: 768px) 84vw, 30vw" seed={trip.slug.length} />
+        <CardSlides urls={trip.galleryUrls.filter((u) => u && u !== trip.heroImageUrl).slice(0, 6)} alt={`${trip.destination}: ${trip.title}`} sizes="(max-width: 768px) 80vw, 30vw" seed={trip.slug.length} />
         {cardVideo && next && <TripCardVideo src={cardVideo} />}
         {!next ? (
           <span className="soon-ribbon" aria-hidden="true">
@@ -93,27 +80,15 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
         {strikePaise != null && strikePaise > fromPaise && <span className="pin-off">{`${Math.round((1 - fromPaise / strikePaise) * 100)}% off`}</span>}
       </div>
 
-      <div className="pin-body">
-        <p className="pin-place">
-          {place.split("/")[0].trim()} · {length}
+      <div className="gcard-body">
+        <h3 className="gcard-title">{trip.title}</h3>
+        <p className="gcard-meta">
+          <span>{when}</span>
+          <span className="gcard-price">{formatINR(fromPaise)}</span>
         </p>
-        <h3 className="pin-title">
-          <Link href={tripHref} className="card-tap-link">
-            {trip.title}
-          </Link>
-        </h3>
-        <div className="pin-foot">
-          <div className="min-w-0">
-            <span className="pin-when">{when}</span>
-            {next?.departureType === "women_only" && <span className="pin-women">Women only</span>}
-          </div>
-          <div className="pin-price card-price">
-            {formatINR(fromPaise)}
-          </div>
-          <span className="pin-open" aria-hidden="true">
-            <Plus className="h-4 w-4" />
-          </span>
-        </div>
+        <Link href={tripHref} className="card-tap-link gcard-more">
+          View details
+        </Link>
       </div>
 
       <TripQuickView slug={trip.slug} title={trip.title}>

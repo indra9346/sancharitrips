@@ -1818,5 +1818,9 @@
  "You pay": "ನೀವು ಪಾವತಿಸುವುದು",
  "The full amount is paid when you book.": "ಬುಕ್ ಮಾಡುವಾಗ ಪೂರ್ಣ ಮೊತ್ತವನ್ನು ಪಾವತಿಸಲಾಗುತ್ತದೆ.",
  "No trips match your search.": "ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಯಾವುದೇ ಪ್ರವಾಸ ಸಿಗಲಿಲ್ಲ.",
- "Search trips, places or months": "ಪ್ರವಾಸ, ಸ್ಥಳ ಅಥವಾ ತಿಂಗಳು ಹುಡುಕಿ"
+ "Search trips, places or months": "ಪ್ರವಾಸ, ಸ್ಥಳ ಅಥವಾ ತಿಂಗಳು ಹುಡುಕಿ",
+ "Previous": "ಹಿಂದಿನದು",
+ "Next": "ಮುಂದಿನದು",
+ "Pause": "ನಿಲ್ಲಿಸಿ",
+ "Play": "ಮುಂದುವರಿಸಿ"
 }
