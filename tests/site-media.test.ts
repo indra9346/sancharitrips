@@ -27,6 +27,13 @@ describe("site pictures & videos", () => {
     expect(hero.mobilePosterSrc).toBeUndefined();
   });
 
+  it("with the built-in film, a saved picture never shows behind it (the film's own stills do)", () => {
+    const hero = resolveHero(mergeSiteMedia({ heroPoster: "/media/uploads/banner-with-words.jpg" }));
+    expect(hero.videoSrc).toBe(BUILT_IN_MEDIA.heroVideo);
+    expect(hero.posterSrc).toBe(BUILT_IN_MEDIA.heroPoster);
+    expect(hero.mobilePosterSrc).toBe(BUILT_IN_MEDIA.heroMobilePoster);
+  });
+
   it("still-picture mode shows the owner's picture with no video", () => {
     const hero = resolveHero(mergeSiteMedia({ heroMode: "photo", heroVideo: "/media/a.mp4", heroPoster: "/media/still.jpg" }));
     expect(hero.videoSrc).toBeUndefined();

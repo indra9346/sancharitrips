@@ -208,7 +208,6 @@ export default async function TripDetailPage({
   const answers = tripAnswers(item, settings);
   // Trek facts, the owner's own questions and this trip's cancellation rules (Admin → Trips).
   const extras = trip.extras ?? NO_EXTRAS;
-  const slabs = extras.cancellation.length > 0 ? extras.cancellation : settings.bookingPolicy.cancellationSlabs;
   const faqs = [
     ...extras.faqs.map((f, i) => ({ id: `own-${i}`, question: f.question, answer: f.answer.split(/\r?\n/).map((l) => l.trim()).filter(Boolean) })),
     ...answers,
@@ -492,30 +491,7 @@ export default async function TripDetailPage({
             </div>
           </section>
 
-          {/* Cancellation rules: this trip's own, or the site's (Admin → Trips / Booking rules). */}
-          {slabs.length > 0 && (
-            <section id="cancellation" className="scroll-mt-24 space-y-4" aria-labelledby="cancellation-heading">
-              <h2 id="cancellation-heading" className="font-display text-2xl font-semibold text-forest-900">
-                Cancellation policy
-              </h2>
-              <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white/90 shadow-[var(--shadow-soft)]">
-                <dl className="divide-y divide-stone-200 text-sm">
-                  {slabs.map((slab) => (
-                    <div key={slab.label} className="grid gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[0.9fr_1.1fr]">
-                      <dt className="font-semibold text-ink-900">{slab.label}</dt>
-                      <dd className="leading-relaxed text-ink-900/80">{slab.refundNote}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div className="flex flex-wrap items-center gap-x-3 border-t border-stone-200 bg-cream-100/60 px-4 py-1.5 text-xs">
-                  {settings.legalDrafts.ownerReviewRequired && <span className="font-semibold text-stone-600">Draft</span>}
-                  <Link href="/policies#refunds" className="inline-flex min-h-9 items-center gap-1 font-semibold text-copper-700 hover:underline">
-                    Full refund policy <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </section>
-          )}
+          {/* Cancellation & refund rules live only on the Policies page (/policies#refunds). */}
 
           {/* The owner's own questions first, then short answers from the live data above (lib/trip-answers.ts): for visitors in a hurry,
               Google's answer boxes and AI assistants. */}

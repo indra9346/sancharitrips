@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BellRing, CalendarCheck, Compass, MessageCircle, Ticket } from "lucide-react";
+import { ArrowRight, BellRing, Compass, MessageCircle, Ticket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -45,19 +45,17 @@ export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string |
             Explore
           </Link>
         </li>
-        <li className="flex items-start justify-center">
+        <li className="relative">
           {/* The main action, raised in the middle: books the trip showing in the home page's
               "Upcoming trips" box (its place is named here), or opens the calendar of dates. */}
-          <Link href={pick?.href ?? "/calendar"} aria-current={!pick && on("/calendar") ? "page" : undefined} className="bar-book" aria-label={pick ? `Book now: ${pick.place}` : "Book now"}>
-            {/* A temple gateway (gopuram): stepped tower, finial on top; always the same size. */}
-            <span className="bar-book-shape" aria-hidden="true" />
-            <span className="bar-book-text">
-              <CalendarCheck className="h-[18px] w-[18px]" aria-hidden="true" />
-              <span>Book now</span>
-              <span key={pick?.place ?? "-"} className="bar-book-place">
-                {pick?.place ?? "Pick a date"}
-              </span>
-            </span>
+          <Link
+            href={pick?.href ?? "/calendar"}
+            aria-current={!pick && on("/calendar") ? "page" : undefined}
+            className="bar-book"
+            aria-label={pick ? `Book now: ${pick.place}` : "Book now"}
+            onPointerDown={() => navigator.vibrate?.(12)}
+          >
+            <BookNowFace place={pick?.place ?? "Pick a date"} />
           </Link>
         </li>
         <li>
@@ -155,5 +153,54 @@ export function TripBookBar({
         )}
       </div>
     </nav>
+  );
+}
+
+/*
+ * The glossy 3D button (made in Google Flow, letters removed) with live text on top, in the
+ * image's own 994 × 619 grid: "BOOK NOW" bends along the top of the orange panel and the
+ * place from the home board sits inside the curved panel. Both are puffy 3D letters:
+ * a deep extruded edge, a gradient face and a shine line.
+ */
+function BookNowFace({ place }: { place: string }) {
+  // Long names shrink to stay inside the panel (its curve is ~650 units wide).
+  const size = Math.min(96, Math.round(690 / Math.max(1, place.length * 0.58)));
+  return (
+    <svg className="bar-book-face" viewBox="0 0 994 619" aria-hidden="true" focusable="false">
+      <defs>
+        <path id="bb-top" d="M150 205 Q497 285 844 205" />
+        <path id="bb-mid" d="M175 366 Q497 448 819 366" />
+        <linearGradient id="bb-white" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.55" stopColor="#f3f7f7" />
+          <stop offset="1" stopColor="#c9dadb" />
+        </linearGradient>
+        <linearGradient id="bb-gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff4d6" />
+          <stop offset="0.5" stopColor="#ffd27a" />
+          <stop offset="1" stopColor="#f0a53a" />
+        </linearGradient>
+        <filter id="bb-soft" x="-10%" y="-30%" width="120%" height="160%">
+          <feGaussianBlur stdDeviation="6" />
+        </filter>
+      </defs>
+
+      <g className="bar-book-word" fontWeight="900" textAnchor="middle" fontSize="118" letterSpacing="3">
+        <text fill="rgb(0 30 36 / 0.55)" filter="url(#bb-soft)" transform="translate(0 14)"><textPath href="#bb-top" startOffset="50%">Book now</textPath></text>
+        {[9, 7, 5, 3].map((d) => (
+          <text key={d} fill={d > 5 ? "#5d7f83" : "#93b0b3"} transform={`translate(0 ${d})`}><textPath href="#bb-top" startOffset="50%">Book now</textPath></text>
+        ))}
+        <text fill="url(#bb-white)" stroke="#ffffff" strokeWidth="2"><textPath href="#bb-top" startOffset="50%">Book now</textPath></text>
+        <text fill="none" stroke="rgb(255 255 255 / 0.9)" strokeWidth="3" transform="translate(0 -3)" style={{ clipPath: "inset(0 0 62% 0)" }}><textPath href="#bb-top" startOffset="50%">Book now</textPath></text>
+      </g>
+
+      <g key={place} className="bar-book-name" fontWeight="800" textAnchor="middle" fontSize={size} letterSpacing="1">
+        <text fill="rgb(0 0 0 / 0.6)" filter="url(#bb-soft)" transform="translate(0 10)"><textPath href="#bb-mid" startOffset="50%">{place}</textPath></text>
+        {[6, 4, 2].map((d) => (
+          <text key={d} fill={d > 3 ? "#8a4a06" : "#b8690f"} transform={`translate(0 ${d})`}><textPath href="#bb-mid" startOffset="50%">{place}</textPath></text>
+        ))}
+        <text fill="url(#bb-gold)"><textPath href="#bb-mid" startOffset="50%">{place}</textPath></text>
+      </g>
+    </svg>
   );
 }

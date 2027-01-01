@@ -34,7 +34,9 @@ function matches(item: DeckItem, words: string[]): boolean {
   return words.every((w) => hay.includes(w) || (w.length >= 5 && hayWords.some((h) => h.length >= 4 && typoDistance(w, h.slice(0, w.length + 1), 1) <= 1)));
 }
 
-const SHOW = 4;
+const SHOW = 4; // search results listed at once
+/** Upcoming dates the roller steps through, earliest first: up to 10. */
+const DECK = 10;
 const EVERY = 2600;
 
 function Row({ i }: { i: DeckItem }) {
@@ -71,7 +73,7 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
   const [hold, setHold] = useState(false);
   const box = useRef<HTMLDivElement | null>(null);
   const release = useRef(0);
-  const next = items.slice(0, SHOW);
+  const next = items.slice(0, DECK);
   const n = next.length;
 
   const words = useMemo(() => normalize(latinQuery(text)).split(" ").filter(Boolean), [text]);
@@ -222,7 +224,8 @@ export function UpcomingDeck({ items, from }: { items: DeckItem[]; from: string 
 
 /**
  * A small scroll wheel, like the one on a mouse, beside the trip row: roll the mouse wheel over it,
- * or drag it up and down with a finger, and the next four dates step one by one. Its ridges turn
+ * or drag it up and down with a finger (the lit dot follows the finger and loops round at the ends),
+ * and the next four dates step one by one; a flick keeps it turning a little. Its ridges turn
  * with the finger, every step gives a light tick of vibration on phones that support it, and while
  * it is in use the page neither scrolls nor opens a trip. Arrow keys work when it has focus.
  */
@@ -235,16 +238,24 @@ function DeckWheel({ count, at, label, onStep }: { count: number; at: number; la
 
   // One step: the callback, the ridges move on, and a tick (Android: vibrate; iPhone: the system
   // switch's own haptic, through a hidden switch control).
+  const atRef = useRef(at);
+  atRef.current = at;
   const tick = useCallback((d: number) => {
+    // Going past either end loops round (a wheel has no end): a firmer double tick says so.
+    const wraps = (atRef.current + d < 0) || (atRef.current + d >= count);
     stepRef.current(d);
-    setRoll((r) => r + d * 9);
+    setRoll((r) => r + d * 11);
     try {
-      if (typeof navigator.vibrate === "function") navigator.vibrate(8);
+      // Browsers refuse (and log an error) until the visitor has touched the page.
+      const touched = navigator.userActivation?.hasBeenActive ?? true;
+      if (typeof navigator.vibrate === "function") {
+        if (touched) navigator.vibrate(wraps ? [14, 40, 14] : 12);
+      }
       else haptic.current?.click();
     } catch {
       /* no haptics here */
     }
-  }, []);
+  }, [count]);
 
   useEffect(() => {
     const el = ref.current;
@@ -266,24 +277,40 @@ function DeckWheel({ count, at, label, onStep }: { count: number; at: number; la
     let startY = 0;
     let moved = 0;
     let dragging = false;
+    let lastY = 0;
+    let lastT = 0;
+    let speed = 0; // px per ms, + is downwards
+    let fling: number[] = [];
+    const clearFling = () => {
+      fling.forEach((f) => window.clearTimeout(f));
+      fling = [];
+    };
     const onDown = (e: PointerEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      clearFling();
       dragging = true;
-      startY = e.clientY;
+      startY = lastY = e.clientY;
+      lastT = performance.now();
       moved = 0;
+      speed = 0;
       el.setPointerCapture(e.pointerId);
       el.dataset.grab = "";
     };
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
       e.preventDefault();
+      const now = performance.now();
+      speed = speed * 0.6 + ((e.clientY - lastY) / Math.max(1, now - lastT)) * 0.4;
+      lastY = e.clientY;
+      lastT = now;
       const dy = e.clientY - startY;
-      setRoll((r) => r + (dy - moved) * 0.6);
+      // The ridges follow the finger exactly, like a real wheel under the thumb.
+      setRoll((r) => r + (dy - moved));
       moved = dy;
-      if (Math.abs(dy) >= 18) {
-        // Drag up shows the next date, like pushing a wheel forward.
-        tick(dy < 0 ? 1 : -1);
+      if (Math.abs(dy) >= 20) {
+        // The lit dot goes the way the finger goes: down is the next date, up the one before.
+        tick(dy > 0 ? 1 : -1);
         startY = e.clientY;
         moved = 0;
       }
@@ -293,6 +320,16 @@ function DeckWheel({ count, at, label, onStep }: { count: number; at: number; la
       dragging = false;
       delete el.dataset.grab;
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      // A flick keeps the wheel turning a little, slowing down, then it rests where it stops.
+      if (performance.now() - lastT < 80 && Math.abs(speed) > 0.45) {
+        const steps = Math.min(3, Math.round(Math.abs(speed) * 2));
+        const d = speed > 0 ? 1 : -1;
+        let delay = 0;
+        for (let s = 0; s < steps; s++) {
+          delay += 90 + s * 60;
+          fling.push(window.setTimeout(() => tick(d), delay));
+        }
+      }
     };
     const stop = (e: Event) => {
       e.preventDefault();
@@ -313,6 +350,7 @@ function DeckWheel({ count, at, label, onStep }: { count: number; at: number; la
       el.removeEventListener("pointercancel", onUp);
       el.removeEventListener("click", stop);
       el.removeEventListener("touchmove", stop);
+      clearFling();
     };
   }, [tick]);
 
@@ -339,10 +377,9 @@ function DeckWheel({ count, at, label, onStep }: { count: number; at: number; la
       className="deck-wheel"
     >
       <span className="deck-wheel-ridges" style={{ backgroundPositionY: `${roll}px` }} aria-hidden="true" />
-      <span className="deck-wheel-dots" aria-hidden="true">
-        {Array.from({ length: count }, (_, k) => (
-          <span key={k} className="deck-dot" data-on={k === at ? "" : undefined} />
-        ))}
+      {/* Where you are among the dates: the thumb slides up and down with the wheel and stays there. */}
+      <span className="deck-wheel-track" aria-hidden="true">
+        <span className="deck-wheel-thumb" style={{ top: `${count > 1 ? (at / (count - 1)) * 100 : 0}%` }} />
       </span>
       {/* iPhone haptics: tapping a system switch gives a tick (hidden, not for reading). */}
       <label ref={haptic} className="sr-only" aria-hidden="true">

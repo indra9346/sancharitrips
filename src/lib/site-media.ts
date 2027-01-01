@@ -215,6 +215,12 @@ export function resolveHero(m: SiteMedia): {
     // Still picture only. With the owner's own picture, show just that; otherwise the built-in photo slideshow.
     return { posterSrc, mobilePosterSrc, slides: m.heroPoster ? [{ src: m.heroPoster }] : undefined };
   }
+  // The still shown before the film starts must be the film's own first look. With the built-in
+  // film, the built-in stills are used even if a picture is saved (a banner with words on it would
+  // flash behind the hero box); the owner's picture goes with the owner's own film.
+  if (!m.heroVideo && !m.heroMobileVideo) {
+    return { videoSrc: BUILT_IN_MEDIA.heroVideo, mobileVideoSrc: BUILT_IN_MEDIA.heroMobileVideo, posterSrc: BUILT_IN_MEDIA.heroPoster, mobilePosterSrc: BUILT_IN_MEDIA.heroMobilePoster };
+  }
   return {
     videoSrc: m.heroVideo || BUILT_IN_MEDIA.heroVideo,
     mobileVideoSrc: m.heroMobileVideo || (m.heroVideo ? undefined : BUILT_IN_MEDIA.heroMobileVideo),

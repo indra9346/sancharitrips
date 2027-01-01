@@ -304,20 +304,15 @@ export function ChatAssistant({ config }: { config: ChatAssistantConfig }) {
           aria-expanded={phase === "open"}
           className={
             config.guideCutout
-              ? // Cut-out guide: he stands on his own on phones (no round background); on wider
-                // screens the "Ask" pill sits beside him and he steps out of its left edge.
-                "relative flex items-end gap-2 rounded-full p-1 pt-3 hover:-translate-y-0.5 lg:bg-cream-50 lg:pr-5 lg:shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] lg:ring-1 lg:ring-stone-200 lg:hover:ring-lagoon-500/50"
-              : "relative flex items-center gap-3 rounded-full bg-cream-50 p-1 shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] ring-1 ring-stone-200 hover:-translate-y-0.5 hover:ring-lagoon-500/50 lg:p-1.5 lg:pr-5"
+              ? // Cut-out guide: just the person, on every screen size (no pill, no words).
+                "relative flex items-end rounded-full p-1 pt-3 hover:-translate-y-0.5"
+              : "relative flex items-center rounded-full bg-cream-50 p-1 shadow-[0_14px_34px_-12px_rgb(13_95_107/0.55),0_2px_6px_rgb(13_95_107/0.12)] ring-1 ring-stone-200 hover:-translate-y-0.5 hover:ring-lagoon-500/50"
           }
         >
           <span className="relative block">
             {!config.guideCutout && <span className={styles.launcherPulse} aria-hidden="true" />}
             <GuideAvatar emotion={closed ? emotion : "idle"} media={config.guideMedia} cutout={config.guideCutout} size={52} name={name} paused={!closed} />
             <span className={styles.onlineDot} aria-hidden="true" />
-          </span>
-          <span className={`hidden text-left leading-tight lg:block ${config.guideCutout ? "self-center" : ""}`} aria-hidden="true">
-            <span className="block text-sm font-bold text-forest-900">Ask {name}</span>
-            <span className="block text-xs text-stone-600">Live trip answers</span>
           </span>
         </button>
       </div>

@@ -606,7 +606,7 @@ export const cardLooksSchema = z
         video: z.boolean(),
         button: z.boolean(),
         slides: z.boolean(),
-        auto: z.boolean().default(true),
+        auto: z.boolean().default(false),
         pause: z.number().refine((v) => v === 0 || (PAUSE_CHOICES as readonly number[]).includes(v), "Pick a time from the list"),
       })
     ),

@@ -37,6 +37,8 @@ export function TapFeedback() {
       if ((e as PointerEvent).pointerType !== "touch") return;
       const el = (e.target as Element | null)?.closest(INTERACTIVE);
       if (!el || el.getAttribute("aria-disabled") === "true") return;
+      // The bar's Book now button gives its own tick the moment it is pressed: no second buzz.
+      if (el.closest(".bar-book")) return;
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       try {
         navigator.vibrate?.(8);

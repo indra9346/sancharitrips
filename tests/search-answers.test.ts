@@ -71,7 +71,8 @@ describe("quick answers on a trip page", () => {
     expect(get(t, "dates")).toBe("The next open date is 14–15 Jan 2027.");
     expect(get(t, "included")).toBe("Included: 1 night stay; Tolls and parking. Not included: Meals.");
     expect(get(t, "pickup")).toContain("Majestic, MG Road and Silk Board.");
-    expect(get(t, "cancel")).toContain("14+ days before departure: Refund 100%.");
+    // Refund rules are shown only on the Policies page, never as a trip-page answer.
+    expect(get(t, "cancel")).toBeUndefined();
   });
 
   it("say so plainly when no date is open, and never offer a full or cancelled date", () => {

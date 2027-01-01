@@ -1,6 +1,7 @@
 "use client";
 
 import { SlidingRowsManager } from "@/components/admin/SlidingRowsManager";
+import { DataCleanupPanel } from "@/components/admin/DataCleanupPanel";
 import dynamic from "next/dynamic";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
@@ -36,6 +37,7 @@ import {
   X,
   PartyPopper,
   Search,
+  Server,
 } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -105,6 +107,7 @@ interface AdminConsoleProps {
 
 type SectionKey =
   | "overview"
+  | "server"
   | "payments"
   | "enquiries"
   | "bookings"
@@ -166,6 +169,7 @@ const NAV: { group: string; items: { key: SectionKey; label: string; icon: typeo
   {
     group: "Settings",
     items: [
+      { key: "server", label: "Server details", icon: Server, ownerOps: true },
       { key: "upi", label: "UPI payments", icon: Settings2, ownerOps: true },
       { key: "staff", label: "Staff & access", icon: UserCog, ownerOnly: true },
       { key: "account", label: "My password", icon: KeyRound },
@@ -544,9 +548,10 @@ function Workspace({
               go={setSection}
             />
           )}
-          {section === "overview" && actor.staffRole !== "support" && (
+          {section === "server" && actor.staffRole !== "support" && (
             <HostingCard refreshTick={refreshTick} editor={editor} canEdit={actor.staffRole === "owner" && canMutate && Boolean(editor.content?.editable)} />
           )}
+          {section === "server" && actor.staffRole !== "support" && <DataCleanupPanel isOwner={actor.staffRole === "owner" && !actor.isDemoAdmin} />}
           {section === "overview" && actor.staffRole === "owner" && !actor.isDemoAdmin && (
             <TestBookingsPanel rows={data.bookings} onDone={refreshAll} />
           )}

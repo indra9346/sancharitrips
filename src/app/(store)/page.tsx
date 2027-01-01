@@ -226,8 +226,8 @@ export default async function HomePage() {
           Background: looping road-trip film, or the owner's still picture (Admin → Pictures & videos). */}
       <section className="hero-parallax relative isolate overflow-hidden text-cream-50">
         <HeroCinematic {...resolveHero(settings.siteMedia)} />
-        <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-5 px-4 pt-5 pb-6 sm:px-6 md:grid-cols-[1.08fr_0.92fr] md:gap-y-6 md:pt-10 md:pb-8">
-          <div className="max-w-xl space-y-3 [text-shadow:0_1px_3px_rgb(10_40_30/0.45)] md:space-y-5 md:self-end">
+        <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-2.5 px-4 pt-3 pb-6 sm:gap-y-5 sm:px-6 sm:pt-5 md:grid-cols-[1.08fr_0.92fr] md:gap-y-6 md:pt-10 md:pb-8">
+          <div className="max-w-xl space-y-2 sm:space-y-3 [text-shadow:0_1px_3px_rgb(10_40_30/0.45)] md:space-y-5 md:self-end">
             <Reveal onLoad>
               {/* The page's main heading for Google: who and what we are. A small chip; the slogan below is a styled paragraph. */}
               <h1 className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white [font-family:inherit]  md:rounded-full">
@@ -244,7 +244,7 @@ export default async function HomePage() {
               </Reveal>
             )}
 
-            <Reveal as="p" onLoad delay={100} className="clear-both font-display text-[2.15rem] leading-[1.05] font-semibold tracking-tight sm:text-6xl lg:text-[3.9rem]">
+            <Reveal as="p" onLoad delay={100} className="clear-both font-display text-[2rem] leading-[1.05] font-semibold tracking-tight sm:text-6xl lg:text-[3.9rem]">
               {headline.split(".")[0]}.
               <span className="text-gradient-sunrise block">{headline.split(".").slice(1).join(".").trim() || "Return as a story."}</span>
             </Reveal>
@@ -263,20 +263,20 @@ export default async function HomePage() {
             )}
           </Reveal>
 
-          <div className="space-y-4 md:col-start-1 md:row-start-2 md:self-start">
-            <Reveal onLoad delay={280} className="flex flex-wrap items-center justify-center gap-2.5">
+          <div className="space-y-2 sm:space-y-4 md:col-start-1 md:row-start-2 md:self-start">
+            <Reveal onLoad delay={280} className="flex flex-wrap items-center justify-center gap-1 sm:gap-2.5">
               {/* In the middle, easy to reach with a thumb. */}
-              <Link href="/trips" className="btn-sunset min-h-13 w-full max-w-[18rem] px-6 text-base">
+              <Link href="/trips" className="btn-sunset min-h-11 w-full max-w-[18rem] px-6 text-base sm:min-h-13">
                 Explore trips
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/trips?mode=private" className="inline-flex min-h-11 w-full items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white">
+              <Link href="/trips?mode=private" className="inline-flex min-h-9 w-full items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-4 [text-shadow:0_1px_3px_rgb(10_40_30/0.6)] hover:decoration-white">
                 Book the whole car for your group
               </Link>
             </Reveal>
 
             {home.heroPoints.length > 0 && (
-              <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-semibold text-white [text-shadow:0_1px_3px_rgb(10_40_30/0.6)]">
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold sm:gap-y-1.5 sm:text-sm text-white [text-shadow:0_1px_3px_rgb(10_40_30/0.6)]">
                 {home.heroPoints.map((point) => (
                   <li key={point} className="inline-flex items-center gap-1.5">
                     <Check className="h-4 w-4 shrink-0 text-saffron-500" aria-hidden="true" />

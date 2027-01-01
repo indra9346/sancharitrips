@@ -40,7 +40,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
 
       {/* Fits a 320 px phone without sideways scrolling (tighter gaps and padding below 640 px). */}
       <FestivalStrip {...festival}>
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 xl:max-w-7xl xl:gap-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2.5 sm:gap-4 sm:px-6 xl:max-w-7xl xl:gap-3">
         {/* The logo always goes to the home page; on the home page itself it glides back to the top. */}
         <Link
           href="/"
@@ -52,16 +52,16 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
               window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
             }
           }}
-          className="site-logo fest-plate group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-2.5"
+          className="site-logo fest-plate group flex shrink-0 items-center gap-2 whitespace-nowrap sm:gap-3"
           aria-label="Sanchari Micro Trips — home"
         >
           <Image
-            src="/brand/sanchari-mark.png"
+            src="/brand/sanchari-mark-tight.png"
             alt=""
-            width={44}
-            height={44}
+            width={514}
+            height={614}
             priority
-            className="site-logo-mark h-10 w-10 transition-transform duration-300 group-hover:-rotate-6 min-[360px]:h-11 min-[360px]:w-11"
+            className="site-logo-mark h-11 w-auto transition-transform duration-300 group-hover:-rotate-6 min-[380px]:h-12 sm:h-[52px]"
           />
           {/* The logo's own lettering (the official artwork, not typed text). */}
           <Image
@@ -71,7 +71,7 @@ export function SiteHeader({ isDemoMode, festival }: { isDemoMode: boolean; fest
             height={38}
             priority
             data-no-translate
-            className="site-logo-word h-[30px] w-auto min-[360px]:h-[34px] sm:h-9"
+            className="site-logo-word h-[33px] w-auto min-[380px]:h-[37px] sm:h-[42px]"
           />
         </Link>
 

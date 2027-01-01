@@ -1,4 +1,5 @@
 import { readFile, readdir, stat, statfs } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { NextRequest, NextResponse } from "next/server";
 import { requireStaff } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -51,11 +52,43 @@ async function serverInfo() {
   } catch {
     backup = null;
   }
-  return { memory, disk, backup };
+  // CPU load (the whole server's, averaged over 1, 5 and 15 minutes) and its number of cores.
+  let cpu: { load1: number; load5: number; load15: number; cores: number } | null = null;
+  try {
+    const [l1, l5, l15] = (await readFile("/proc/loadavg", "utf8")).split(" ").map(Number);
+    cpu = { load1: l1, load5: l5, load15: l15, cores: availableParallelism() };
+  } catch {
+    cpu = null;
+  }
+  // How long the server has been running since its last restart.
+  let uptimeHours: number | null = null;
+  try {
+    uptimeHours = Math.round(Number((await readFile("/proc/uptime", "utf8")).split(" ")[0]) / 360) / 10;
+  } catch {
+    uptimeHours = null;
+  }
+  // Data the website has sent and received since it last started (its own network, not other apps).
+  let network: { sentMb: number; receivedMb: number } | null = null;
+  try {
+    let rx = 0;
+    let tx = 0;
+    for (const line of (await readFile("/proc/net/dev", "utf8")).split("\n").slice(2)) {
+      const [name, rest] = line.split(":");
+      if (!rest || name.trim() === "lo") continue;
+      const f = rest.trim().split(/\s+/).map(Number);
+      rx += f[0] || 0;
+      tx += f[8] || 0;
+    }
+    network = { sentMb: Math.round(tx / 1024 ** 2), receivedMb: Math.round(rx / 1024 ** 2) };
+  } catch {
+    network = null;
+  }
+  const siteUptimeHours = Math.round(process.uptime() / 360) / 10;
+  return { memory, disk, backup, cpu, uptimeHours, network, siteUptimeHours };
 }
 
 /**
- * Admin → Overview → Database & hosting, live: is Supabase answering, how fast, and how many rows
+ * Admin → Server details, live: is Supabase answering, how fast, and how many rows
  * the main tables hold (count-only requests: no rows are sent, so checking costs almost nothing of
  * the plan). With ?storage=1 it also adds up the media files' sizes.
  */

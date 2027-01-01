@@ -6,7 +6,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { AlertTriangle, CalendarClock, CheckCircle2, Construction, CreditCard, Database, ExternalLink, Globe, HardDrive, RefreshCw, Server, ShieldCheck } from "lucide-react";
+import { Activity, AlertTriangle, ArrowDownUp, CalendarClock, CheckCircle2, Clock, Construction, Cpu, CreditCard, Database, ExternalLink, Globe, HardDrive, RefreshCw, Server, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Notice, useAdminContent } from "@/components/admin/kit";
 import { localISODate } from "@/lib/dates";
@@ -14,7 +14,15 @@ import { daysUntil, mergeHosting, rupeesWithGst, urgency, type HostingSettings, 
 import { MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE, backLine, type MaintenanceMode, type MaintenanceSettings } from "@/lib/maintenance";
 
 type Editor = ReturnType<typeof useAdminContent>;
-type ServerInfo = { memory: { totalMb: number; freeMb: number } | null; disk: { totalGb: number; freeGb: number } | null; backup: { lastAt: string; files: number; sizeMb: number } | null };
+type ServerInfo = {
+  memory: { totalMb: number; freeMb: number } | null;
+  disk: { totalGb: number; freeGb: number } | null;
+  backup: { lastAt: string; files: number; sizeMb: number } | null;
+  cpu?: { load1: number; load5: number; load15: number; cores: number } | null;
+  uptimeHours?: number | null;
+  network?: { sentMb: number; receivedMb: number } | null;
+  siteUptimeHours?: number;
+};
 type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: number; rows?: { label: string; count: number }[] } | null;
 
 /** AWS pages the owner pays and checks on (all need the owner's AWS sign-in). */
@@ -31,7 +39,7 @@ const fmtDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString
 const inDays = (n: number) => (n === 0 ? "today" : n > 0 ? `in ${n} ${n === 1 ? "day" : "days"}` : `${-n} ${n === -1 ? "day" : "days"} ago`);
 
 /**
- * Admin → Overview → Database & hosting. Checks every few minutes that Supabase answers (red
+ * Admin → Server details: the database (Supabase) and the AWS server, each on its own. Checks every minute that Supabase answers (red
  * warning when it does not), shows the usage the owner last read in Supabase against the plan's
  * limits, the monthly renewal, and opens Supabase's own usage and billing pages in one tap.
  */
@@ -123,6 +131,9 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         <Button variant="secondary" label="Check now" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void check(true)} />
       </div>
 
+      <h3 className="flex items-center gap-2 border-t border-stone-200 pt-4 font-display text-lg font-semibold text-ink-900">
+        <Database className="h-4 w-4 text-forest-700" aria-hidden="true" /> Database (Supabase, on your AWS server)
+      </h3>
       {health === null ? (
         <p className="text-sm text-stone-600">Checking the server…</p>
       ) : health.ok ? (
@@ -146,6 +157,34 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         </ul>
       )}
 
+      {storage && (
+        <p className="text-xs text-stone-600">Photos and videos stored: {storage.files.toLocaleString("en-IN")} files · {(storage.bytes / 1024 ** 3).toFixed(2)} GB</p>
+      )}
+
+      <h3 className="flex items-center gap-2 border-t border-stone-200 pt-4 font-display text-lg font-semibold text-ink-900">
+        <Server className="h-4 w-4 text-forest-700" aria-hidden="true" /> AWS server (Lightsail, Mumbai)
+      </h3>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {tile(
+          <Cpu className="h-3.5 w-3.5" aria-hidden="true" />,
+          "CPU load",
+          server?.cpu ? `${Math.min(100, Math.round((server.cpu.load5 / server.cpu.cores) * 100))}%` : "—",
+          server?.cpu ? `last 5 min · 1 min ${server.cpu.load1.toFixed(2)} · 15 min ${server.cpu.load15.toFixed(2)} · ${server.cpu.cores} cores` : "Shown when the site runs on the AWS server",
+          server?.cpu && server.cpu.load5 / server.cpu.cores > 0.9 ? "now" : server?.cpu && server.cpu.load5 / server.cpu.cores > 0.6 ? "soon" : "ok",
+        )}
+        {tile(
+          <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
+          "Server running for",
+          server?.uptimeHours != null ? (server.uptimeHours >= 48 ? `${Math.floor(server.uptimeHours / 24)} days` : `${server.uptimeHours} hours`) : "—",
+          server?.siteUptimeHours != null ? `website last restarted ${server.siteUptimeHours >= 48 ? `${Math.floor(server.siteUptimeHours / 24)} days` : `${server.siteUptimeHours} hours`} ago` : "",
+        )}
+        {tile(
+          <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />,
+          "Website traffic",
+          server?.network ? `${(server.network.sentMb / 1024).toFixed(2)} GB sent` : "—",
+          server?.network ? `${(server.network.receivedMb / 1024).toFixed(2)} GB received since the website last restarted` : "",
+        )}
+      </ul>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {tile(
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
@@ -166,7 +205,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
           "Memory free",
           server?.memory ? `${(server.memory.freeMb / 1024).toFixed(1)} GB` : "—",
           server?.memory ? `of ${(server.memory.totalMb / 1024).toFixed(1)} GB` : "",
-          server?.memory && server.memory.freeMb < 200 ? "soon" : "ok",
+          server?.memory && server.memory.freeMb / server.memory.totalMb < 0.1 ? "now" : server?.memory && server.memory.freeMb / server.memory.totalMb < 0.25 ? "soon" : "ok",
         )}
       </ul>
 
@@ -216,7 +255,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
             <ExternalLink className="h-4 w-4" aria-hidden="true" /> Payment methods
           </a>
           <a href={AWS.server} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
-            <ExternalLink className="h-4 w-4" aria-hidden="true" /> Server graphs
+            <Activity className="h-4 w-4" aria-hidden="true" /> Server graphs (CPU, traffic)
           </a>
           <a href={AWS.domain} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
             <ExternalLink className="h-4 w-4" aria-hidden="true" /> Domain at GoDaddy

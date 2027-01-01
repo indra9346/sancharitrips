@@ -781,7 +781,11 @@ body:has(.page-canvas) {
 @media (max-width: 1023.98px) {
   .store-shell {
     --mobile-bar-h: calc(3.9rem + env(safe-area-inset-bottom, 0px));
-    padding-bottom: var(--mobile-bar-h);
+    /* How far the centre "Book now" button stands up out of the bar. Everything that must not
+       hide behind it (page end, first-screen hero text) clears bar + rise. */
+    --mobile-bar-rise: 0.6rem;
+    --mobile-bar-clear: calc(var(--mobile-bar-h) + var(--mobile-bar-rise));
+    padding-bottom: var(--mobile-bar-clear);
   }
   /* The chat guide (and its hello bubble) stand on top of the bar, not behind it. */
   .store-shell [data-float-button] {
@@ -2049,9 +2053,12 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
 .deck-dots { display: none; }
 .deck-wheel {
   position: absolute; right: 0.4rem; top: 50%; translate: 0 -50%; z-index: 3;
-  width: 1.5rem; height: calc(100% - 0.5rem); min-height: 2.9rem; border-radius: 9999px;
+  width: 2.15rem; height: calc(100% - 0.4rem); min-height: 3.3rem; border-radius: 9999px;
   display: grid; place-items: center; overflow: hidden; cursor: ns-resize; touch-action: none; user-select: none;
-  background: linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.28) 50%, rgb(255 255 255 / 0.1));
+  /* A barrel lit from the front: darker at the top and bottom where it curves away. */
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.28), transparent 28%, transparent 72%, rgb(0 0 0 / 0.28)),
+    linear-gradient(90deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.3) 50%, rgb(255 255 255 / 0.1));
   border: 1px solid rgb(255 255 255 / 0.45);
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.18), inset 0 -2px 4px rgb(255 255 255 / 0.2);
   transition: scale 160ms ease, box-shadow 160ms ease;
@@ -2060,14 +2067,19 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
 .deck-wheel:focus-visible { outline: 2px solid #f5a524; outline-offset: 2px; }
 .deck-wheel-ridges {
   position: absolute; inset: 0;
-  background-image: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.32) 0 1.5px, transparent 1.5px 9px);
+  background-image: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.38) 0 1.5px, rgb(0 0 0 / 0.12) 1.5px 2.5px, transparent 2.5px 11px);
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
   mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
   transition: background-position 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .deck-wheel[data-grab] .deck-wheel-ridges { transition: none; }
-.deck-wheel-dots { position: relative; display: flex; flex-direction: column; gap: 0.22rem; }
-.deck-row { padding-right: 2.2rem; }
+.deck-wheel-dots { position: relative; display: flex; flex-direction: column; gap: 0.3rem; }
+.deck-wheel-track { position: relative; width: 0.32rem; height: calc(100% - 1.1rem); border-radius: 9999px; background: rgb(255 255 255 / 0.28); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.25); }
+.deck-wheel-thumb { position: absolute; left: 50%; width: 0.55rem; height: 0.95rem; translate: -50% -50%; border-radius: 9999px; background: linear-gradient(180deg, #ffd27a, #f5a524 60%, #d9860f); box-shadow: 0 1px 3px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6); transition: top 260ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+.deck-wheel[data-grab] .deck-wheel-thumb { transition-duration: 160ms; }
+.deck-row { padding-right: 2.8rem; }
+/* Phones: the arrow gives its room to the place name (the whole row is already the link). */
+@media (max-width: 479.98px) { .deck-row .deck-go { display: none; } }
 .gcard-title .card-tap-link { color: inherit; }
 .gcard-book {
   flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 2.4rem; padding: 0 1rem;
@@ -2120,33 +2132,29 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
 .gcard-next { flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: #0d5f6b; }
 /* Category cards share the trip card's frame exactly (no theme wash behind them). */
 body .gcard[data-card="category"] { background-color: var(--g-bg) !important; }
-.bar-book { line-height: 1.1; }
-.bar-book-place { max-width: 6.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 700; opacity: 0.95; animation: place-in 380ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes place-in { from { opacity: 0; translate: 0 4px; } to { opacity: 0.95; translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .bar-book-place { animation: none; } }
 
-/* ───────── Phone bar "Book now": a temple gateway (gopuram), one fixed size for every place ───────── */
+/* ───────── Phone bar "Book now": glossy 3D button (Google Flow) with live 3D letters ───────── */
 a.bar-book.bar-book {
-  position: relative; display: block; width: 110px; height: 73px; margin-top: -1.15rem; padding: 0; border: 0;
-  background: none !important; box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none;
-  filter: drop-shadow(0 0 0 #fffefc) drop-shadow(0 -2px 0 #fffefc) drop-shadow(0 6px 10px rgb(120 40 0 / 0.35));
-  -webkit-tap-highlight-color: transparent; translate: none;
+  position: absolute; bottom: 0; left: 50%; display: block; width: 116px; height: 72px; margin: 0 0 0 -58px; padding: 0; border: 0;
+  background: url("/media/ui/book-now-button.webp") center / contain no-repeat !important;
+  box-shadow: none !important; backdrop-filter: none; -webkit-backdrop-filter: none;
+  filter: drop-shadow(0 6px 8px rgb(10 50 56 / 0.35));
+  -webkit-tap-highlight-color: transparent; translate: none; touch-action: manipulation;
+  /* Springs back with a little overshoot: feels like a real key. */
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 280ms ease;
 }
-.bar-book-shape {
-  position: absolute; inset: 0;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.22), transparent 40%),
-    repeating-linear-gradient(180deg, transparent 0 7px, rgb(120 40 0 / 0.13) 7px 8px) 0 0 / 100% 32px no-repeat,
-    rgb(226 98 24 / 0.94);
-  /* A curved temple tower (shikhara) with a small kalasha finial on a rounded base. Fixed 110 × 73. */
-  clip-path: path("M12 73 Q0 73 0 61 L0 37 Q0 32 5 32 L10 32 C15 19 35 10 49 8.5 L50.5 4.5 Q55 -1.5 59.5 4.5 L61 8.5 C75 10 95 19 100 32 L105 32 Q110 32 110 37 L110 61 Q110 73 98 73 Z");
-  transition: filter 150ms ease;
+a.bar-book.bar-book:active {
+  transform: translateY(3px) scale(0.96, 0.94);
+  filter: drop-shadow(0 2px 3px rgb(10 50 56 / 0.4)) brightness(0.95);
+  transition-duration: 70ms;
 }
-.bar-book:active .bar-book-shape { filter: brightness(0.92); }
-.bar-book-text {
-  position: absolute; left: 0; right: 0; bottom: 0.3rem; top: 40%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  color: #fff; text-shadow: 0 1px 0 rgb(120 40 0 / 0.3); font-size: 11px; font-weight: 800; line-height: 1.15;
-}
-.bar-book-text svg { margin-top: -1.15rem; margin-bottom: 0.15rem; }
-.bar-book .bar-book-place { display: block; width: 100%; padding: 0 0.45rem; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9.5px; font-weight: 700; opacity: 0.95; }
+.bar-book-face { text-shadow: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; font-family: inherit; }
+.bar-book-word { text-transform: uppercase; }
+.bar-book-name { animation: bar-name-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes bar-name-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bar-book-name { animation: none; } a.bar-book.bar-book { transition: none; } }
+
+/* Kannada "ಈಗ ಬುಕ್ ಮಾಡಿ" is longer and its letters join: a little smaller, no extra spacing. */
+html[data-lang="kn"] .bar-book-word { font-size: 84px; letter-spacing: 0; }
+html[data-lang="kn"] .bar-book-name { letter-spacing: 0; }

@@ -109,16 +109,7 @@ export function tripAnswers(
     ],
   });
 
-  // Only rules the owner has finalised; a draft policy is never presented as an answer.
-  const own = trip.extras?.cancellation ?? [];
-  const slabs = (own.length > 0 ? own : settings.bookingPolicy.cancellationSlabs).filter((s) => s.label.trim() && s.refundNote.trim());
-  if (slabs.length > 0 && !settings.legalDrafts.ownerReviewRequired) {
-    out.push({
-      id: "cancel",
-      question: "What is the refund if I cancel?",
-      answer: slabs.map((s) => `${s.label.trim()}: ${s.refundNote.trim().replace(/\.$/, "")}.`),
-    });
-  }
+  // Cancellation & refund rules are shown only on the Policies page, never on trip pages.
   return out;
 }
 
