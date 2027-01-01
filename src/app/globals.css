@@ -2158,3 +2158,6 @@ a.bar-book.bar-book:active {
 /* Kannada "ಈಗ ಬುಕ್ ಮಾಡಿ" is longer and its letters join: a little smaller, no extra spacing. */
 html[data-lang="kn"] .bar-book-word { font-size: 84px; letter-spacing: 0; }
 html[data-lang="kn"] .bar-book-name { letter-spacing: 0; }
+
+/* Speed: sections below the first screen are not laid out or painted until they come near. */
+main > section.sec-route, main > section.sec-contour, main > section[class*="theme-"] { content-visibility: auto; contain-intrinsic-size: auto 720px; }

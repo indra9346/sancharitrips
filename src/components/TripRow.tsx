@@ -27,6 +27,23 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
   /** The card in place right now (it may be one of the copies at the ends). */
   const current = useRef<HTMLElement | null>(null);
   const touching = useRef(false);
+  /** The row does its setup (end copies, measuring) only once it comes near the screen. */
+  const [awake, setAwake] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || awake) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) {
+          setAwake(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [awake]);
 
   /** Where the row must scroll to put a card in its place (centre on phones, left edge on computers). */
   const stopOf = useCallback((el: HTMLDivElement, c: HTMLElement) => {
@@ -89,7 +106,7 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
   // The copies at both ends (made again whenever the cards change).
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !awake) return;
     el.querySelectorAll(":scope > [data-clone]").forEach((k) => k.remove());
     const real = [...el.children] as HTMLElement[];
     setCount(real.length);
@@ -117,28 +134,36 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
     current.current = first;
     requestAnimationFrame(() => delete el.dataset.gliding);
     return () => el.querySelectorAll(":scope > [data-clone]").forEach((k) => k.remove());
-  }, [children, stopOf]);
+  }, [children, stopOf, awake]);
 
   // Which card is in place, and how far each card is from it (the side cards sit smaller, behind).
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !awake) return;
     let raf = 0;
     let rest = 0;
     const measure = () => {
       raf = 0;
       const kids = [...el.children] as HTMLElement[];
+      if (kids.length === 0) return;
+      // Read everything first, then write: one layout per frame instead of one per card.
       const box = el.getBoundingClientRect();
       const centre = box.left + box.width / 2;
       const pad = parseFloat(getComputedStyle(el).scrollPaddingLeft) || 0;
+      const centred = getComputedStyle(kids[0]).scrollSnapAlign.includes("center");
+      const rects = kids.map((k) => k.getBoundingClientRect());
       let best: HTMLElement | null = null;
       let bestD = Infinity;
-      kids.forEach((k) => {
-        const r = k.getBoundingClientRect();
+      kids.forEach((k, i) => {
+        const r = rects[i];
         const d = Math.abs(r.left + r.width / 2 - centre) / Math.max(1, r.width);
-        k.style.setProperty("--near", Math.min(1.2, d).toFixed(3));
-        k.style.zIndex = String(50 - Math.round(d * 10));
-        const edge = getComputedStyle(k).scrollSnapAlign.includes("center") ? d : Math.abs(r.left - box.left - pad);
+        const near = Math.min(1.2, d).toFixed(3);
+        if (k.dataset.near !== near) {
+          k.dataset.near = near;
+          k.style.setProperty("--near", near);
+          k.style.zIndex = String(50 - Math.round(d * 10));
+        }
+        const edge = centred ? d : Math.abs(r.left - box.left - pad);
         if (edge < bestD) {
           bestD = edge;
           best = k;
@@ -168,7 +193,7 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
       el.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
     };
-  }, [children, settle, stopOf]);
+  }, [children, settle, stopOf, awake]);
 
   // Moves by itself, one card at a time, always forwards (the loop never runs back).
   useEffect(() => {

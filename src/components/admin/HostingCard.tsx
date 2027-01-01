@@ -111,6 +111,28 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
       ? { level: "now" as const, badge: "Free plan ended", text: "The free plan has ended. Upgrade to a paid plan now, or AWS may close the account and the website with it." }
       : { level: urgency(freeDays), badge: freeDays === null ? "Free credit" : `Free: ${inDays(freeDays ?? 0)}`, text: `$${s.creditUsd} free credit pays the server until ${fmtDay(s.freePlanEnds)}. Before that day, tap "Upgrade to paid plan" so the website keeps running.` };
 
+  // Advice: every reading turned into an alert with what to do (most urgent first).
+  const advice: { level: "now" | "soon"; text: string; fix: string; link?: { href: string; label: string } }[] = [];
+  if (health && !health.ok) advice.push({ level: "now", text: "The database is not answering.", fix: "Tap Check now in a minute. If it stays red, open Server graphs and reboot the server from Lightsail, or call your developer." });
+  else if (health?.ok && health.ms > 800) advice.push({ level: "soon", text: `The database is slow (${health.ms} ms).`, fix: "Usually the server is short of memory: see the memory advice below." });
+  if (server?.memory) {
+    const free = server.memory.freeMb / server.memory.totalMb;
+    if (free < 0.25)
+      advice.push({
+        level: free < 0.1 ? "now" : "soon",
+        text: `Memory is ${free < 0.1 ? "almost full" : "running low"}: ${(server.memory.freeMb / 1024).toFixed(1)} GB free of ${(server.memory.totalMb / 1024).toFixed(1)} GB.`,
+        fix: "The website and the database share 2 GB. Keeping it lean: run Data clean-up below, and keep photos and videos small. If it stays low or the site feels slow, move to the next Lightsail plan (4 GB, about $24 a month) from the AWS server page.",
+        link: { href: AWS.server, label: "Open the AWS server" },
+      });
+  }
+  if (server?.disk && server.disk.freeGb < 10) advice.push({ level: server.disk.freeGb < 5 ? "now" : "soon", text: `Disk space is low: ${server.disk.freeGb} GB free.`, fix: "Delete unused photos and videos in Media library and run Data clean-up below. If still low, add storage in Lightsail." });
+  if (server?.cpu && server.cpu.load5 / server.cpu.cores > 0.6) advice.push({ level: server.cpu.load5 / server.cpu.cores > 0.9 ? "now" : "soon", text: "The server's processor is busy.", fix: "Check Server graphs for a spike. A steady high load means the plan is too small: move to the next Lightsail plan." , link: { href: AWS.server, label: "Server graphs" } });
+  if (server && !server.backup) advice.push({ level: "now", text: "No nightly backup found.", fix: "Ask your developer to check the backup job on the server today." });
+  else if (backupHours !== null && backupHours > 36) advice.push({ level: "now", text: "The last backup is more than a day old.", fix: "Ask your developer to check the nightly backup job." });
+  if (!s.paidPlan && freeDays !== null && freeDays <= 30) advice.push({ level: freeDays <= 7 ? "now" : "soon", text: freeDays < 0 ? "The AWS free plan has ended." : `The AWS free credit ends ${inDays(freeDays)}.`, fix: "Upgrade to the paid plan and add a payment method (UPI, card or net banking) so the website keeps running.", link: { href: AWS.billing, label: "Upgrade and pay at AWS" } });
+  if (!s.domainAutoRenew) advice.push({ level: domainDays !== null && domainDays <= 30 ? "now" : "soon", text: "Domain auto-renew is off.", fix: "Turn on auto-renew for sancharitrips.com at GoDaddy so the website address is never lost.", link: { href: AWS.domain, label: "Open GoDaddy" } });
+  advice.sort((a, b) => (a.level === b.level ? 0 : a.level === "now" ? -1 : 1));
+
   const tile = (icon: ReactNode, label: string, value: string, sub: string, level: "ok" | "soon" | "now" = "ok") => (
     <li className="rounded-xl border border-stone-200 bg-[#fafaf8] px-3 py-2.5">
       <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-600">{icon} {label}</span>
@@ -130,6 +152,31 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         </div>
         <Button variant="secondary" label="Check now" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void check(true)} />
       </div>
+
+      {health !== null && (
+        <div className={`space-y-2 rounded-xl border p-3 ${advice.length === 0 ? "border-[#b9e3c6] bg-[#f1faf4]" : advice.some((a) => a.level === "now") ? "border-[#f3b8c0] bg-[#fff6f7]" : "border-[#f1d59a] bg-[#fffaf0]"}`}>
+          <p className="flex items-center gap-2 text-sm font-bold text-ink-900">
+            {advice.length === 0 ? <CheckCircle2 className="h-4 w-4 text-[#12603e]" aria-hidden="true" /> : <AlertTriangle className="h-4 w-4 text-[#a3263a]" aria-hidden="true" />}
+            {advice.length === 0 ? "Advice: nothing needs your attention" : `Advice: ${advice.length} ${advice.length === 1 ? "thing needs" : "things need"} your attention`}
+          </p>
+          {advice.length > 0 && (
+            <ul className="space-y-2">
+              {advice.map((a) => (
+                <li key={a.text} className="rounded-lg bg-white/80 px-3 py-2 text-sm">
+                  <span className={`mr-2 rounded-full px-2 py-0.5 text-xs font-bold ${tone[a.level]}`}>{a.level === "now" ? "Urgent" : "Soon"}</span>
+                  <span className="font-semibold text-ink-900">{a.text}</span>
+                  <span className="mt-1 block text-stone-700">{a.fix}</span>
+                  {a.link && (
+                    <a href={a.link.href} target="_blank" rel="noopener noreferrer" className="mt-1.5 inline-flex min-h-9 items-center gap-1 font-semibold text-copper-700 hover:underline">
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> {a.link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       <h3 className="flex items-center gap-2 border-t border-stone-200 pt-4 font-display text-lg font-semibold text-ink-900">
         <Database className="h-4 w-4 text-forest-700" aria-hidden="true" /> Database (Supabase, on your AWS server)
