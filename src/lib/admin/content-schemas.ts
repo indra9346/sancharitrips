@@ -1,5 +1,5 @@
 import { SEO_DESCRIPTION_MAX, SEO_PAGES_MAX, SEO_PATH, SEO_TITLE_MAX } from "@/lib/seo-settings";
-import { isSupabaseOrgUrl } from "@/lib/hosting";
+import { DEFAULT_SERVER, isSupabaseOrgUrl } from "@/lib/hosting";
 import { DEFAULT_MAINTENANCE, MAINTENANCE_MODES, MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE } from "@/lib/maintenance";
 import { MAX_VOICE_TEXT, SOUND_STYLES } from "@/lib/date-alerts";
 import { CARD_SIZES, PAUSE_CHOICES, LAYOUT_FORMATS, LAYOUT_SECTION_KEYS, PHOTO_FITS, PHOTO_FOCUS, PHOTO_SHAPES, type LayoutSection } from "@/lib/card-looks";
@@ -827,6 +827,16 @@ export const settingsSaveSchema = z.discriminatedUnion("key", [
           pauseBooking: z.boolean(),
         })
         .default(DEFAULT_MAINTENANCE),
+      server: z
+        .object({
+          freePlanEnds: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the day the AWS free plan ends"),
+          creditUsd: z.number().min(0).max(100_000),
+          monthlyUsd: z.number().min(0).max(10_000),
+          paidPlan: z.boolean(),
+          domainRenews: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]),
+          domainAutoRenew: z.boolean(),
+        })
+        .default(DEFAULT_SERVER),
     }),
   }),
 ]);

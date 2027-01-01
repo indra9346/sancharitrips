@@ -102,9 +102,9 @@ export const ROW_SPEEDS = { slow: 14, normal: 24, fast: 38 } as const;
 export type RowSpeed = keyof typeof ROW_SPEEDS;
 /** How long each card stays before the row slides on, in seconds (Admin → Card designs). */
 export const PAUSE_CHOICES = [1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 8] as const;
-export const DEFAULT_PAUSE = 2.5;
+export const DEFAULT_PAUSE = 2;
 /** How long the slide itself takes, in milliseconds. */
-export const GLIDES = { quick: 450, smooth: 700, gentle: 1000 } as const;
+export const GLIDES = { quick: 360, smooth: 520, gentle: 800 } as const;
 export type Glide = keyof typeof GLIDES;
 /** Timing of one moving row: 0 pause = the row does not move by itself. */
 export interface RowTiming { pause: number; glide: number }

@@ -5,6 +5,8 @@ services:
     image: sanchari-site:latest
     restart: unless-stopped
     env_file: /opt/sanchari-site/site.env
+    volumes:
+      - /opt/backups:/backups:ro
     depends_on:
       api-gw:
         condition: service_healthy

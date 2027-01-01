@@ -54,12 +54,12 @@ describe("moving row timing", () => {
   it("whole-site pause and slide, a section can have its own pause, rows off = no timing", async () => {
     const { rowTiming, defaultCardLooks: d, mergeCardLooks: m } = await import("@/lib/card-looks");
     const s = d();
-    expect(rowTiming(s)).toEqual({ pause: 2500, glide: 700 });
+    expect(rowTiming(s)).toEqual({ pause: 2000, glide: 520 });
     s.layouts.homeDates.pause = 1.5;
-    expect(rowTiming(s, "homeDates")).toEqual({ pause: 1500, glide: 700 });
+    expect(rowTiming(s, "homeDates")).toEqual({ pause: 1500, glide: 520 });
     expect(rowTiming({ ...s, rows: { ...s.rows, auto: false } })).toBeNull();
     // Saved before this setting existed (the old "slow"): the quicker default applies.
-    expect(m({ rows: { auto: true, speed: "slow" } }).rows).toMatchObject({ pause: 2.5, glide: "smooth" });
-    expect(m({ rows: { pause: 99 } }).rows.pause).toBe(2.5);
+    expect(m({ rows: { auto: true, speed: "slow" } }).rows).toMatchObject({ pause: 2, glide: "smooth" });
+    expect(m({ rows: { pause: 99 } }).rows.pause).toBe(2);
   });
 });

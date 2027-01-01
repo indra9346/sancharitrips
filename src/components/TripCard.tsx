@@ -1,12 +1,14 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Plus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { TripQuickView } from "@/components/TripQuickView";
+import { isOptimizableImage } from "@/lib/media";
 import { DateStatus } from "@/components/DateStatus";
 import { altitudeLabel, trekDistanceLabel } from "@/lib/trip-extras";
 import { LivingPhoto } from "@/components/living/LivingPhoto";
 import type { LiveWeather } from "@/components/living/weather";
 import { NotifyMe } from "@/components/NotifyMe";
 import { CardSlides } from "@/components/CardSlides";
-import { HangTag } from "@/components/HangTag";
 import { TripCardVideo } from "@/components/TripCardVideo";
 import { formatINR } from "@/lib/currency";
 import { OfferPrice } from "@/components/OfferPrice";
@@ -17,10 +19,16 @@ import { inclusionHighlights, nextListedDeparture, seatSummary, wholeCarOpen } f
 import { tripPriceInfo } from "@/lib/trip-price";
 import type { TripWithDetails } from "@/lib/types";
 
+/** Paper colours and small tilts of the pinned cards: picked from the trip's name, so a card keeps its look. */
+const PAPERS = 7;
+const TILTS = [-1.4, 0.9, -0.6, 1.3, -1.1, 0.5, 1.0, -0.8];
+const seedOf = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 /**
- * One trip, the same way on every page: where, how long, how hard, the next date, if seats are available,
- * the starting price, what the price includes, and one button. A trip with no date open offers
- * "Notify me" instead of a booking button that would lead nowhere.
+ * One trip, the same way on every page, as a short pinned paper card: photo, place, name, next date
+ * and starting price. Tapping it opens the full view over the page (TripQuickView) with seats, what
+ * is included and the booking button; without JavaScript it opens the trip page. A trip with no
+ * date open offers "Notify me" there instead of a booking button that would lead nowhere.
  */
 export function TripCard({ item, weather = null, compact = false }: { item: TripWithDetails; weather?: LiveWeather | null; compact?: boolean }) {
   const { trip, departures } = item;
@@ -30,7 +38,7 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
   // The same "From" price as the trip page, its search snippet and its structured data.
   const { fromPaise, strikePaise } = tripPriceInfo(trip, departures);
   const wholeCar = next ? wholeCarOpen(next) : false;
-  const included = inclusionHighlights(trip.inclusions, 2);
+  const included = inclusionHighlights(trip.inclusions, 4);
   const place = trip.destination.split(",")[0].trim();
   // Scheduled seats and the whole car are two different bookings: say which this date offers.
   const joinLine = !next
@@ -48,10 +56,21 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
   // The trip's first uploaded film (Admin → Trips → Photos & videos) plays silently in the card.
   const cardVideo = trip.videoLinks.find((v) => classifyVideoLink(v.url).kind === "file")?.url ?? null;
 
+  const seed = seedOf(trip.slug);
+  const when = next ? formatTripDates(next.startDate, next.endDate) : "Dates coming soon";
+  const length = formatTripLength(trip.durationDays, trip.durationNights);
+
   return (
-    <article data-card="trip" data-soon={next ? undefined : ""} className={`card-theme ${themeClass(trip.slug, trip.destination, trip.region)} ${compact ? "trip-compact" : ""} card-tap group flex flex-col transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]`}>
-      {/* 16:9, the shape of the trip banners, so their words are never cut. Tapping it opens the dates. */}
-      <Link href={bookHref} aria-label={`${trip.title}: see dates and seats`} className="relative block aspect-[16/9] w-full overflow-hidden bg-stone-200">
+    <article
+      data-card="trip"
+      data-soon={next ? undefined : ""}
+      data-paper={seed % PAPERS}
+      style={{ "--tilt": `${TILTS[seed % TILTS.length]}deg` } as React.CSSProperties}
+      className={`pin-card ${themeClass(trip.slug, trip.destination, trip.region)} ${compact ? "trip-compact" : ""} card-tap group`}
+    >
+      <span className="pin-tape" aria-hidden="true" />
+      {/* 16:9, the shape of the trip banners, so their words are never cut. */}
+      <div className="pin-photo">
         <LivingPhoto
           variant="card"
           slug={trip.slug}
@@ -59,99 +78,118 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           src={trip.heroImageUrl}
           initialWeather={weather}
           alt={`${trip.destination}: ${trip.title}`}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          sizes="(max-width: 640px) 84vw, (max-width: 1024px) 45vw, (max-width: 1280px) 31vw, 24vw"
           className="object-cover object-center"
         />
-        <CardSlides urls={trip.galleryUrls.filter((u) => u && u !== trip.heroImageUrl).slice(0, 6)} alt={`${trip.destination}: ${trip.title}`} sizes="(max-width: 768px) 90vw, 33vw" seed={trip.slug.length} />
+        <CardSlides urls={trip.galleryUrls.filter((u) => u && u !== trip.heroImageUrl).slice(0, 6)} alt={`${trip.destination}: ${trip.title}`} sizes="(max-width: 768px) 84vw, 30vw" seed={trip.slug.length} />
         {cardVideo && next && <TripCardVideo src={cardVideo} />}
-        {!next && (
+        {!next ? (
           <span className="soon-ribbon" aria-hidden="true">
             Re-opening soon
           </span>
+        ) : (
+          seats && <span className={`pin-seats pin-seats-${seats.tone}`}>{seats.tone === "full" ? "Waitlist open" : seats.label}</span>
         )}
-      </Link>
+        {strikePaise != null && strikePaise > fromPaise && <span className="pin-off">{`${Math.round((1 - fromPaise / strikePaise) * 100)}% off`}</span>}
+      </div>
 
-      <div className={`flex flex-1 flex-col ${compact ? "p-3.5 sm:p-4" : "p-4 sm:p-5"}`}>
-        {/* The place name on a kraft tag hanging from a gold eyelet at the photo's edge. */}
-        <HangTag text={place.split("/")[0].trim()} />
-        {/* Status and seats of the next date: under the picture, so they never cover its words. */}
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          {next && seats ? (
-            <>
-              <DateStatus dep={next} />
-              {seats.tone !== "full" && <span className={`text-xs font-bold ${seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>{seats.label}</span>}
-              {seats.tone === "full" && <span className="text-xs font-semibold text-stone-600">Waitlist open</span>}
-            </>
-          ) : (
-            <span className="rounded-full bg-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600">Dates coming soon</span>
-          )}
-          {next?.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2.5 py-1 text-[11px] font-semibold text-[#a3263a]">Women only</span>}
-          {trip.isSampleDemo && <span className="rounded-full bg-forest-950/80 px-2.5 py-1 text-[11px] font-medium text-cream-100">Sample itinerary</span>}
-        </div>
-        <p className="tag-off-only th-accent text-xs font-bold tracking-wide">{place}</p>
-        <h3 className={`th-text mt-1 font-display leading-snug font-semibold ${compact ? "line-clamp-2 text-lg" : "text-xl"}`}>
-          <Link href={tripHref} className="card-tap-link hover:text-copper-700">
+      <div className="pin-body">
+        <p className="pin-place">
+          {place.split("/")[0].trim()} · {length}
+        </p>
+        <h3 className="pin-title">
+          <Link href={tripHref} className="card-tap-link">
             {trip.title}
           </Link>
         </h3>
-        <ul className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-semibold">
-          <li className="th-chip rounded-full px-2.5 py-1">{formatTripLength(trip.durationDays, trip.durationNights)}</li>
-          <li className="th-chip rounded-full px-2.5 py-1">{trip.difficulty}</li>
-          {trip.extras?.trekKm != null && <li className="th-chip rounded-full px-2.5 py-1">{trekDistanceLabel(trip.extras.trekKm)}</li>}
-          {trip.extras?.altitudeM != null && <li className="th-chip rounded-full px-2.5 py-1">{altitudeLabel(trip.extras.altitudeM)}</li>}
-          {!compact && <li className="th-chip rounded-full px-2.5 py-1">Max 6 people</li>}
-        </ul>
-
-        {/* The two facts people decide on, always in the same place. */}
-        <dl className="mt-4 grid grid-cols-2 overflow-hidden rounded-2xl border border-black/5 bg-white/80">
-          <div className="p-3">
-            <dt className="text-[11px] font-semibold text-stone-600">Next departure</dt>
-            <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-ink-900">{next ? formatTripDates(next.startDate, next.endDate) : "Coming soon"}</dd>
+        <div className="pin-foot">
+          <div className="min-w-0">
+            <span className="pin-when">{when}</span>
+            {next?.departureType === "women_only" && <span className="pin-women">Women only</span>}
           </div>
-          <div className="border-l border-dashed border-stone-300 p-3">
-            <dt className="text-[11px] font-semibold text-stone-600">Starting price</dt>
-            <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-forest-900 card-price">
-              <OfferPrice currentPaise={fromPaise} strikePaise={strikePaise} strikeClassName="font-sans text-xs text-stone-500" badgeClassName="font-sans">
-                <span>{formatINR(fromPaise)}</span>
-              </OfferPrice>
-              <span className="font-sans text-xs font-normal text-stone-600"> per person</span>
-            </dd>
+          <div className="pin-price card-price">
+            {formatINR(fromPaise)}
           </div>
-        </dl>
+          <span className="pin-open" aria-hidden="true">
+            <Plus className="h-4 w-4" />
+          </span>
+        </div>
+      </div>
 
-        {!compact && included.shown.length > 0 && (
-          <ul className="mt-3 space-y-1 text-xs leading-relaxed text-ink-900/80">
-            {included.shown.map((line) => (
-              <li key={line} className="flex items-start gap-2">
-                <Check className="th-accent mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="line-clamp-2">{line}</span>
-              </li>
-            ))}
-            {included.more > 0 && (
-              <li className="pl-[1.375rem] text-stone-600">{`+${included.more} more included`}</li>
+      <TripQuickView slug={trip.slug} title={trip.title}>
+        <div className={`qs-hero ${themeClass(trip.slug, trip.destination, trip.region)}`}>
+          {trip.heroImageUrl && (
+            <Image src={trip.heroImageUrl} alt={`${trip.destination}: ${trip.title}`} fill sizes="(max-width: 640px) 100vw, 560px" unoptimized={!isOptimizableImage(trip.heroImageUrl)} className="object-cover" />
+          )}
+        </div>
+        <div className="space-y-4 p-5 sm:p-6">
+          <div>
+            <p className="th-accent text-xs font-bold tracking-wide">{place}</p>
+            <h2 className="th-text mt-1 font-display text-2xl leading-snug font-semibold">{trip.title}</h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {next && seats ? (
+              <>
+                <DateStatus dep={next} />
+                {seats.tone !== "full" && <span className={`text-xs font-bold ${seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>{seats.label}</span>}
+                {seats.tone === "full" && <span className="text-xs font-semibold text-stone-600">Waitlist open</span>}
+              </>
+            ) : (
+              <span className="rounded-full bg-stone-200 px-2.5 py-1 text-[11px] font-bold text-stone-600">Dates coming soon</span>
             )}
+            {next?.departureType === "women_only" && <span className="rounded-full bg-[#fde3e6] px-2.5 py-1 text-[11px] font-semibold text-[#a3263a]">Women only</span>}
+          </div>
+          <ul className={`${themeClass(trip.slug, trip.destination, trip.region)} flex flex-wrap gap-1.5 text-xs font-semibold`}>
+            <li className="th-chip rounded-full px-2.5 py-1">{length}</li>
+            <li className="th-chip rounded-full px-2.5 py-1">{trip.difficulty}</li>
+            {trip.extras?.trekKm != null && <li className="th-chip rounded-full px-2.5 py-1">{trekDistanceLabel(trip.extras.trekKm)}</li>}
+            {trip.extras?.altitudeM != null && <li className="th-chip rounded-full px-2.5 py-1">{altitudeLabel(trip.extras.altitudeM)}</li>}
+            <li className="th-chip rounded-full px-2.5 py-1">Max 6 people</li>
           </ul>
-        )}
-
-        <div className="mt-auto pt-4">
+          <dl className="grid grid-cols-2 overflow-hidden rounded-2xl border border-black/5 bg-white">
+            <div className="p-3">
+              <dt className="text-[11px] font-semibold text-stone-600">Next departure</dt>
+              <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-ink-900">{next ? formatTripDates(next.startDate, next.endDate) : "Coming soon"}</dd>
+            </div>
+            <div className="border-l border-dashed border-stone-300 p-3">
+              <dt className="text-[11px] font-semibold text-stone-600">Starting price</dt>
+              <dd className="mt-0.5 font-display text-lg leading-tight font-semibold text-forest-900">
+                <OfferPrice currentPaise={fromPaise} strikePaise={strikePaise} strikeClassName="font-sans text-xs text-stone-500" badgeClassName="font-sans">
+                  <span>{formatINR(fromPaise)}</span>
+                </OfferPrice>
+                <span className="font-sans text-xs font-normal text-stone-600"> per person</span>
+              </dd>
+            </div>
+          </dl>
+          {included.shown.length > 0 && (
+            <ul className="space-y-1.5 text-sm leading-relaxed text-ink-900/85">
+              {included.shown.map((line) => (
+                <li key={line} className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1f8a5b]" aria-hidden="true" />
+                  <span>{line}</span>
+                </li>
+              ))}
+              {included.more > 0 && <li className="pl-6 text-stone-600">{`+${included.more} more included`}</li>}
+            </ul>
+          )}
           {next ? (
-            <>
-              {!compact && <p className="mb-2.5 text-xs leading-relaxed text-stone-600">{joinLine}</p>}
+            <div className="space-y-2.5">
+              <p className="text-xs leading-relaxed text-stone-600">{joinLine}</p>
               <Link href={bookHref} className={`${seats?.tone === "full" ? "btn-ocean" : "btn-sunset"} min-h-12 w-full px-4 text-sm`}>
                 {seats?.tone === "full" ? "View itinerary & join waitlist" : "View itinerary & book"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </>
+            </div>
           ) : (
-            <>
+            <div>
               <NotifyMe tripId={trip.id} tripTitle={trip.title} tripSlug={trip.slug} />
               <Link href={tripHref} className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-1 text-sm font-semibold text-forest-900 hover:text-copper-700">
                 View itinerary <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-            </>
+            </div>
           )}
         </div>
-      </div>
+      </TripQuickView>
     </article>
   );
 }

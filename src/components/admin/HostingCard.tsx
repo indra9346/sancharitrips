@@ -6,15 +6,29 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { AlertTriangle, CheckCircle2, Construction, CreditCard, Database, ExternalLink, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Construction, CreditCard, Database, ExternalLink, Globe, HardDrive, RefreshCw, Server, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Notice, useAdminContent } from "@/components/admin/kit";
 import { localISODate } from "@/lib/dates";
-import { FREE_LIMITS, PRO_LIMITS, mergeHosting, nextRenewal, usageShare, type HostingSettings } from "@/lib/hosting";
+import { daysUntil, mergeHosting, rupeesWithGst, urgency, type HostingSettings, type ServerBilling } from "@/lib/hosting";
 import { MAX_MAINTENANCE_MESSAGE, MAX_MAINTENANCE_TITLE, backLine, type MaintenanceMode, type MaintenanceSettings } from "@/lib/maintenance";
 
 type Editor = ReturnType<typeof useAdminContent>;
+type ServerInfo = { memory: { totalMb: number; freeMb: number } | null; disk: { totalGb: number; freeGb: number } | null; backup: { lastAt: string; files: number; sizeMb: number } | null };
 type Health = { ok: boolean; ms: number; quota?: boolean; message?: string; at: number; rows?: { label: string; count: number }[] } | null;
+
+/** AWS pages the owner pays and checks on (all need the owner's AWS sign-in). */
+const AWS = {
+  billing: "https://console.aws.amazon.com/billing/home",
+  bills: "https://console.aws.amazon.com/billing/home#/bills",
+  payment: "https://console.aws.amazon.com/billing/home#/paymentpreferences/paymentmethods",
+  server: "https://lightsail.aws.amazon.com/ls/webapp/ap-south-1/instances/sanchari-db/metrics",
+  domain: "https://dcc.godaddy.com/control/portfolio/sancharitrips.com/settings",
+};
+
+const tone = { ok: "bg-[#dcf3e3] text-[#12603e]", soon: "bg-[#fff1d6] text-[#8a5a00]", now: "bg-[#fde3e6] text-[#a3263a]" } as const;
+const fmtDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+const inDays = (n: number) => (n === 0 ? "today" : n > 0 ? `in ${n} ${n === 1 ? "day" : "days"}` : `${-n} ${n === -1 ? "day" : "days"} ago`);
 
 /**
  * Admin → Overview → Database & hosting. Checks every few minutes that Supabase answers (red
@@ -26,35 +40,24 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
   const [draft, setDraft] = useState<HostingSettings | null>(null);
   const h = draft ?? saved;
   const [health, setHealth] = useState<Health>(null);
-  const [storage, setStorage] = useState<{ bytes: number; files: number; at: number } | null>(null);
+  const [server, setServer] = useState<ServerInfo | null>(null);
+  const [storage, setStorage] = useState<{ bytes: number; files: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  /** When each backup copy was last saved (lib/data/backup.ts). */
-  const [backup, setBackup] = useState<{ configured: boolean; copies: { name: string; savedAt: string | null }[] } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void fetch("/api/admin/backup", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => live && j && setBackup(j))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [refreshTick]);
 
-  const check = useCallback(async (withStorage = false) => {
+  const check = useCallback(async (full = false) => {
     try {
-      const r = await fetch(`/api/admin/health${withStorage ? "?storage=1" : ""}`, { cache: "no-store" });
+      const r = await fetch(`/api/admin/health${full ? "?storage=1" : ""}`, { cache: "no-store" });
       if (r.status === 403) return setHealth({ ok: false, ms: 0, message: "Could not check: please sign in to Admin again.", at: Date.now() });
-      const j = (await r.json()) as { ok: boolean; ms: number; quota?: boolean; message?: string; rows?: { label: string; count: number }[]; storage?: { bytes: number; files: number } | null };
-      setHealth({ ok: Boolean(j.ok), ms: Number(j.ms) || 0, quota: Boolean(j.quota), message: j.message || "Supabase answered with an error.", at: Date.now(), rows: j.rows });
-      if (j.storage) setStorage({ ...j.storage, at: Date.now() });
+      const j = (await r.json()) as { ok: boolean; ms: number; quota?: boolean; message?: string; rows?: { label: string; count: number }[]; storage?: { bytes: number; files: number } | null; server?: ServerInfo | null };
+      setHealth({ ok: Boolean(j.ok), ms: Number(j.ms) || 0, message: j.message || "The database answered with an error.", at: Date.now(), rows: j.rows });
+      if (j.storage) setStorage(j.storage);
+      if (j.server) setServer(j.server);
     } catch {
       setHealth({ ok: false, ms: 0, message: "Could not reach the website's server.", at: Date.now() });
     }
   }, []);
   useEffect(() => {
-    // Live: the first check adds up storage; then every minute while this tab is open (count-only requests).
     const first = window.setTimeout(() => void check(true), 0);
     const every = window.setInterval(() => {
       if (document.visibilityState === "visible") void check();
@@ -64,25 +67,23 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
       window.clearInterval(every);
     };
   }, [check]);
-  // Admin's Refresh button checks Supabase again too.
   useEffect(() => {
     if (!refreshTick) return;
     const t = window.setTimeout(() => void check(true), 0);
     return () => window.clearTimeout(t);
   }, [refreshTick, check]);
 
-  const L = h.plan === "pro" ? PRO_LIMITS : FREE_LIMITS;
-  const share = usageShare(h);
   const today = localISODate();
-  const renew = nextRenewal(h.renewDay, today);
-  const daysLeft = renew ? Math.round((Date.parse(renew) - Date.parse(today)) / 86_400_000) : null;
-  const liveStorage = storage ? storage.bytes / 1024 ** 3 / L.storageGb : share.storage;
-  const worst = Math.max(share.egress, share.database, liveStorage);
+  const s = h.server;
+  const freeDays = daysUntil(s.freePlanEnds, today);
+  const domainDays = daysUntil(s.domainRenews, today);
+  const monthlyInr = rupeesWithGst(s.monthlyUsd);
+  const backupHours = server?.backup ? (Date.now() - Date.parse(server.backup.lastAt)) / 3_600_000 : null;
   const edit = (patch: Partial<HostingSettings>) => {
     setNotice(null);
     setDraft({ ...h, ...patch });
   };
-
+  const editServer = (patch: Partial<ServerBilling>) => edit({ server: { ...s, ...patch } });
   const m = h.maintenance;
   const editNotice = (patch: Partial<MaintenanceSettings>) => edit({ maintenance: { ...m, ...patch } });
 
@@ -96,18 +97,18 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
     } else setNotice({ kind: "error", text: r.error });
   }
 
-  const bar = (label: string, used: number, limit: number, unit: string, part: number) => (
-    <div key={label}>
-      <div className="flex justify-between text-xs font-semibold text-ink-900">
-        <span>{label}</span>
-        <span className={part >= 0.8 ? "text-[#a3263a]" : "text-stone-600"}>
-          {used} / {limit} {unit}
-        </span>
-      </div>
-      <div className="mt-1 h-2 overflow-hidden rounded-full bg-stone-200">
-        <div className={`h-full rounded-full ${part >= 0.8 ? "bg-[#c8264f]" : part >= 0.6 ? "bg-[#e8a20c]" : "bg-[#1f8a5b]"}`} style={{ width: `${Math.min(100, Math.round(part * 100))}%` }} />
-      </div>
-    </div>
+  const planStep = s.paidPlan
+    ? { level: "ok" as const, badge: "Paid plan on", text: `Your AWS account is on a paid plan. Each month AWS sends a bill of about ₹${monthlyInr.toLocaleString("en-IN")} ($${s.monthlyUsd} + 18% GST).` }
+    : freeDays !== null && freeDays < 0
+      ? { level: "now" as const, badge: "Free plan ended", text: "The free plan has ended. Upgrade to a paid plan now, or AWS may close the account and the website with it." }
+      : { level: urgency(freeDays), badge: freeDays === null ? "Free credit" : `Free: ${inDays(freeDays ?? 0)}`, text: `$${s.creditUsd} free credit pays the server until ${fmtDay(s.freePlanEnds)}. Before that day, tap "Upgrade to paid plan" so the website keeps running.` };
+
+  const tile = (icon: ReactNode, label: string, value: string, sub: string, level: "ok" | "soon" | "now" = "ok") => (
+    <li className="rounded-xl border border-stone-200 bg-[#fafaf8] px-3 py-2.5">
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-stone-600">{icon} {label}</span>
+      <span className={`mt-0.5 block font-display text-lg font-semibold ${level === "now" ? "text-[#a3263a]" : level === "soon" ? "text-[#8a5a00]" : "text-forest-900"}`}>{value}</span>
+      <span className="block text-xs text-stone-600">{sub}</span>
+    </li>
   );
 
   return (
@@ -115,77 +116,113 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="hosting-card" className="inline-flex items-center gap-2 font-display text-xl font-semibold text-ink-900">
-            <Database className="h-5 w-5 text-forest-700" aria-hidden="true" /> Database &amp; hosting (Supabase)
+            <Server className="h-5 w-5 text-forest-700" aria-hidden="true" /> Website &amp; database server
           </h2>
-          <p className="mt-1 text-sm text-stone-600">Trips, dates, bookings and Admin all load from Supabase. If its plan limit runs out, they stop loading.</p>
+          <p className="mt-1 text-sm text-stone-600">The website, Admin, bookings and photos all run on your own server at Amazon (AWS), in Mumbai.</p>
         </div>
         <Button variant="secondary" label="Check now" icon={<RefreshCw className="h-4 w-4" />} onClick={() => void check(true)} />
       </div>
 
       {health === null ? (
-        <p className="text-sm text-stone-600">Checking Supabase…</p>
+        <p className="text-sm text-stone-600">Checking the server…</p>
       ) : health.ok ? (
         <p className="flex items-center gap-2 rounded-xl bg-[#dcf3e3] px-3 py-2 text-sm font-semibold text-[#12603e]">
-          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Supabase is answering ({health.ms} ms). Checked {new Date(health.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}.
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Everything is working. Database answered in {health.ms} ms · checked {new Date(health.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}.
         </p>
       ) : (
         <p role="alert" className="flex items-start gap-2 rounded-xl bg-[#fde3e6] px-3 py-2 text-sm font-semibold text-[#a3263a]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {health.message} {health.quota ? "Upgrade the plan in Supabase to bring the website back." : "If this stays, open Supabase to check."}
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {health.message} If this stays for more than a few minutes, open the server page below or call your developer.
         </p>
       )}
 
       {health?.ok && health.rows && (
-        <div>
-          <p className="text-xs font-semibold text-stone-600">Live from the database (updates every minute while Admin is open)</p>
-          <ul className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {health.rows.map((r) => (
-              <li key={r.label} className="rounded-xl border border-stone-200 bg-[#fafaf8] px-3 py-2">
-                <span className="block font-display text-lg font-semibold text-forest-900">{r.count.toLocaleString("en-IN")}</span>
-                <span className="block text-xs text-stone-600">{r.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {health.rows.map((r) => (
+            <li key={r.label} className="rounded-xl border border-stone-200 bg-[#fafaf8] px-3 py-2">
+              <span className="block font-display text-lg font-semibold text-forest-900">{r.count.toLocaleString("en-IN")}</span>
+              <span className="block text-xs text-stone-600">{r.label}</span>
+            </li>
+          ))}
+        </ul>
       )}
 
-      {worst >= 0.8 && (
-        <p role="alert" className="flex items-start gap-2 rounded-xl border border-[#f3c0c9] bg-[#fff8f8] px-3 py-2 text-sm font-semibold text-[#a3263a]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> {`You have used ${Math.round(worst * 100)}% of the ${h.plan === "pro" ? "Pro" : "free"} plan. Pay for Pro before it runs out.`}
-        </p>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        {bar("Egress (data sent)", h.egressGb, L.egressGb, "GB", share.egress)}
-        {bar("Database size", h.databaseMb, L.databaseMb, "MB", share.database)}
-        {storage
-          ? bar("File storage (live)", Math.round((storage.bytes / 1024 ** 3) * 100) / 100, L.storageGb, "GB", storage.bytes / 1024 ** 3 / L.storageGb)
-          : bar("File storage", h.storageGb, L.storageGb, "GB", share.storage)}
-      </div>
-      <p className="text-xs text-stone-600">
-        {storage ? `File storage is live: ${storage.files} files in the media library. ` : ""}
-        {h.checkedOn ? `Egress and database size as you read them in Supabase on ${h.checkedOn}.` : "Type egress and database size from Supabase's usage page below and save."} Only Supabase can measure those two; update them when you check Supabase.
-      </p>
-
-      <div className="space-y-1.5 rounded-xl border border-stone-200 bg-white p-3 text-sm">
-        <p className="flex items-center gap-2 font-semibold text-ink-900">
-          <Database className="h-4 w-4 text-forest-900" aria-hidden="true" /> Automatic backup (Vercel)
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${h.backupAuto ? "bg-[#dcf3e3] text-[#12603e]" : "bg-stone-200 text-stone-600"}`}>{h.backupAuto ? "On" : "Off"}</span>
-        </p>
-        <p className="text-xs text-stone-600">
-          If Supabase stops answering (for example when its plan limit blocks the project), the website shows the last good copy of trips, dates, prices, offers and settings, and tells visitors that booking is paused and to WhatsApp you. It switches back to Supabase by itself the moment Supabase answers. Bookings, My Trips and Admin always need Supabase.
-        </p>
-        {backup && (
-          <ul className="text-xs text-ink-900">
-            {backup.configured
-              ? backup.copies.map((c) => (
-                  <li key={c.name}>
-                    {`${{ trips: "Trips and dates", settings: "Website settings", promotions: "Offers" }[c.name] ?? c.name}: `}
-                    {c.savedAt ? `saved ${new Date(c.savedAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "not saved yet (saved when Supabase next answers)"}
-                  </li>
-                ))
-              : "The backup storage is not connected on this copy of the site."}
-          </ul>
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {tile(
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />,
+          "Last nightly backup",
+          server?.backup ? new Date(server.backup.lastAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—",
+          server?.backup ? `${server.backup.files} days kept · ${server.backup.sizeMb} MB · every night at 2:30 AM` : "Shown when the site runs on the AWS server",
+          backupHours !== null && backupHours > 36 ? "now" : "ok",
         )}
+        {tile(
+          <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />,
+          "Disk free",
+          server?.disk ? `${server.disk.freeGb} GB` : "—",
+          server?.disk ? `of ${server.disk.totalGb} GB${storage ? ` · ${storage.files} photos and videos` : ""}` : "",
+          server?.disk && server.disk.freeGb < 5 ? "now" : server?.disk && server.disk.freeGb < 10 ? "soon" : "ok",
+        )}
+        {tile(
+          <Database className="h-3.5 w-3.5" aria-hidden="true" />,
+          "Memory free",
+          server?.memory ? `${(server.memory.freeMb / 1024).toFixed(1)} GB` : "—",
+          server?.memory ? `of ${(server.memory.totalMb / 1024).toFixed(1)} GB` : "",
+          server?.memory && server.memory.freeMb < 200 ? "soon" : "ok",
+        )}
+      </ul>
+
+      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
+        <p className="flex items-center gap-2 font-semibold text-ink-900">
+          <CreditCard className="h-4 w-4 text-forest-900" aria-hidden="true" /> Paying for the server
+        </p>
+        <ol className="space-y-2.5">
+          <li className="flex gap-3">
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-forest-700" aria-hidden="true" />
+            <div>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${tone[planStep.level]}`}>{planStep.badge}</span>
+              <p className="mt-1 text-ink-900">{planStep.text}</p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <CreditCard className="mt-0.5 h-4 w-4 shrink-0 text-forest-700" aria-hidden="true" />
+            <div>
+              <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-bold text-stone-700">About ₹{monthlyInr.toLocaleString("en-IN")} a month</span>
+              <p className="mt-1 text-ink-900">
+                After the free plan, AWS bills ${s.monthlyUsd} a month plus 18% GST. Open &quot;See bills and pay&quot; once a month and pay the bill; India accounts can pay by UPI, card or net banking there. Set a card as the default in &quot;Payment methods&quot; if you prefer automatic payment.
+              </p>
+            </div>
+          </li>
+          <li className="flex gap-3">
+            <Globe className="mt-0.5 h-4 w-4 shrink-0 text-forest-700" aria-hidden="true" />
+            <div>
+              <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${s.domainAutoRenew ? tone.ok : tone[domainDays === null ? "soon" : urgency(domainDays)]}`}>
+                {s.domainAutoRenew ? "Domain auto-renew on" : domainDays === null ? "Domain: auto-renew off" : `Domain renews ${inDays(domainDays)}`}
+              </span>
+              <p className="mt-1 text-ink-900">
+                sancharitrips.com is paid yearly at GoDaddy{s.domainRenews ? ` (next: ${fmtDay(s.domainRenews)})` : ""}. {s.domainAutoRenew ? "It renews by itself." : "Turn on auto-renew there so the website address is never lost."}
+              </p>
+            </div>
+          </li>
+        </ol>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {!s.paidPlan && (
+            <a href={AWS.billing} target="_blank" rel="noopener noreferrer" className="btn-sunset min-h-11 px-5 text-sm">
+              <CreditCard className="h-4 w-4" aria-hidden="true" /> Upgrade to paid plan
+            </a>
+          )}
+          <a href={AWS.bills} target="_blank" rel="noopener noreferrer" className={`${s.paidPlan ? "btn-sunset px-5" : "btn-quiet px-4"} min-h-11 text-sm`}>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" /> See bills and pay
+          </a>
+          <a href={AWS.payment} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
+            <ExternalLink className="h-4 w-4" aria-hidden="true" /> Payment methods
+          </a>
+          <a href={AWS.server} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
+            <ExternalLink className="h-4 w-4" aria-hidden="true" /> Server graphs
+          </a>
+          <a href={AWS.domain} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
+            <ExternalLink className="h-4 w-4" aria-hidden="true" /> Domain at GoDaddy
+          </a>
+        </div>
+        <p className="text-xs text-stone-600">These pages open in Amazon&apos;s and GoDaddy&apos;s own sites and ask for the owner&apos;s sign-in. Rupee amounts are estimates; the bill shows the exact figure.</p>
       </div>
 
       <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-3 text-sm">
@@ -196,7 +233,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
           </span>
         </p>
         <p className="text-xs text-stone-600">
-          Automatic: the notice appears by itself when Supabase stops answering and leaves by itself, within about 5 minutes, once it answers again. It is a small strip under the menu; trips stay open to browse, and trip pages take bookings over WhatsApp.
+          Automatic: the notice appears by itself when the database stops answering and leaves by itself, within about 5 minutes, once it answers again. It is a small strip under the menu; trips stay open to browse, and trip pages take bookings over WhatsApp.
         </p>
         {canEdit && (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -205,7 +242,7 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
               value={m.mode}
               onChange={(v) => editNotice({ mode: v as MaintenanceMode })}
               options={[
-                { value: "auto", label: "Automatically, when Supabase stops (recommended)" },
+                { value: "auto", label: "Automatically, when the database stops (recommended)" },
                 { value: "on", label: "Show it now" },
                 { value: "off", label: "Never show it" },
               ]}
@@ -238,43 +275,21 @@ export function HostingCard({ editor, canEdit, refreshTick = 0 }: { editor: Edit
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <a href={`${h.orgUrl}/usage`} target="_blank" rel="noopener noreferrer" className="btn-quiet min-h-11 px-4 text-sm">
-          <ExternalLink className="h-4 w-4" aria-hidden="true" /> See usage in Supabase
-        </a>
-        <a href={`${h.orgUrl}/billing`} target="_blank" rel="noopener noreferrer" className="btn-sunset min-h-11 px-5 text-sm">
-          <CreditCard className="h-4 w-4" aria-hidden="true" /> {h.plan === "pro" ? "Pay or manage the plan" : "Upgrade to Pro ($25 a month)"}
-        </a>
-      </div>
-      <p className="text-xs text-stone-600">
-        Supabase takes payment on its own billing page by card, in US dollars (about ₹2,100–2,500 a month with exchange and bank charges). You can also add credit there to cover several months.
-        {renew && daysLeft !== null && ` Next renewal: ${renew} (${daysLeft === 0 ? "today" : `in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`}).`}
-      </p>
-
       {canEdit && (
         <details className="rounded-xl border border-stone-200 bg-[#fafaf8] p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-ink-900">Update the numbers and plan</summary>
+          <summary className="cursor-pointer text-sm font-semibold text-ink-900">Update payment details</summary>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <Selector label="Plan" value={h.plan} onChange={(v) => edit({ plan: v as HostingSettings["plan"] })} options={[{ value: "free", label: "Free (5 GB egress)" }, { value: "pro", label: "Pro, $25 a month (250 GB egress)" }]} />
-            <Selector
-              label="Renewal day each month"
-              value={String(h.renewDay)}
-              onChange={(v) => edit({ renewDay: Number(v) })}
-              options={[{ value: "0", label: "Not set" }, ...Array.from({ length: 28 }, (_, i) => ({ value: String(i + 1), label: `Day ${i + 1}` }))]}
-            />
-            <NumberInput label="Egress used (GB)" value={h.egressGb} min={0} step={0.01} onChange={(v) => edit({ egressGb: Number(v) || 0, checkedOn: today })} />
-            <NumberInput label="Database size (MB)" value={h.databaseMb} min={0} step={1} onChange={(v) => edit({ databaseMb: Number(v) || 0, checkedOn: today })} />
-            <NumberInput label="File storage (GB)" value={h.storageGb} min={0} step={0.01} onChange={(v) => edit({ storageGb: Number(v) || 0, checkedOn: today })} />
-            <TextInput label="Your Supabase organisation link" value={h.orgUrl} onChange={(v) => edit({ orgUrl: v.trim().replace(/\/+(usage|billing)?\/?$/, "") })} />
-            <Selector
-              label="When Supabase fails"
-              value={h.backupAuto ? "on" : "off"}
-              onChange={(v) => edit({ backupAuto: v === "on" })}
-              options={[
-                { value: "on", label: "Show the backup copy automatically (recommended)" },
-                { value: "off", label: "Show nothing from the backup" },
-              ]}
-            />
+            <div>
+              <label htmlFor="free-ends" className="block text-sm font-medium text-ink-900">AWS free plan ends</label>
+              <input id="free-ends" type="date" value={s.freePlanEnds} onChange={(e) => e.target.value && editServer({ freePlanEnds: e.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm" />
+            </div>
+            <NumberInput label="Server price a month (US $, before GST)" value={s.monthlyUsd} min={1} step={1} onChange={(v) => editServer({ monthlyUsd: Number(v) || s.monthlyUsd })} />
+            <Switch label="Account upgraded to a paid plan" description="Turn on after you tap Upgrade in AWS." value={s.paidPlan} onChange={(v) => editServer({ paidPlan: v })} />
+            <div>
+              <label htmlFor="domain-renews" className="block text-sm font-medium text-ink-900">Domain renewal day (from GoDaddy)</label>
+              <input id="domain-renews" type="date" value={s.domainRenews} onChange={(e) => editServer({ domainRenews: e.target.value })} className="mt-1 min-h-10 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm" />
+            </div>
+            <Switch label="Domain auto-renew is on at GoDaddy" value={s.domainAutoRenew} onChange={(v) => editServer({ domainAutoRenew: v })} />
           </div>
           <div className="mt-3 flex items-center gap-3">
             <Button variant="primary" label={busy ? "Saving…" : "Save"} isDisabled={busy || !draft} onClick={() => void save()} />

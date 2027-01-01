@@ -31,8 +31,8 @@ export function TripRow({ children, label, timing = null }: { children: React.Re
       cancelAnimationFrame(anim);
       const frame = (t: number) => {
         const p = Math.min(1, (t - start) / glide);
-        // Ease in and out: starts softly, glides, settles softly.
-        const e = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+        // Ease out: moves at once, then settles softly (feels quicker and smoother than ease-in-out).
+        const e = 1 - (1 - p) ** 4;
         el.scrollLeft = from + (to - from) * e;
         if (p < 1) anim = requestAnimationFrame(frame);
         else delete el.dataset.gliding;
