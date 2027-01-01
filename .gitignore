@@ -44,3 +44,6 @@ marketing/
 .vercel
 .env*
 .backups/
+
+# Database and storage backups (customer data, never commit)
+/db-backup/
