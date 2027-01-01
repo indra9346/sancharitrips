@@ -51,6 +51,10 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
   // The trip's first uploaded film (Admin → Trips → Photos & videos) plays silently in the card.
   const cardVideo = trip.videoLinks.find((v) => classifyVideoLink(v.url).kind === "file")?.url ?? null;
 
+  // Only trips with a date open are shown; a trip whose dates have all passed stays off the site
+  // until the owner adds a new date.
+  if (!next) return null;
+
   const when = next ? formatTripDates(next.startDate, next.endDate) : "Dates coming soon";
   const length = formatTripLength(trip.durationDays, trip.durationNights);
 
@@ -84,7 +88,11 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
           <span aria-hidden="true">·</span>
           <span className="shrink-0">{`${trip.durationDays}D/${trip.durationNights}N`}</span>
         </p>
-        <h3 className="gcard-title">{trip.title}</h3>
+        <h3 className="gcard-title">
+          <Link href={tripHref} className="card-tap-link">
+            {trip.title}
+          </Link>
+        </h3>
         <ul className="gcard-facts">
           <li>
             <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
@@ -107,8 +115,8 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
             <span className="gcard-price">{formatINR(fromPaise)}</span>
             {strikePaise != null && strikePaise > fromPaise && <s className="gcard-strike">{formatINR(strikePaise)}</s>}
           </p>
-          <Link href={tripHref} className="card-tap-link gcard-more">
-            View details
+          <Link href={bookHref} className="gcard-book">
+            {seats?.tone === "full" ? "Join waitlist" : "Book now"}
           </Link>
         </div>
       </div>
@@ -128,7 +136,6 @@ export function TripCard({ item, weather = null, compact = false }: { item: Trip
             {next && seats ? (
               <>
                 <DateStatus dep={next} />
-                {seats.tone !== "full" && <span className={`text-xs font-bold ${seats.tone === "few" ? "text-copper-700" : "text-[#12603e]"}`}>{seats.label}</span>}
                 {seats.tone === "full" && <span className="text-xs font-semibold text-stone-600">Waitlist open</span>}
               </>
             ) : (

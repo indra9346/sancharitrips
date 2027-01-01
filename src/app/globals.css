@@ -2068,3 +2068,13 @@ html[data-intro] .site-logo-mark, html[data-intro] .site-logo-word { opacity: 0;
 .deck-wheel[data-grab] .deck-wheel-ridges { transition: none; }
 .deck-wheel-dots { position: relative; display: flex; flex-direction: column; gap: 0.22rem; }
 .deck-row { padding-right: 2.2rem; }
+.gcard-title .card-tap-link { color: inherit; }
+.gcard-book {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; min-height: 2.4rem; padding: 0 1rem;
+  border-radius: 0.75rem; font-size: 0.85rem; font-weight: 800; color: #fff;
+  background-image: linear-gradient(135deg, #f0701c 0%, #e8600f 45%, #c2470a 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 8px 18px -10px rgb(232 96 15 / 0.8);
+  transition: filter 150ms ease, scale 150ms ease;
+}
+.gcard-book:hover { filter: brightness(1.06); }
+.gcard-book:active { scale: 0.95; }

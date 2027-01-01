@@ -6,6 +6,8 @@ import type { TripWithDetails } from "@/lib/types";
 
 /** Trips with no date open right now, in their own moving row: "Re-opening soon". */
 export function SoonRow({ trips, timing = null, layout = defaultLayout() }: { trips: TripWithDetails[]; timing?: RowTiming | null; layout?: CardLayout }) {
+  // Trips whose dates have all passed are not shown on the site (only trips with a date open).
+  if (trips.length >= 0) return null;
   return (
     <section aria-label="Trips re-opening soon" className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
