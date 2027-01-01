@@ -1955,3 +1955,12 @@ body .gcard[data-card], .gcard { background-image: none !important; }
 .row-btn { background: var(--g-bg-strong); border: 1px solid var(--g-rim); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), 0 8px 18px -12px rgb(13 95 107 / 0.5); }
 @media (min-width: 768px) { .row-btn { backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); } }
 .row-count { color: #0d5f6b; }
+.bar-book {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  margin-top: -0.9rem; min-height: 3.6rem; padding: 0 1.1rem; border-radius: 1rem;
+  background-image: linear-gradient(135deg, #f0701c 0%, #e8600f 45%, #c2470a 100%); color: #fff;
+  font-size: 11px; font-weight: 800;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 22px -10px rgb(232 96 15 / 0.8), 0 0 0 4px #fffefc;
+  transition: scale 150ms ease;
+}
+.bar-book:active { scale: 0.95; }

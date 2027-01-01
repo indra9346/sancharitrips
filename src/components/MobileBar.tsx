@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BellRing, Compass, MessageCircle, Ticket } from "lucide-react";
+import { ArrowRight, BellRing, CalendarCheck, Compass, MessageCircle, Ticket } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -13,11 +13,12 @@ const TAB = "flex min-h-[3.9rem] flex-col items-center justify-center gap-0.5 te
 const isTripPage = (pathname: string) => /^\/trips\/[^/]+\/?$/.test(pathname);
 
 /**
- * Phones and tablets: Explore, WhatsApp and My Trips stay one thumb away at the bottom of every
+ * Phones and tablets: Explore, Book now and My Trips stay one thumb away at the bottom of every
  * store page. Trip pages show TripBookBar instead. The page keeps room for the bar (globals.css,
  * .store-shell) and the floating chat guide sits just above it.
  */
-export function MobileBar({ whatsappUrl }: { whatsappUrl: string | null }) {
+export function MobileBar({ whatsappUrl: _whatsappUrl }: { whatsappUrl: string | null }) {
+  void _whatsappUrl; // WhatsApp stays in the floating button above the bar.
   const pathname = usePathname() ?? "";
   if (isTripPage(pathname)) return null;
   const on = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -32,18 +33,12 @@ export function MobileBar({ whatsappUrl }: { whatsappUrl: string | null }) {
             Explore
           </Link>
         </li>
-        <li>
-          {whatsappUrl ? (
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className={`${TAB} text-[#128c4a]`}>
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              WhatsApp
-            </a>
-          ) : (
-            <Link href="/contact" aria-current={on("/contact") ? "page" : undefined} className={`${TAB} ${tone(on("/contact"))}`}>
-              <MessageCircle className="h-5 w-5" aria-hidden="true" />
-              Ask us
-            </Link>
-          )}
+        <li className="flex items-start justify-center">
+          {/* The main action, raised in the middle: pick a date and book (the calendar of every open date). */}
+          <Link href="/calendar" aria-current={on("/calendar") ? "page" : undefined} className="bar-book">
+            <CalendarCheck className="h-5 w-5" aria-hidden="true" />
+            Book now
+          </Link>
         </li>
         <li>
           <Link href="/my-trips" aria-current={on("/my-trips") ? "page" : undefined} className={`${TAB} ${tone(on("/my-trips"))}`}>
