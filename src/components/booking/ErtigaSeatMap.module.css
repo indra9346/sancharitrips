@@ -345,3 +345,7 @@ button.seat:not(:disabled):active {
     transform: none;
   }
 }
+
+/* boot-hold */
+/* Looping effects wait, still, until the page has opened (set by the store layout's early script). */
+:global(html[data-boot]) .seat[data-state="loading"]::after { animation-play-state: paused !important; }

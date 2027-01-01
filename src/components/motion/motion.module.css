@@ -495,3 +495,11 @@
     opacity: 1;
   }
 }
+
+/* boot-hold */
+/* Looping effects wait, still, until the page has opened (set by the store layout's early script). */
+:global(html[data-boot]) .seat[data-state="open"]::after,
+:global(html[data-boot]) .route[data-started="true"] .routeDash,
+:global(html[data-boot]) .route[data-started="true"] .routeRipple,
+:global(html[data-boot]) .route[data-started="true"] .routeNeedle,
+:global(html[data-boot]) .heroGlow { animation-play-state: paused !important; }

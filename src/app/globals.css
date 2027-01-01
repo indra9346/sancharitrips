@@ -2165,3 +2165,32 @@ main > section.sec-route, main > section.sec-contour, main > section[class*="the
 /* A trip-type row on the home page waiting to load (about one card row tall). */
 .lazy-row-space { min-height: 26rem; }
 @media (min-width: 640px) { .lazy-row-space { min-height: 24rem; } }
+
+/* boot-hold */
+/* Looping effects wait, still, until the page has opened (set by the store layout's early script). */
+html[data-boot] .skeleton,
+html[data-boot] .promo-sheen,
+html[data-boot] .animate-ping,
+html[data-boot] .animate-pulse,
+html[data-boot] .promo-dash,
+html[data-boot] .page-glow,
+html[data-boot] .banner-kenburns,
+html[data-boot] .journey-watermark,
+html[data-boot] .journey-soon,
+html[data-boot] .hero-steps-fill,
+html[data-boot] .hero-steps-car,
+html[data-boot] .hero-steps-dot,
+html[data-boot] .nav-cta::after,
+html[data-boot] .ad-ticker,
+html[data-boot] .ad-ticker-track,
+html[data-boot] .fest-glow,
+html[data-boot] .fest-falling > i,
+html[data-boot] .fest-strip-glide,
+html[data-boot] .fest-line-track,
+html[data-boot] .fest-line-words[data-look="gold"],
+html[data-boot] .soon-ribbon,
+html[data-boot] .store-shell:not([data-tag-swing="off"]) .hang-tag,
+html[data-boot] .card-sample .hang-tag,
+html[data-boot] .glass-ticket::after,
+html[data-boot] .maint-glow,
+html[data-boot] .deck-hint { animation-play-state: paused !important; }

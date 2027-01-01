@@ -47,6 +47,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export const revalidate = 3600; // edits/bookings refresh pages on demand (refreshStorefront); this is only a safety net
 
 /** Customer-facing storefront chrome. The admin panel never uses this layout or links. */
+/**
+ * While the page opens, looping effects (glows, sheens, sways) hold still so the phone spends its
+ * first seconds drawing the page, not redrawing effects. They start once the page has loaded and
+ * the phone is idle (at most ~9 s in). The CSS rules are the "boot-hold" blocks in the stylesheets.
+ */
+const BOOT_SCRIPT = `(function(){var d=document.documentElement;d.setAttribute("data-boot","");var off=function(){d.removeAttribute("data-boot")};var go=function(){setTimeout(function(){(window.requestIdleCallback||function(f){setTimeout(f,1)})(off,{timeout:2000})},1200)};if(document.readyState==="complete")go();else addEventListener("load",go,{once:true});setTimeout(off,9000)})();`;
+
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const [{ isDemoFallback, settings, fromBackup }, promotions, popupChoice] = await Promise.all([getSiteSettings(), getLivePromotions(), getPopupChoice()]);
   // The offer the owner picked to pop up (Admin → Offers & ads), only while that offer is live.
@@ -95,6 +102,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <IntroReveal />
       {/* Decides before the first paint whether the opening logo plays (once per visit). */}
       <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+      <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       {cardCss && <style dangerouslySetInnerHTML={{ __html: cardCss }} />}
       <a
         href="#main-content"

@@ -713,3 +713,27 @@ button:focus-visible > span > .avatar:not([data-mini="true"]) .tilt {
 .motion:has(.face[data-living="true"]) {
   animation: none !important;
 }
+
+/* boot-hold */
+/* Looping effects wait, still, until the page has opened (set by the store layout's early script). */
+:global(html[data-boot]) .halo,
+:global(html[data-boot]) .avatar[data-emotion="idle"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="listening"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="thinking"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="thinking"] .ring,
+:global(html[data-boot]) .avatar[data-emotion="talking"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="happy"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="sorry"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="wave"] .motion,
+:global(html[data-boot]) .avatar[data-emotion="pointing"] .motion,
+:global(html[data-boot]) .thought span,
+:global(html[data-boot]) .wave span,
+:global(html[data-boot]) .sparkle,
+:global(html[data-boot]) .hand,
+:global(html[data-boot]) .point,
+:global(html[data-boot]) .moodChip .moodDot,
+:global(html[data-boot]) .launcherPulse,
+:global(html[data-boot]) .typing span,
+:global(html[data-boot]) .caret,
+:global(html[data-boot]) .avatar:not([data-mini="true"]) .tilt,
+:global(html[data-boot]) .floor { animation-play-state: paused !important; }
