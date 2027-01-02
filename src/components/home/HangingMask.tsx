@@ -100,9 +100,26 @@ export function HangingMask() {
         <div className="dm-body" ref={body}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="dm-top" src="/media/ui/drishti-mask-top.webp" alt="" width={420} height={570} decoding="async" draggable={false} />
+          {/* Light effects from the Flow film, placed on the face: a light running over the circuits,
+              the eyes glowing with their irises turning, and the third eye shining. */}
+          <span className="dm-sweep"><span /></span>
+          <span className="dm-eye" style={{ left: "39.3%", top: "calc(var(--dm-w) * 257 / 420)" }}><span /></span>
+          <span className="dm-eye dm-eye-r" style={{ left: "70.7%", top: "calc(var(--dm-w) * 264 / 420)" }}><span /></span>
+          <span className="dm-third" style={{ left: "55.5%", top: "calc(var(--dm-w) * 205 / 420)" }} />
           <div className="dm-low" ref={low}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/media/ui/drishti-mask-low.webp" alt="" width={420} height={371} decoding="async" draggable={false} />
+            {/* The little lights on the lemon twinkle; the conch flashes gold now and then. */}
+            {[
+              [172, 100, 0],
+              [243, 100, 0.7],
+              [218, 36, 1.3],
+              [190, 150, 2.1],
+              [248, 146, 2.8],
+            ].map(([x, y, d]) => (
+              <span key={`${x}-${y}`} className="dm-led" style={{ left: `${(x / 420) * 100}%`, top: `calc(var(--dm-w) * ${y} / 420)`, animationDelay: `${d}s` }} />
+            ))}
+            <span className="dm-conch" style={{ left: "47%", top: "calc(var(--dm-w) * 318 / 420)" }} />
           </div>
         </div>
       </div>
