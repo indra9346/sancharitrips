@@ -19,6 +19,7 @@ import { festivalForPage } from "@/lib/festival-theme";
 import { CardSection } from "@/components/CardSection";
 import { TripRows } from "@/components/TripRows";
 import { LazyRow } from "@/components/home/LazyRow";
+import { HangingMask } from "@/components/home/HangingMask";
 import { loadHomeRow } from "./home-rows";
 import { rowTiming } from "@/lib/card-looks";
 import { formatINR } from "@/lib/currency";
@@ -228,11 +229,12 @@ export default async function HomePage() {
           Background: looping road-trip film, or the owner's still picture (Admin → Pictures & videos). */}
       <section className="hero-parallax relative isolate overflow-hidden text-cream-50">
         <HeroCinematic {...resolveHero(settings.siteMedia)} />
+        <HangingMask />
         <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-2.5 px-4 pt-3 pb-6 sm:gap-y-5 sm:px-6 sm:pt-5 md:grid-cols-[1.08fr_0.92fr] md:gap-y-6 md:pt-10 md:pb-8">
           <div className="max-w-xl space-y-2 sm:space-y-3 [text-shadow:0_1px_3px_rgb(10_40_30/0.45)] md:space-y-5 md:self-end">
             <Reveal onLoad>
               {/* The page's main heading for Google: who and what we are. A small chip; the slogan below is a styled paragraph. */}
-              <h1 className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white [font-family:inherit]  md:rounded-full">
+              <h1 className="glass max-md:mr-[3.4rem] inline-flex items-center gap-2 rounded-2xl px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white [font-family:inherit]  md:rounded-full">
                 <Compass className="h-3.5 w-3.5 shrink-0 text-saffron-500" aria-hidden="true" />
                 {home.heroChip}
               </h1>

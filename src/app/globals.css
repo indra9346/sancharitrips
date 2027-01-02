@@ -2194,3 +2194,36 @@ html[data-boot] .card-sample .hang-tag,
 html[data-boot] .glass-ticket::after,
 html[data-boot] .maint-glow,
 html[data-boot] .deck-hint { animation-play-state: paused !important; }
+
+/* ---- Drishti bombe hanging on the home hero (components/home/HangingMask; motion in JS) ----
+   Pieces (from the Flow photos): hook 681 wide, cord on its curl at y 745, cord centre x 360-363;
+   mask top starts at its ornament, cord centre at x 214 of 420; lemon+conch cord at y 568 of it. */
+.dm-hang {
+  position: absolute; z-index: 0; top: 0; width: 0; pointer-events: none;
+  /* Phones: on the right, in line with the menu button above it. The point is the cord's centre. */
+  right: calc(1rem + 1.375rem);
+  --dm-w: 5.4rem;                 /* mask width */
+  --dm-h: calc(var(--dm-w) * 0.56); /* hook picture width */
+}
+.dm-hook {
+  position: absolute; top: -2px; left: calc(var(--dm-h) * -360 / 681); width: var(--dm-h); height: auto;
+  max-width: none; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45)); user-select: none;
+}
+.dm-swing {
+  position: absolute; top: calc(var(--dm-h) * 745 / 681 - 2px); left: calc(var(--dm-w) * -214 / 420);
+  width: var(--dm-w); transform-origin: calc(var(--dm-w) * 214 / 420) 0; will-change: transform;
+}
+.dm-cord {
+  position: absolute; top: 0; left: calc(var(--dm-w) * 214 / 420 - var(--dm-h) * 363 / 681);
+  width: var(--dm-h); max-width: none; height: auto; user-select: none; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.3));
+}
+.dm-body {
+  position: absolute; left: 0; width: 100%; top: calc(var(--dm-h) * 627 / 681 - 3px);
+  transform-origin: 51% 0; will-change: transform;
+}
+.dm-top, .dm-low img { display: block; width: 100%; height: auto; user-select: none; filter: drop-shadow(0 9px 9px rgb(0 0 0 / 0.36)) drop-shadow(0 2px 2px rgb(0 0 0 / 0.28)); }
+.dm-low { position: absolute; left: 0; width: 100%; top: calc(var(--dm-w) * 568 / 420); transform-origin: 51.9% 0; will-change: transform; }
+@media (min-width: 768px) {
+  .dm-hang { right: max(2.5rem, calc((100vw - 72rem) / 2 + 1.5rem)); --dm-w: 7.5rem; }
+}
+@media (min-width: 1280px) { .dm-hang { --dm-w: 8.5rem; } }
